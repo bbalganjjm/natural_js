@@ -323,6 +323,72 @@ state.checkPageLoading = async () => {
     }
     strip.remove();
   }
+  {
+    const root = document.createElement("ol");
+    root.setAttribute("aria-label", "Packed hierarchy");
+    root.innerHTML = `<li data-row-template>
+      <button type="button" data-tree-toggle aria-label="Toggle branch"></button>
+      <span data-tree-label><small data-field="profile.name"></small></span>
+      <ol data-tree-children></ol></li>`;
+    host.append(root);
+    const template = root.firstElementChild;
+    const values = [
+      { code: 7, parent: "middle", level: 3, profile: { name: "Same name" } },
+      { code: "7", parent: "middle", level: 3, profile: { name: "Same name" } },
+      { code: "head", parent: "legacy-root", level: 1, profile: { name: "Head" } },
+      { code: "middle", parent: "head", level: 2, profile: { name: "Branch" } },
+      { code: "spare", parent: "legacy-root", level: 1, profile: { name: "Spare" } },
+      { code: "child", parent: "spare", level: 2, profile: { name: "Child" } }
+    ];
+    const rows = createRows(values);
+    const [numberRow, stringRow, headRow] = rows.entries();
+    const calls = [];
+    const tree = bindTree(root, {
+      rows, key: row => row.code, parent: row => row.level === 1 ? null : row.parent,
+      folderSelectable: false,
+      onActivate({ id, row, element, index, event }) {
+        if (rows.entries()[index] !== row || row.id !== id || !root.contains(element) ||
+            element.getAttribute("role") !== "treeitem") throw new Error("Installed Tree activation context.");
+        calls.push(`activate:${typeof row.value.code}:${event?.type ?? "api"}`);
+      },
+      onSelect({ row }) { calls.push(`select:${typeof row?.value.code}`); }
+    });
+    const [head, branch, numericItem, stringItem] = root.querySelectorAll('[role="treeitem"]');
+    tree.collapseAll();
+    head.querySelector("[data-tree-label]").click();
+    if (head.getAttribute("aria-expanded") !== "true" || head.hasAttribute("aria-selected") || tree.selected() !== null) {
+      throw new Error("Installed Tree folder label changed selection.");
+    }
+    branch.querySelector("[data-tree-toggle]").click();
+    if (branch.getAttribute("aria-expanded") !== "true" || calls.length) throw new Error("Installed Tree folder icon activation.");
+    tree.selectKey(7);
+    if (tree.selected() !== numberRow.id || tree.selectedKey() !== 7) throw new Error("Installed Tree numeric identity.");
+    tree.selectKey("7");
+    if (tree.selected() !== stringRow.id || tree.selectedKey() !== "7" ||
+        numericItem.getAttribute("aria-labelledby") === stringItem.getAttribute("aria-labelledby")) {
+      throw new Error("Installed Tree string identity or repeated label association.");
+    }
+    calls.length = 0;
+    const label = numericItem.querySelector("[data-tree-label]");
+    label.click();
+    label.click();
+    if (calls.join() !== "activate:number:click,select:number,activate:number:click") {
+      throw new Error("Installed Tree repeated activation order.");
+    }
+    tree.expandAll();
+    numericItem.focus({ preventScroll: true });
+    tree.collapseAll({ openFirstRoot: true });
+    if (tree.expanded().length !== 1 || tree.expanded()[0] !== headRow.id ||
+        document.activeElement !== branch || branch.tabIndex !== 0 || tree.selected() !== numberRow.id) {
+      throw new Error("Installed Tree retained selection or visible focus after collapse.");
+    }
+    tree.dispose();
+    if (root.firstElementChild !== template || root.querySelector('[role="treeitem"]')) {
+      throw new Error("Installed Tree did not restore its authored template.");
+    }
+    rows.dispose();
+    root.remove();
+  }
   host.remove();
   return { reads, loads, plain, initial, reloaded, controllers, cleaned, prepared, processed, decoded, lifetime, canceled: canceledResult, rejected, disposal };
 };

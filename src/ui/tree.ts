@@ -10,8 +10,12 @@ import type { FormatRule, RuleSet } from "./index.js";
 export interface TreeHandle {
   select(id: RowId | null): void;
   selected(): RowId | null;
+  selectKey(key: string | number | null): void;
+  selectedKey(): string | number | null;
   setExpanded(id: RowId, expanded: boolean): void;
   expanded(): readonly RowId[];
+  expandAll(): void;
+  collapseAll(options?: { openFirstRoot?: boolean }): void;
   dispose(): void;
 }
 
@@ -24,6 +28,8 @@ interface Field {
 
 interface Node<T> {
   readonly row: RowSnapshot<T>;
+  readonly key: string | number;
+  readonly index: number;
   parent: RowId | null;
   readonly children: RowId[];
   level: number;
@@ -62,6 +68,10 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
   key: (row: Snapshot<T>) => string | number;
   parent: (row: Snapshot<T>) => string | number | null;
   rules?: RuleSet;
+  folderSelectable?: boolean;
+  onActivate?: (activation: {
+    id: RowId; row: RowSnapshot<T>; element: HTMLLIElement; index: number; event: Event | null;
+  }) => void;
   onSelect?: (selection: { id: RowId | null; row: RowSnapshot<T> | null; event: Event | null }) => void;
 }): TreeHandle {
   if (!(root instanceof HTMLUListElement || root instanceof HTMLOListElement) || !root.isConnected) {
@@ -71,9 +81,12 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
   const sourceRows = options?.rows;
   if (!options || typeof sourceRows?.entries !== "function" || typeof sourceRows?.subscribe !== "function" ||
       typeof options.key !== "function" || typeof options.parent !== "function" ||
+      (options.folderSelectable !== undefined && typeof options.folderSelectable !== "boolean") ||
+      (options.onActivate !== undefined && typeof options.onActivate !== "function") ||
       (options.onSelect !== undefined && typeof options.onSelect !== "function")) {
-    throw treeError("TREE_OPTIONS", "The Tree needs Rows and key and parent functions.");
+    throw treeError("TREE_OPTIONS", "The Tree needs Rows, key and parent functions, and valid selection options.");
   }
+  const { folderSelectable = true, onActivate } = options;
   if (root.hasAttribute("role") && root.getAttribute("role") !== "tree") {
     throw treeError("TREE_ROOT", "The Tree root cannot have a different role.");
   }
@@ -159,9 +172,13 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
   const ids = new WeakMap<HTMLLIElement, RowId>();
   const expanded = new Set<RowId>();
   let nodes = new Map<RowId, Node<T>>();
+  let keys = new Map<string | number, RowId>();
   let rootIds: RowId[] = [];
   let visible: RowId[] = [];
   let selected: RowId | null = null;
+  let selectionRevision = 0;
+  let rendering = false;
+  let renderPending = false;
   let focused: RowId | null = null;
   let disposed = false;
   let prefix = "";
@@ -182,10 +199,15 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
     return node;
   }
 
-  function hierarchy(): { nodes: Map<RowId, Node<T>>; roots: RowId[] } {
+  function selectable(node: Node<T>): boolean {
+    return folderSelectable || !node.children.length;
+  }
+
+  function hierarchy() {
     const next = new Map<RowId, Node<T>>();
     const keys = new Map<string | number, RowId>();
     const parents = new Map<RowId, string | number | null>();
+    let index = 0;
     for (const row of sourceRows.entries()) {
       const key = options.key(row.value);
       const parent = options.parent(row.value);
@@ -195,7 +217,7 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
       if (keys.has(key)) throw treeError("TREE_KEY", "Tree node keys must be unique.", { rowId: row.id, key });
       keys.set(key, row.id);
       parents.set(row.id, parent);
-      next.set(row.id, { row, parent: null, children: [], level: 0, position: 1, siblings: 1 });
+      next.set(row.id, { row, key, index: index++, parent: null, children: [], level: 0, position: 1, siblings: 1 });
     }
     const roots: RowId[] = [];
     for (const [id, node] of next) {
@@ -226,7 +248,7 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
       const unreachable = [...next.values()].find(node => node.level === 0)!;
       throw treeError("TREE_CYCLE", "Tree parent keys cannot form a cycle.", { rowId: unreachable.row.id });
     }
-    return { nodes: next, roots };
+    return { nodes: next, keys, roots };
   }
 
   function createRecord(id: RowId): RecordNode<T> {
@@ -247,6 +269,7 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
   }
 
   function updateVisibility(): void {
+    if (disposed) return;
     const next: RowId[] = [];
     const pending = [...rootIds].reverse();
     while (pending.length) {
@@ -261,9 +284,11 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
     if (focused === null || !visible.includes(focused)) focused = visible[0] ?? null;
     root.setAttribute("role", visible.length ? "tree" : "group");
     for (const [name, value] of rootModes) {
+      if (disposed) return;
       if (!visible.length || value === null) root.removeAttribute(name);
       else root.setAttribute(name, value);
     }
+    if (disposed) return;
     root.tabIndex = visible.length ? -1 : 0;
     for (const [id, node] of nodes) {
       const record = records.get(id)!;
@@ -271,7 +296,8 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
       const open = branch && expanded.has(id);
       if (branch) record.element.setAttribute("aria-expanded", String(open));
       else record.element.removeAttribute("aria-expanded");
-      record.element.setAttribute("aria-selected", String(id === selected));
+      if (selectable(node)) record.element.setAttribute("aria-selected", String(id === selected));
+      else record.element.removeAttribute("aria-selected");
       record.element.tabIndex = id === focused ? 0 : -1;
       record.group.hidden = !open;
       if (record.toggle) {
@@ -280,40 +306,63 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
         else record.toggle.removeAttribute("aria-expanded");
       }
     }
-    if (empty) empty.hidden = visible.length > 0;
+    if (empty && !disposed) empty.hidden = visible.length > 0;
   }
 
   function moveFocus(id: RowId, focus = true): void {
-    if (focused !== null) records.get(focused)?.element.setAttribute("tabindex", "-1");
+    if (focused !== null && focused !== id) records.get(focused)?.element.setAttribute("tabindex", "-1");
+    const element = records.get(id)?.element;
+    if (disposed || !element) return;
     focused = id;
-    const element = records.get(id)!.element;
     element.tabIndex = 0;
-    if (focus) element.focus({ preventScroll: true });
+    if (focus && !disposed && records.get(id)?.element === element) element.focus({ preventScroll: true });
   }
 
   function render(): void {
     if (disposed) return;
-    const next = hierarchy();
-    const prepared: Array<{ id: RowId; record: RecordNode<T>; values: unknown[]; texts: Map<number, string> }> = [];
-    // Evaluate every changed formatter before altering the live tree.
-    for (const [id, node] of next.nodes) {
-      const record = records.get(id) ?? createRecord(id);
-      if (record.snapshot === node.row) continue;
-      const values: unknown[] = [];
-      const texts = new Map<number, string>();
-      for (const [index, field] of fields.entries()) {
-        const value = readPath(node.row.value, field.path);
-        values.push(value);
-        if (!record.snapshot || !Object.is(record.values[index], value)) {
-          const text = field.format.length ? runner.format(field.format, value, {
-            field: field.name, values: node.row.value as Snapshot<Record<string, unknown>>,
-            rowId: id, element: record.fields[index]
-          }) : String(value ?? "");
-          texts.set(index, text);
-        }
+    renderPending = true;
+    if (rendering) return;
+    rendering = true;
+    try {
+      while (renderPending && !disposed) {
+        renderPending = false;
+        renderRows();
       }
-      prepared.push({ id, record, values, texts });
+    } finally {
+      rendering = false;
     }
+  }
+
+  function renderRows(): void {
+    let next: ReturnType<typeof hierarchy>;
+    const prepared: Array<{ id: RowId; record: RecordNode<T>; values: unknown[]; texts: Map<number, string> }> = [];
+    try {
+      next = hierarchy();
+      if (disposed || renderPending) return;
+      // Evaluate every changed formatter before altering the live tree.
+      for (const [id, node] of next.nodes) {
+        const record = records.get(id) ?? createRecord(id);
+        if (record.snapshot === node.row) continue;
+        const values: unknown[] = [];
+        const texts = new Map<number, string>();
+        for (const [index, field] of fields.entries()) {
+          const value = readPath(node.row.value, field.path);
+          values.push(value);
+          if (!record.snapshot || !Object.is(record.values[index], value)) {
+            const text = field.format.length ? runner.format(field.format, value, {
+              field: field.name, values: node.row.value as Snapshot<Record<string, unknown>>,
+              rowId: id, element: record.fields[index]
+            }) : String(value ?? "");
+            texts.set(index, text);
+          }
+        }
+        prepared.push({ id, record, values, texts });
+      }
+    } catch (cause) {
+      if (!disposed && !renderPending) throw cause;
+      return;
+    }
+    if (disposed || renderPending) return;
     const activeElement = document.activeElement;
     const hadFocus = activeElement instanceof HTMLElement && root.contains(activeElement);
     let fallback = focused;
@@ -327,23 +376,30 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
     }
     // Detach moved nodes first: valid reparenting may reverse old DOM ancestry.
     for (const [id, record] of records) {
-      if (next.nodes.has(id) && nodes.get(id)?.parent !== next.nodes.get(id)!.parent) record.element.remove();
+      if (!next.nodes.has(id) || nodes.get(id)?.parent === next.nodes.get(id)!.parent) continue;
+      record.element.remove();
+      if (disposed) return;
     }
     for (const [id, record] of records) {
       if (next.nodes.has(id)) continue;
       record.element.remove();
+      if (disposed) return;
       records.delete(id);
       expanded.delete(id);
     }
     for (const { id, record, values, texts } of prepared) {
       records.set(id, record);
       for (const [index, text] of texts) record.fields[index].textContent = text;
+      if (disposed) return;
       record.values = values;
       record.snapshot = next.nodes.get(id)!.row;
     }
     nodes = next.nodes;
-    const cleared = selected !== null && !nodes.has(selected);
-    if (cleared) selected = null;
+    keys = next.keys;
+    const selection = selected === null ? undefined : nodes.get(selected);
+    const cleared = selected !== null && (!selection || !selectable(selection));
+    if (cleared) { selected = null; selectionRevision++; }
+    const clearedRevision = selectionRevision;
     if (revealSelected && selected !== null) {
       let parent = nodes.get(selected)!.parent;
       while (parent !== null) {
@@ -357,41 +413,69 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
       record.element.setAttribute("aria-level", String(node.level));
       record.element.setAttribute("aria-posinset", String(node.position));
       record.element.setAttribute("aria-setsize", String(node.siblings));
+      if (disposed) return;
       if (!sameIds(record.childIds, node.children)) {
         record.group.replaceChildren(...node.children.map(child => records.get(child)!.element));
+        if (disposed) return;
         record.childIds = node.children;
       }
       if (!node.children.length) expanded.delete(id);
     }
     if (!sameIds(rootIds, next.roots)) {
       const fragment = document.createDocumentFragment();
-      for (const id of next.roots) fragment.append(records.get(id)!.element);
+      for (const id of next.roots) {
+        fragment.append(records.get(id)!.element);
+        if (disposed) return;
+      }
       anchor.before(fragment);
+      if (disposed) return;
       rootIds = next.roots;
     }
     updateVisibility();
-    if (hadFocus && (document.activeElement !== activeElement ||
+    if (disposed) return;
+    const remainingFocus = document.activeElement;
+    const canRestoreFocus = remainingFocus === document.body || remainingFocus === null || root.contains(remainingFocus);
+    if (hadFocus && canRestoreFocus && (remainingFocus !== activeElement ||
         (activeElement === root && focused !== null) ||
         (activeElement instanceof HTMLElement && activeElement.closest("[hidden]")))) {
       if (focused !== null) moveFocus(focused);
       else root.focus({ preventScroll: true });
     }
-    if (cleared) options.onSelect?.({ id: null, row: null, event: null });
+    if (cleared && !disposed && selectionRevision === clearedRevision) {
+      options.onSelect?.({ id: null, row: null, event: null });
+    }
   }
 
   function select(id: RowId | null, event: Event | null): void {
     if (id !== null) {
-      let parent = requireNode(id).parent;
+      const node = requireNode(id);
+      if (!selectable(node)) throw treeError("TREE_FOLDER", "This Tree only selects leaves.", { id });
+      let parent = node.parent;
       while (parent !== null) {
         expanded.add(parent);
         parent = nodes.get(parent)!.parent;
       }
     }
     const changed = id !== selected;
+    if (changed) selectionRevision++;
+    const revision = selectionRevision;
     selected = id;
     if (!root.contains(document.activeElement) && id !== null) focused = id;
     updateVisibility();
-    if (changed) options.onSelect?.({ id, row: id === null ? null : nodes.get(id)!.row, event });
+    if (changed && !disposed && selectionRevision === revision) {
+      options.onSelect?.({ id, row: id === null ? null : nodes.get(id)!.row, event });
+    }
+  }
+
+  function focusAfterCollapse(): void {
+    if (focused === null) return;
+    let target = focused;
+    let parent = nodes.get(focused)?.parent ?? null;
+    while (parent !== null) {
+      if (!expanded.has(parent)) target = parent;
+      parent = nodes.get(parent)!.parent;
+    }
+    if (target !== focused) moveFocus(target, root.contains(document.activeElement));
   }
 
   function setExpanded(id: RowId, open: boolean): void {
@@ -400,11 +484,21 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
     if (open) expanded.add(id);
     else {
       expanded.delete(id);
-      let ancestor = focused;
-      while (ancestor !== null && ancestor !== id) ancestor = nodes.get(ancestor)?.parent ?? null;
-      if (ancestor === id && focused !== id) moveFocus(id, root.contains(document.activeElement));
+      focusAfterCollapse();
     }
     updateVisibility();
+  }
+
+  function activate(id: RowId, event: Event | null): void {
+    const node = requireNode(id);
+    if (!selectable(node)) {
+      setExpanded(id, !expanded.has(id));
+      return;
+    }
+    const revision = selectionRevision;
+    onActivate?.({ id, row: node.row, element: records.get(id)!.element, index: node.index, event });
+    const current = nodes.get(id);
+    if (!disposed && revision === selectionRevision && current && selectable(current)) select(id, event);
   }
 
   function eventNode(event: Event): RowId | undefined {
@@ -416,16 +510,18 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
 
   function onClick(event: MouseEvent): void {
     const id = eventNode(event);
-    if (id === undefined) return;
+    if (event.defaultPrevented || id === undefined) return;
     moveFocus(id);
-    if (event.target instanceof Element && event.target.closest("[data-tree-toggle]") === records.get(id)!.toggle) {
+    const record = records.get(id);
+    if (disposed || !record) return;
+    if (event.target instanceof Element && event.target.closest("[data-tree-toggle]") === record.toggle) {
       setExpanded(id, !expanded.has(id));
-    } else select(id, event);
+    } else activate(id, event);
   }
 
   function onKeydown(event: KeyboardEvent): void {
     const id = eventNode(event);
-    if (id === undefined || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.defaultPrevented || id === undefined || event.altKey || event.ctrlKey || event.metaKey) return;
     const node = nodes.get(id)!;
     const index = visible.indexOf(id);
     let next: RowId | undefined;
@@ -439,7 +535,10 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
     } else if (event.key === "ArrowLeft") {
       if (expanded.has(id)) setExpanded(id, false);
       else next = node.parent ?? undefined;
-    } else if (event.key === "Enter" || event.key === " ") select(id, event);
+    } else if (event.key === "Enter" || event.key === " ") {
+      if (event.target === records.get(id)?.toggle) return;
+      activate(id, event);
+    }
     else if (event.key.length === 1) {
       const now = performance.now();
       const character = event.key.toLocaleLowerCase();
@@ -480,6 +579,7 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
     for (const record of records.values()) record.element.remove();
     records.clear();
     nodes.clear();
+    keys.clear();
     expanded.clear();
     rootIds = [];
     visible = [];
@@ -490,7 +590,9 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
     boundRoots.delete(root);
   }
   try {
-    unsubscribe = sourceRows.subscribe(render);
+    unsubscribe = sourceRows.subscribe(event => {
+      if (event.changed || !rendering) render();
+    });
     render();
   } catch (cause) {
     dispose();
@@ -499,12 +601,39 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
   return {
     select(id) { active(); select(id, null); },
     selected() { active(); return selected; },
+    selectKey(key) {
+      active();
+      if (key === null) { select(null, null); return; }
+      const id = keys.get(key);
+      if (id === undefined) throw treeError("TREE_KEY", "The key is not available in this Tree.", { key });
+      activate(id, null);
+    },
+    selectedKey() { active(); return selected === null ? null : nodes.get(selected)!.key; },
     setExpanded(id, open) {
       active();
       if (typeof open !== "boolean") throw treeError("TREE_EXPANDED", "Tree expansion needs a boolean.");
       setExpanded(id, open);
     },
     expanded() { active(); return Object.freeze([...expanded]); },
+    expandAll() {
+      active();
+      for (const [id, node] of nodes) if (node.children.length) expanded.add(id);
+      updateVisibility();
+    },
+    collapseAll(options = {}) {
+      active();
+      if (!options || typeof options !== "object" || Array.isArray(options)) {
+        throw treeError("TREE_EXPANDED", "Use an expansion options object.");
+      }
+      const { openFirstRoot = false } = options;
+      active();
+      if (typeof openFirstRoot !== "boolean") throw treeError("TREE_EXPANDED", "Use a boolean openFirstRoot option.");
+      expanded.clear();
+      const first = rootIds[0];
+      if (openFirstRoot && first !== undefined && nodes.get(first)!.children.length) expanded.add(first);
+      focusAfterCollapse();
+      updateVisibility();
+    },
     dispose
   };
 }

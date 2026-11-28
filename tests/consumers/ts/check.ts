@@ -522,6 +522,23 @@ export function connectHierarchy(root: HTMLUListElement,
   return bindTree(root, { rows, key: row => row.key, parent: row => row.parent });
 }
 
+export function connectLegacyHierarchy(root: HTMLOListElement,
+  rows: Rows<{ code: string | number; parent: string | number | null; level: number; name: string }>): TreeHandle {
+  const tree = bindTree(root, {
+    rows, key: row => row.code, parent: row => row.level === 1 ? null : row.parent, folderSelectable: false,
+    onActivate({ id, row, element, index, event }) {
+      const rowId: RowId = id;
+      element.dataset.activation = `${rowId}:${index}:${row.value.name}:${event?.type ?? "api"}`;
+    }
+  });
+  tree.expandAll();
+  tree.selectKey("7");
+  const key: string | number | null = tree.selectedKey();
+  tree.selectKey(key);
+  tree.collapseAll({ openFirstRoot: true });
+  return tree;
+}
+
 export function connectCalendar(root: HTMLElement): DatePickerHandle {
   const picker = bindDatePicker(root, { value: "2026-10-05", min: "2026-01-01", max: "2026-12-31" });
   picker.setValue(null);
