@@ -3,6 +3,11 @@ import type { PageHandle } from "../page/index.js";
 
 export type TabPage = Pick<PageHandle, "ready" | "activate" | "deactivate" | "dispose">;
 
+export function isTabPage(value: TabPage | null | undefined): boolean {
+  return !!value && typeof value.activate === "function" && typeof value.deactivate === "function" &&
+    typeof value.dispose === "function" && typeof value.ready?.then === "function";
+}
+
 export function tabAbort(): DOMException {
   return new DOMException("Tab operation aborted", "AbortError");
 }
@@ -10,6 +15,9 @@ export function tabAbort(): DOMException {
 /** Shared page ownership for the two concrete tab binders; mountPage owns CVC. */
 export function createTabPages(options: {
   create(key: string): TabPage;
+  initializeOnly?(key: string): boolean;
+  recreate?(key: string): boolean;
+  eligible?(key: string): boolean;
   invalidPage(): Error;
   change(key: string | null, busy: boolean, focus: boolean): void;
   moveFocus(previous: string | null, next: string): void;
@@ -78,73 +86,109 @@ export function createTabPages(options: {
     tail = result.then(() => {}, () => {});
     return result;
   }
-  async function transition(key: string, expected: number): Promise<void> {
-    if (stale(expected)) throw tabAbort();
+  function eligible(key: string): boolean { return options.eligible?.(key) ?? true; }
+  function live(expected: number, key?: string): void {
+    if (stale(expected) || key !== undefined && !eligible(key)) throw tabAbort();
+  }
+  function pending(key: string): Promise<PromiseSettledResult<void>[]> | undefined {
+    const pages = pendingByKey.get(key);
+    if (pages) return Promise.allSettled(pages);
+  }
+  function getPage(key: string): TabPage {
+    const cached = cache.get(key);
+    if (cached) return cached;
+    const page = options.create(key);
+    if (!isTabPage(page)) {
+      if (typeof page?.dispose === "function") void evict(key, page);
+      throw options.invalidPage();
+    }
+    cache.set(key, page);
+    return page;
+  }
+  async function releaseRecreated(key: string | null): Promise<void> {
+    if (key === null || !options.recreate?.(key)) return;
+    const page = cache.get(key);
+    if (page) await evict(key, page);
+  }
+  async function leave(expected: number): Promise<void> {
+    if (active === null) return;
+    const oldKey = active;
+    const oldPage = cache.get(oldKey)!;
+    deactivating = oldPage;
+    try {
+      await oldPage.deactivate();
+    } catch (cause) {
+      if (!discarded.has(oldPage)) {
+        try { await evict(oldKey, oldPage); } catch { /* Preserve the lifecycle error. */ }
+        live(expected);
+        change(null, false);
+        options.error(true);
+        throw cause;
+      }
+    } finally {
+      if (deactivating === oldPage) deactivating = null;
+    }
+    active = null;
+  }
+  async function transition(key: string, expected: number, afterActivate?: () => void): Promise<void> {
+    live(expected, key);
     const previous = stable;
     if (active === key && selected === key) return;
     if (active !== null && active !== key) {
       options.moveFocus(selected, key);
-      const oldKey = active;
-      const oldPage = cache.get(oldKey)!;
-      deactivating = oldPage;
-      try {
-        await oldPage.deactivate();
-      } catch (cause) {
-        if (!discarded.has(oldPage)) {
-          try { await evict(oldKey, oldPage); } catch { /* Preserve the lifecycle error. */ }
-          if (stale(expected)) throw tabAbort();
-          change(null, false);
-          options.error(true);
-          throw cause;
-        }
-      } finally {
-        if (deactivating === oldPage) deactivating = null;
-      }
-      active = null;
+      live(expected, key);
+      await leave(expected);
     }
-    if (stale(expected)) throw tabAbort();
-    options.moveFocus(selected, key);
-    change(key, true, true);
-    options.error(false);
-    let target = cache.get(key);
+    live(expected);
+    let target: TabPage | undefined;
     try {
-      if (target) {
-        inFlight = target;
+      live(expected, key);
+      options.moveFocus(selected, key);
+      live(expected, key);
+      change(key, true, true);
+      options.error(false);
+      const removing = pending(key);
+      if (removing) await removing;
+      live(expected, key);
+      const cached = cache.has(key);
+      target = getPage(key);
+      inFlight = target;
+      live(expected, key);
+      await target.ready;
+      live(expected, key);
+      if (cached || options.initializeOnly?.(key)) {
         await target.activate();
-      } else {
-        const candidate = options.create(key);
-        target = candidate;
-        if (!candidate || typeof candidate.activate !== "function" || typeof candidate.deactivate !== "function" ||
-            typeof candidate.dispose !== "function" || typeof candidate.ready?.then !== "function") {
-          throw options.invalidPage();
-        }
-        cache.set(key, target);
-        inFlight = target;
-        await target.ready;
+        live(expected, key);
       }
-      if (stale(expected)) throw tabAbort();
+      afterActivate?.();
+      live(expected, key);
       inFlight = null;
-      active = key;
-      stable = key;
+      active = stable = key;
       change(key, false);
     } catch (cause) {
-      if (target && typeof target.dispose === "function") {
+      if (target) {
         try { await evict(key, target); } catch { /* Preserve the failed page's error. */ }
+      } else {
+        const removing = pending(key);
+        if (removing) await removing;
       }
-      if (stale(expected)) throw tabAbort();
-      const previousPage = previous === null || previous === key ? undefined : cache.get(previous);
+      live(expected);
+      const cancelled = !eligible(key);
+      const previousPage = previous === null || previous === key || !eligible(previous)
+        ? undefined : cache.get(previous);
       if (previousPage) {
         const restoreKey = previous!;
         change(restoreKey, true, true);
+        live(expected);
         inFlight = previousPage;
         try {
+          live(expected, restoreKey);
           await previousPage.activate();
-          if (stale(expected)) throw tabAbort();
-          active = restoreKey;
-          stable = restoreKey;
+          live(expected, restoreKey);
+          active = stable = restoreKey;
         } catch {
           try { await evict(restoreKey, previousPage); } catch { /* Preserve the failed target's error. */ }
-          if (stale(expected)) throw tabAbort();
+          live(expected);
           stable = null;
           change(null, false);
         } finally {
@@ -153,24 +197,64 @@ export function createTabPages(options: {
       } else {
         stable = null;
         change(null, false);
+        if (previous !== key) {
+          try { await releaseRecreated(previous); } catch { /* Preserve the failed target's error. */ }
+          live(expected);
+        }
       }
       requested = stable;
       change(selected, false);
-      options.error(true);
+      options.error(!cancelled);
       options.recovered(key, stable);
-      throw cause;
+      throw cancelled ? tabAbort() : cause;
     }
+    if (previous !== key) await releaseRecreated(previous);
   }
 
   return {
     selected: () => selected,
     requested: () => requested,
-    select(key: string): Promise<void> {
+    select(key: string, afterActivate?: () => void): Promise<void> {
       if (disposed) return Promise.reject(tabAbort());
       const expected = ++revision;
       requested = key;
       if (inFlight) void disposePage(inFlight);
-      return enqueue(() => transition(key, expected));
+      return enqueue(() => transition(key, expected, afterActivate));
+    },
+    async preload(key: string): Promise<void> {
+      if (disposed) throw tabAbort();
+      if (!options.initializeOnly?.(key)) throw options.invalidPage();
+      let page: TabPage | undefined;
+      try {
+        const removing = pending(key);
+        if (removing) await removing;
+        if (disposed) throw tabAbort();
+        page = getPage(key);
+        await page.ready;
+        if (disposed || cache.get(key) !== page) throw tabAbort();
+      } catch (cause) {
+        if (page && cache.get(key) === page && inFlight !== page) {
+          try { await evict(key, page); } catch { /* Preserve the failed preload's error. */ }
+        }
+        if (disposed) throw tabAbort();
+        throw cause;
+      }
+    },
+    clear(): Promise<void> {
+      if (disposed) return Promise.reject(tabAbort());
+      const expected = ++revision;
+      requested = null;
+      if (inFlight) void disposePage(inFlight);
+      return enqueue(async () => {
+        live(expected);
+        await leave(expected);
+        live(expected);
+        const previous = stable;
+        stable = null;
+        change(null, false);
+        options.error(false);
+        await releaseRecreated(previous);
+      });
     },
     remove(key: string): Promise<void> {
       if (disposed) return Promise.reject(tabAbort());
@@ -226,13 +310,13 @@ export function panelHasFocusTarget(panel: HTMLElement): boolean {
 }
 
 export function nextTab<T extends { button: HTMLButtonElement }>(
-  tabs: readonly T[], current: HTMLButtonElement, key: string, vertical: boolean
+  tabs: readonly T[], current: HTMLButtonElement, key: string, vertical: boolean, rtl = false
 ): T | undefined {
-  const enabled = tabs.filter(tab => !tab.button.disabled && tab.button.isConnected);
+  const enabled = tabs.filter(tab => tab.button.isConnected && !tab.button.matches(":disabled"));
   if (key === "Home") return enabled[0];
   if (key === "End") return enabled.at(-1);
-  const forward = vertical ? "ArrowDown" : "ArrowRight";
-  const backward = vertical ? "ArrowUp" : "ArrowLeft";
+  const forward = vertical ? "ArrowDown" : rtl ? "ArrowLeft" : "ArrowRight";
+  const backward = vertical ? "ArrowUp" : rtl ? "ArrowRight" : "ArrowLeft";
   if (key !== forward && key !== backward) return undefined;
   const index = enabled.findIndex(tab => tab.button === current);
   if (index < 0 || !enabled.length) return undefined;

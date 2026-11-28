@@ -495,6 +495,27 @@ export function connectTabs(root: HTMLElement): TabHandle {
   });
 }
 
+export async function connectTeamTabs(root: HTMLElement): Promise<TabHandle<{ team: string }>> {
+  const tabs = bindTabs<{ team: string }>(root, {
+    pages: {
+      employees: { active: true, prepare: mount => mount(definition, { name: "Kim" }) },
+      picker: {
+        preload: true,
+        lifetime: "recreate",
+        prepare: mount => mount(definition, { name: "Lee" }),
+        onOpen({ panel, data }) { panel.dataset.team = data?.team ?? ""; }
+      }
+    },
+    suppressInitialActivate: true,
+    onActivate({ button, data }) { button.dataset.team = data?.team ?? ""; }
+  });
+  await tabs.ready;
+  await tabs.setDisabled("picker", false);
+  tabs.reveal("picker");
+  await tabs.select("picker", { team: "Engineering" });
+  return tabs;
+}
+
 
 export function connectHierarchy(root: HTMLUListElement,
   rows: Rows<{ key: string; parent: string | null; label: string }>): TreeHandle {

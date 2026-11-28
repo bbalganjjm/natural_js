@@ -1,7 +1,7 @@
 import { mountPage } from "@bbalganjjm/natural_js/page";
 import { createRows } from "@bbalganjjm/natural_js/data";
 import { createCommunicator } from "@bbalganjjm/natural_js/comm";
-import { createRules, createInputMask, bindButton, bindForm, bindGrid, bindList, bindSelect, bindChoiceGroup, bindPagination, bindTree, bindDatePicker, bindNotify, bindDocuments, bindMessage, bindDialog, bindPopup, openAlert } from "@bbalganjjm/natural_js/ui";
+import { createRules, createInputMask, bindButton, bindForm, bindGrid, bindList, bindSelect, bindChoiceGroup, bindPagination, bindTree, bindDatePicker, bindNotify, bindDocuments, bindMessage, bindDialog, bindPopup, openAlert, bindTabs } from "@bbalganjjm/natural_js/ui";
 
 const state = { ready: false, screens: {}, handles: {}, outputs: [], allowClose: false, documentControllers: 0 };
 window.packedConsumer = state;
@@ -260,6 +260,68 @@ state.checkPageLoading = async () => {
     }
     await binding.dispose();
     if (shell.open || pageHost.childElementCount || released !== 1) throw new Error("Installed Popup did not release its retained page.");
+  }
+  {
+    const strip = document.createElement("section");
+    strip.dataset.tabs = "";
+    strip.innerHTML = `
+      <button type="button" data-tab-first aria-label="First tabs">First</button>
+      <div data-tab-scroll style="width: 140px; overflow-x: auto">
+        <div role="tablist" aria-label="Packed tabs" style="display: flex; width: max-content">
+          <button type="button" role="tab" data-tab="one" style="width: 90px">One</button>
+          <button type="button" role="tab" data-tab="two" style="width: 90px">Two</button>
+          <button type="button" role="tab" data-tab="three" style="width: 90px">Three</button>
+        </div>
+      </div>
+      <button type="button" data-tab-last aria-label="Last tabs" aria-disabled="false">Last</button>
+      <section role="tabpanel" data-panel="one" hidden></section>
+      <section role="tabpanel" data-panel="two" hidden></section>
+      <section role="tabpanel" data-panel="three" hidden></section>
+      <p data-tab-error role="alert" hidden></p>`;
+    host.append(strip);
+    const port = strip.querySelector("[data-tab-scroll]"), first = strip.querySelector("[data-tab-first]");
+    const last = strip.querySelector("[data-tab-last]"), tab = strip.querySelector('[data-tab="one"]');
+    const calls = [];
+    let warmed;
+    const preload = new Promise(resolve => { warmed = resolve; });
+    const view = () => document.createElement("article");
+    const legacy = panel => mountPage(panel, { view, controller: () => ({}) });
+    const tabs = bindTabs(strip, {
+      initial: "one", suppressInitialActivate: true,
+      pages: {
+        one: legacy,
+        two: { preload: true, prepare: mount => mount({ view, controller: ({ input }) => ({
+          init() { calls.push(`init:${input}`); }, activate() { calls.push("activate:two"); }
+        }) }, "fixed"), onOpen: ({ data }) => { calls.push(`open:${data}`); } },
+        three: legacy
+      },
+      onLoad({ key, panel }) { if (key === "two") warmed(panel.hidden); },
+      onActivate({ key, data }) { calls.push(`select:${key}:${data}`); }
+    });
+    const [, hiddenPreload] = await Promise.all([tabs.ready, preload]);
+    if (!hiddenPreload || calls.join() !== "init:fixed") throw new Error("Installed Tabs activated its preload.");
+    const extent = port.scrollWidth - port.clientWidth;
+    if (!(extent > 0) || first.getAttribute("aria-disabled") !== "true") throw new Error("Installed Tabs scroll start.");
+    last.focus({ preventScroll: true });
+    last.click();
+    if (port.scrollLeft !== extent || last.getAttribute("aria-disabled") !== "true" || document.activeElement !== last) {
+      throw new Error("Installed Tabs scroll end.");
+    }
+    first.click();
+    tab.focus({ preventScroll: true });
+    tab.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true, cancelable: true }));
+    if (port.scrollLeft !== extent || document.activeElement?.dataset.tab !== "three" || tabs.selected() !== "one") {
+      throw new Error("Installed Tabs keyboard reveal.");
+    }
+    await tabs.select("two", "picked");
+    if (tabs.selected() !== "two" || calls.join() !== "init:fixed,activate:two,select:two:picked,open:picked") {
+      throw new Error("Installed Tabs lost typed activation data or reinitialized its prepared page.");
+    }
+    await tabs.dispose();
+    if (first.hasAttribute("aria-disabled") || last.getAttribute("aria-disabled") !== "false" || tab.hasAttribute("id") || strip.querySelector("article")) {
+      throw new Error("Installed Tabs scroll teardown.");
+    }
+    strip.remove();
   }
   host.remove();
   return { reads, loads, plain, initial, reloaded, controllers, cleaned, prepared, processed, decoded, lifetime, canceled: canceledResult, rejected, disposal };
