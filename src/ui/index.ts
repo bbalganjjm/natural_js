@@ -259,6 +259,8 @@ export { bindSelect } from "./select.js";
 export { bindChoiceGroup } from "./choice-group.js";
 export type { ChoiceGroupHandle } from "./choice-group.js";
 export { bindPagination } from "./pagination.js";
+export { bindButton } from "./button.js";
+export type { ButtonHandle } from "./button.js";
 export { openPopup } from "./popup.js";
 export type { PopupHandle } from "./popup.js";
 export { bindTabs } from "./tabs.js";

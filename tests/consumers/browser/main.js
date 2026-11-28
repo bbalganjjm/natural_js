@@ -1,7 +1,7 @@
 import { mountPage } from "@bbalganjjm/natural_js/page";
 import { createRows } from "@bbalganjjm/natural_js/data";
 import { createCommunicator } from "@bbalganjjm/natural_js/comm";
-import { createRules, createInputMask, bindForm, bindGrid, bindList, bindSelect, bindChoiceGroup, bindPagination, bindTree, bindDatePicker, bindNotify, bindDocuments } from "@bbalganjjm/natural_js/ui";
+import { createRules, createInputMask, bindButton, bindForm, bindGrid, bindList, bindSelect, bindChoiceGroup, bindPagination, bindTree, bindDatePicker, bindNotify, bindDocuments } from "@bbalganjjm/natural_js/ui";
 
 const state = { ready: false, screens: {}, handles: {}, outputs: [], allowClose: false, documentControllers: 0 };
 window.packedConsumer = state;
@@ -418,6 +418,40 @@ state.checkConfiguration = async () => {
   const siblingAlive = pages[1].root?.isConnected === true && scopes[1].handles.get("detail") === forms[1].live.handle;
   await pages[1].dispose(); const finalClosed = pages[1].root === null && scopes.every(scope => !scope.handles.has("detail"));
   hosts.forEach(host => host.remove());
+
+  const controls = document.createElement("section");
+  controls.innerHTML = '<a href="#installed-action" class="authored" tabindex="0"><span>Link action</span></a><button type="button" disabled="authored">Native action</button>';
+  document.querySelector("main").append(controls);
+  const link = controls.querySelector("a"), native = controls.querySelector("button"), content = link.firstElementChild;
+  const phases = [], released = [];
+  let linkClicks = 0, nativeClicks = 0;
+  link.addEventListener("click", event => { event.preventDefault(); linkClicks++; });
+  native.addEventListener("click", () => { nativeClicks++; });
+  const linked = bindButton(link, { disabled: true,
+    beforeCreate({ element, own }) {
+      phases.push(element.getAttribute("href")); own(() => released.push("before"));
+    },
+    onCreate({ element, handle, own }) {
+      phases.push(handle.disabled() && element.getAttribute("aria-disabled") === "true"); own(() => released.push("after"));
+    } });
+  const nativeAction = bindButton(native);
+  const blocked = new MouseEvent("click", { bubbles: true, cancelable: true });
+  const middle = new MouseEvent("auxclick", { bubbles: true, cancelable: true, button: 1 });
+  content.dispatchEvent(blocked); link.dispatchEvent(middle); native.click();
+  if (linkClicks || nativeClicks || !blocked.defaultPrevented || !middle.defaultPrevented || link.hasAttribute("href") ||
+      !nativeAction.disabled() || JSON.stringify(phases) !== '["#installed-action",true]') {
+    throw new Error("Installed Button did not suppress disabled activation or order its creation hooks.");
+  }
+  linked.setDisabled(false); nativeAction.setDisabled(false);
+  link.click(); native.click();
+  linked.setDisabled(true); linked.dispose(); nativeAction.dispose();
+  link.click(); native.click();
+  if (linkClicks !== 2 || nativeClicks !== 1 || link.getAttribute("href") !== "#installed-action" ||
+      link.getAttribute("tabindex") !== "0" || link.hasAttribute("aria-disabled") || link.className !== "authored" ||
+      link.firstElementChild !== content || native.getAttribute("disabled") !== "authored" || released.join() !== "after,before") {
+    throw new Error("Installed Button did not restore authored state and release hooks after disposal.");
+  }
+  controls.remove();
   return { initial, changed, override, inert, urlsBefore, urlsAfter, baseReads, ownership, plain: receivers.every(value => value === undefined), rows,
     pageCleanup: { firstClosed, siblingAlive, finalClosed } };
 };

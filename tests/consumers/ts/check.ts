@@ -5,8 +5,8 @@ import { createRows } from "@bbalganjjm/natural_js/data";
 import type { RowId, RowSnapshot, RowState, Rows, RowStatus, RowsEvent, Snapshot } from "@bbalganjjm/natural_js/data";
 import { createCommunicator } from "@bbalganjjm/natural_js/comm";
 import type { Communicator, RequestOptions } from "@bbalganjjm/natural_js/comm";
-import { createRules, createInputMask, bindForm, bindGrid, bindList, bindSelect, bindChoiceGroup, bindPagination, openPopup, bindTabs, bindTree, bindDatePicker, bindNotify, bindDocuments } from "@bbalganjjm/natural_js/ui";
-import type { ChoiceGroupHandle } from "@bbalganjjm/natural_js/ui";
+import { createRules, createInputMask, bindButton, bindForm, bindGrid, bindList, bindSelect, bindChoiceGroup, bindPagination, openPopup, bindTabs, bindTree, bindDatePicker, bindNotify, bindDocuments } from "@bbalganjjm/natural_js/ui";
+import type { ButtonHandle, ChoiceGroupHandle } from "@bbalganjjm/natural_js/ui";
 import type { FormHandle, GridColumn, GridHandle, GridBindResult, GridIdsChange, GridRowScope, GridCheckState, GridFilterChoice, ListHandle, PageRequest, PageState, SelectValue, SelectChoice, PopupHandle, TabHandle, TreeHandle, DatePickerHandle, NotifyHandle, DocumentHandle, ValidationResult } from "@bbalganjjm/natural_js/ui";
 import type { FieldRules, FormBindContext, ValueBindContext, SourceBindContext, FormOptions, RuleContext, RuleSet } from "@bbalganjjm/natural_js/ui";
 // @ts-expect-error Use the common ValueBindContext; the Form-only name was removed.
@@ -396,6 +396,18 @@ export function connectListRowActions(root: HTMLUListElement, rows: Rows<Employe
     for (const element of elements) element.addEventListener("click", click);
     context.own(() => { for (const element of elements) element.removeEventListener("click", click); });
   } });
+}
+
+export function connectPageAction(element: HTMLButtonElement | HTMLAnchorElement, page: PageContext, click: (event: Event) => void) {
+  const action: ButtonHandle = bindButton(element, { disabled: false,
+    beforeCreate({ element: target, own }) {
+      target.addEventListener("click", click);
+      own(() => target.removeEventListener("click", click));
+    },
+    onCreate({ element: target, handle }) { handle.setDisabled(target.hasAttribute("data-action-disabled")); }
+  });
+  page.own(() => action.dispose());
+  return { action, setAvailable(available: boolean) { action.setDisabled(!available); } };
 }
 
 export function connectDataUI(listRoot: HTMLUListElement, sizeRoot: HTMLSelectElement,
