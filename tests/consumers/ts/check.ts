@@ -523,9 +523,17 @@ export function connectHierarchy(root: HTMLUListElement,
 }
 
 export function connectLegacyHierarchy(root: HTMLOListElement,
-  rows: Rows<{ code: string | number; parent: string | number | null; level: number; name: string }>): TreeHandle {
+  rows: Rows<{ code: string | number; parent: string | number | null; level: number; name: string; locked?: boolean }>): TreeHandle {
   const tree = bindTree(root, {
     rows, key: row => row.code, parent: row => row.level === 1 ? null : row.parent, folderSelectable: false,
+    checkDisabled: row => row.locked === true,
+    onCheck({ id, row, element, index, checked, event, checkedLeafIds }) {
+      const rowId: RowId = id;
+      const leaves: readonly RowId[] = checkedLeafIds;
+      const item: HTMLLIElement = element;
+      const origin: Event | null = event;
+      item.dataset.checked = `${rowId}:${index}:${row.value.name}:${checked}:${leaves.length}:${origin?.type ?? "api"}`;
+    },
     onActivate({ id, row, element, index, event }) {
       const rowId: RowId = id;
       element.dataset.activation = `${rowId}:${index}:${row.value.name}:${event?.type ?? "api"}`;
@@ -535,6 +543,15 @@ export function connectLegacyHierarchy(root: HTMLOListElement,
   tree.selectKey("7");
   const key: string | number | null = tree.selectedKey();
   tree.selectKey(key);
+  const id = tree.selected();
+  if (id !== null) {
+    tree.setChecked(id, !tree.checkState(id).checked);
+    const state: { checked: boolean; indeterminate: boolean; disabled: boolean } = tree.checkState(id);
+    root.dataset.mixed = String(state.indeterminate);
+  }
+  const all: readonly RowId[] = tree.checkedIds("all");
+  const leaves: readonly RowId[] = tree.checkedIds("leaves");
+  root.dataset.checkCount = `${all.length}:${leaves.length}`;
   tree.collapseAll({ openFirstRoot: true });
   return tree;
 }

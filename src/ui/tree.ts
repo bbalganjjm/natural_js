@@ -6,6 +6,7 @@ import { parsePath, readPath } from "./field-path.js";
 import { createRuleRunner } from "./rules.js";
 import type { RuleCall } from "./rules.js";
 import type { FormatRule, RuleSet } from "./index.js";
+import { createTreeChecks } from "./tree-checks.js";
 
 export interface TreeHandle {
   select(id: RowId | null): void;
@@ -16,6 +17,9 @@ export interface TreeHandle {
   expanded(): readonly RowId[];
   expandAll(): void;
   collapseAll(options?: { openFirstRoot?: boolean }): void;
+  setChecked(id: RowId, checked: boolean): void;
+  checkState(id: RowId): { checked: boolean; indeterminate: boolean; disabled: boolean };
+  checkedIds(scope?: "all" | "leaves"): readonly RowId[];
   dispose(): void;
 }
 
@@ -42,6 +46,7 @@ interface RecordNode<T> {
   readonly label: HTMLElement;
   readonly group: HTMLUListElement | HTMLOListElement;
   readonly toggle?: HTMLButtonElement;
+  readonly check?: HTMLInputElement;
   readonly fields: HTMLElement[];
   values: unknown[];
   childIds: RowId[];
@@ -69,6 +74,11 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
   parent: (row: Snapshot<T>) => string | number | null;
   rules?: RuleSet;
   folderSelectable?: boolean;
+  checkDisabled?: (row: Snapshot<T>) => boolean;
+  onCheck?: (change: {
+    id: RowId; row: RowSnapshot<T>; element: HTMLLIElement; index: number;
+    checked: boolean; event: Event | null; checkedLeafIds: readonly RowId[];
+  }) => void;
   onActivate?: (activation: {
     id: RowId; row: RowSnapshot<T>; element: HTMLLIElement; index: number; event: Event | null;
   }) => void;
@@ -82,11 +92,13 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
   if (!options || typeof sourceRows?.entries !== "function" || typeof sourceRows?.subscribe !== "function" ||
       typeof options.key !== "function" || typeof options.parent !== "function" ||
       (options.folderSelectable !== undefined && typeof options.folderSelectable !== "boolean") ||
+      (options.checkDisabled !== undefined && typeof options.checkDisabled !== "function") ||
+      (options.onCheck !== undefined && typeof options.onCheck !== "function") ||
       (options.onActivate !== undefined && typeof options.onActivate !== "function") ||
       (options.onSelect !== undefined && typeof options.onSelect !== "function")) {
     throw treeError("TREE_OPTIONS", "The Tree needs Rows, key and parent functions, and valid selection options.");
   }
-  const { folderSelectable = true, onActivate } = options;
+  const { folderSelectable = true, onActivate, checkDisabled, onCheck } = options;
   if (root.hasAttribute("role") && root.getAttribute("role") !== "tree") {
     throw treeError("TREE_ROOT", "The Tree root cannot have a different role.");
   }
@@ -129,6 +141,8 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
   const labelElements = [...template.querySelectorAll<HTMLElement>("[data-tree-label]")];
   const groups = [...template.querySelectorAll<HTMLElement>("[data-tree-children]")];
   const toggles = [...template.querySelectorAll<HTMLElement>("[data-tree-toggle]")];
+  const checkElements = [...template.querySelectorAll<HTMLInputElement>("[data-tree-check]")];
+  const checkTemplate = checkElements[0];
   if (labelElements.length !== 1 || groups.length !== 1 || groups[0].parentElement !== template ||
       !["UL", "OL"].includes(groups[0].tagName) || groups[0].children.length || groups[0].textContent?.trim() ||
       groups[0].contains(labelElements[0]) || labelElements[0].contains(groups[0]) || toggles.length > 1 ||
@@ -136,14 +150,24 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
         !toggles[0].getAttribute("aria-label")?.trim() || groups[0].contains(toggles[0])))) {
     throw treeError("TREE_TEMPLATE", "Each Tree node needs one label and one direct empty ul or ol data-tree-children; an optional toggle must be a named type=button button.");
   }
+  if (checkElements.length > 1 || checkTemplate &&
+      (!(checkTemplate instanceof HTMLInputElement) || checkTemplate.type !== "checkbox" ||
+        groups[0].contains(checkTemplate) || labelElements[0].contains(checkTemplate)) ||
+      !checkTemplate && (checkDisabled || onCheck)) {
+    throw treeError("TREE_CHECK", "Use one authored input[type=checkbox][data-tree-check] next to the Tree label.");
+  }
+  const checks = checkTemplate ? createTreeChecks(checkTemplate.defaultChecked) : undefined;
+  const checkInitiallyDisabled = checkTemplate?.disabled ?? false;
+  const checkHasLabel = checkTemplate && (checkTemplate.labels?.length ||
+    checkTemplate.getAttribute("aria-label")?.trim() || checkTemplate.getAttribute("aria-labelledby")?.trim());
   if (labelElements[0].hidden || labelElements[0].closest('[aria-hidden="true"]')) {
     throw treeError("TREE_TEMPLATE", "The Tree label must be available to assistive technology.");
   }
   const interactive = template.querySelectorAll<HTMLElement>(
     'a[href], area[href], button, input, select, textarea, summary, iframe, audio[controls], video[controls], [tabindex], [contenteditable]:not([contenteditable="false"])'
   );
-  if ([...interactive].some(element => element !== toggles[0])) {
-    throw treeError("TREE_CONTROL", "Tree nodes accept only their optional toggle as an interactive control.");
+  if ([...interactive].some(element => element !== toggles[0] && element !== checkTemplate)) {
+    throw treeError("TREE_CONTROL", "Tree nodes accept an optional toggle and check control.");
   }
   const empties = [...root.children].filter(element => element.matches("li[data-empty]")) as HTMLLIElement[];
   if (empties.length > 1 || [...root.children].some(element => element !== template && element !== empties[0])) {
@@ -157,7 +181,7 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
   for (const [index, element] of authored.entries()) {
     const name = element.getAttribute("data-field");
     if (name === null) continue;
-    if (element === template || element === groups[0] || element === toggles[0] || element.children.length) {
+    if (element === template || element === groups[0] || element === toggles[0] || element === checkTemplate || element.children.length) {
       throw treeError("TREE_FIELD", "A Tree data-field must be a text-only descendant.", { field: name });
     }
     if (runner.validators(element, name).length) {
@@ -168,6 +192,7 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
   const labelIndex = authored.indexOf(labelElements[0]);
   const groupIndex = authored.indexOf(groups[0]);
   const toggleIndex = toggles[0] ? authored.indexOf(toggles[0]) : -1;
+  const checkIndex = checkTemplate ? authored.indexOf(checkTemplate) : -1;
   const records = new Map<RowId, RecordNode<T>>();
   const ids = new WeakMap<HTMLLIElement, RowId>();
   const expanded = new Set<RowId>();
@@ -263,9 +288,28 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
     group.setAttribute("role", "group");
     const toggle = toggleIndex < 0 ? undefined : elements[toggleIndex] as HTMLButtonElement;
     if (toggle) toggle.tabIndex = -1;
+    const check = checkIndex < 0 ? undefined : elements[checkIndex] as HTMLInputElement;
+    if (check) {
+      check.tabIndex = -1;
+      if (!checkHasLabel) check.setAttribute("aria-labelledby", label.id);
+    }
     ids.set(element, id);
-    return { element, label, group, toggle, fields: fields.map(field => elements[field.index]),
+    return { element, label, group, toggle, check, fields: fields.map(field => elements[field.index]),
       values: [], childIds: [] };
+  }
+
+  function paintCheck(id: RowId): void {
+    const record = records.get(id), control = record?.check, state = checks?.checkState(id);
+    if (disposed || !record || !control || !state) return;
+    control.checked = state.checked;
+    control.indeterminate = state.indeterminate;
+    if (control.disabled !== state.disabled) control.disabled = state.disabled;
+    if (disposed || records.get(id) !== record) return;
+    // Keep native form reset aligned with the RowId-owned choice.
+    if (control.defaultChecked !== control.checked) control.defaultChecked = control.checked;
+    if (disposed || records.get(id) !== record) return;
+    const value = control.indeterminate ? "mixed" : String(control.checked);
+    if (record.element.getAttribute("aria-checked") !== value) record.element.setAttribute("aria-checked", value);
   }
 
   function updateVisibility(): void {
@@ -335,12 +379,21 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
 
   function renderRows(): void {
     let next: ReturnType<typeof hierarchy>;
+    const disabledChecks = checks ? new Set<RowId>() : undefined;
     const prepared: Array<{ id: RowId; record: RecordNode<T>; values: unknown[]; texts: Map<number, string> }> = [];
     try {
       next = hierarchy();
       if (disposed || renderPending) return;
       // Evaluate every changed formatter before altering the live tree.
       for (const [id, node] of next.nodes) {
+        if (disabledChecks) {
+          const disabled = checkDisabled ? checkDisabled(node.row.value) : false;
+          if (disposed || renderPending) return;
+          if (typeof disabled !== "boolean") {
+            throw treeError("TREE_CHECK", "Tree checkDisabled must return a boolean.", { id });
+          }
+          if (checkInitiallyDisabled || disabled) disabledChecks.add(id);
+        }
         const record = records.get(id) ?? createRecord(id);
         if (record.snapshot === node.row) continue;
         const values: unknown[] = [];
@@ -394,8 +447,10 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
       record.values = values;
       record.snapshot = next.nodes.get(id)!.row;
     }
+    const commitCheck = checks && disabledChecks ? checks.prepare(next.nodes, next.roots, disabledChecks) : undefined;
     nodes = next.nodes;
     keys = next.keys;
+    commitCheck?.();
     const selection = selected === null ? undefined : nodes.get(selected);
     const cleared = selected !== null && (!selection || !selectable(selection));
     if (cleared) { selected = null; selectionRevision++; }
@@ -413,6 +468,8 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
       record.element.setAttribute("aria-level", String(node.level));
       record.element.setAttribute("aria-posinset", String(node.position));
       record.element.setAttribute("aria-setsize", String(node.siblings));
+      if (disposed) return;
+      if (checks) paintCheck(id);
       if (disposed) return;
       if (!sameIds(record.childIds, node.children)) {
         record.group.replaceChildren(...node.children.map(child => records.get(child)!.element));
@@ -501,6 +558,35 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
     if (!disposed && revision === selectionRevision && current && selectable(current)) select(id, event);
   }
 
+  function requireChecks() {
+    if (!checks) throw treeError("TREE_CHECK", "Author a Tree checkbox before checking nodes.");
+    return checks;
+  }
+
+  function check(id: RowId, value: boolean, event: Event | null): void {
+    const owner = requireChecks();
+    const node = requireNode(id);
+    const changed = owner.setChecked(id, value);
+    for (const rowId of changed) {
+      paintCheck(rowId);
+      if (disposed) return;
+    }
+    if (!changed.includes(id)) paintCheck(id);
+    const element = records.get(id)?.element;
+    if (changed.length && !disposed && element && root.contains(element) && nodes.get(id) === node) {
+      onCheck?.({ id, row: node.row, element, index: node.index,
+        checked: value, event, checkedLeafIds: owner.checkedIds("leaves", node.parent) });
+    }
+  }
+
+  function onChange(event: Event): void {
+    const id = eventNode(event);
+    const record = id === undefined ? undefined : records.get(id);
+    if (id === undefined || !record?.check || record.check !== event.target || event.defaultPrevented) return;
+    if (record.check.matches(":disabled")) { paintCheck(id); return; }
+    check(id, record.check.checked, event);
+  }
+
   function eventNode(event: Event): RowId | undefined {
     const target = event.target;
     if (!(target instanceof Element)) return undefined;
@@ -511,6 +597,8 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
   function onClick(event: MouseEvent): void {
     const id = eventNode(event);
     if (event.defaultPrevented || id === undefined) return;
+    const target = event.target, control = records.get(id)?.check;
+    if (control && (target === control || target instanceof Element && target.closest("label")?.control === control)) return;
     moveFocus(id);
     const record = records.get(id);
     if (disposed || !record) return;
@@ -536,8 +624,13 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
       if (expanded.has(id)) setExpanded(id, false);
       else next = node.parent ?? undefined;
     } else if (event.key === "Enter" || event.key === " ") {
-      if (event.target === records.get(id)?.toggle) return;
-      activate(id, event);
+      const record = records.get(id);
+      if (event.target === record?.toggle || event.target === record?.check) return;
+      if (event.key === " " && checks) {
+        event.preventDefault();
+        if (record?.check && !record.check.matches(":disabled")) check(id, !checks.checkState(id)!.checked, event);
+      }
+      else activate(id, event);
     }
     else if (event.key.length === 1) {
       const now = performance.now();
@@ -568,6 +661,7 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
   eventRoot.addEventListener("click", onClick);
   eventRoot.addEventListener("keydown", onKeydown);
   eventRoot.addEventListener("focusin", onFocus);
+  if (checks) eventRoot.addEventListener("change", onChange);
   let unsubscribe = () => {};
   function dispose(): void {
     if (disposed) return;
@@ -576,6 +670,8 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
     eventRoot.removeEventListener("click", onClick);
     eventRoot.removeEventListener("keydown", onKeydown);
     eventRoot.removeEventListener("focusin", onFocus);
+    if (checks) eventRoot.removeEventListener("change", onChange);
+    checks?.clear();
     for (const record of records.values()) record.element.remove();
     records.clear();
     nodes.clear();
@@ -633,6 +729,17 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
       if (openFirstRoot && first !== undefined && nodes.get(first)!.children.length) expanded.add(first);
       focusAfterCollapse();
       updateVisibility();
+    },
+    setChecked(id, checked) {
+      active();
+      if (typeof checked !== "boolean") throw treeError("TREE_CHECK", "Tree check state must be boolean.");
+      check(id, checked, null);
+    },
+    checkState(id) { active(); requireNode(id); return requireChecks().checkState(id)!; },
+    checkedIds(scope = "all") {
+      active();
+      if (scope !== "all" && scope !== "leaves") throw treeError("TREE_CHECK", "Use all or leaves for Tree checks.");
+      return requireChecks().checkedIds(scope);
     },
     dispose
   };

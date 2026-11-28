@@ -328,10 +328,12 @@ state.checkPageLoading = async () => {
     root.setAttribute("aria-label", "Packed hierarchy");
     root.innerHTML = `<li data-row-template>
       <button type="button" data-tree-toggle aria-label="Toggle branch"></button>
+      <input type="checkbox" data-tree-check>
       <span data-tree-label><small data-field="profile.name"></small></span>
       <ol data-tree-children></ol></li>`;
     host.append(root);
     const template = root.firstElementChild;
+    const authoredTree = root.outerHTML;
     const values = [
       { code: 7, parent: "middle", level: 3, profile: { name: "Same name" } },
       { code: "7", parent: "middle", level: 3, profile: { name: "Same name" } },
@@ -341,8 +343,9 @@ state.checkPageLoading = async () => {
       { code: "child", parent: "spare", level: 2, profile: { name: "Child" } }
     ];
     const rows = createRows(values);
-    const [numberRow, stringRow, headRow] = rows.entries();
+    const [numberRow, stringRow, headRow, branchRow] = rows.entries();
     const calls = [];
+    const checks = [];
     const tree = bindTree(root, {
       rows, key: row => row.code, parent: row => row.level === 1 ? null : row.parent,
       folderSelectable: false,
@@ -351,7 +354,13 @@ state.checkPageLoading = async () => {
             element.getAttribute("role") !== "treeitem") throw new Error("Installed Tree activation context.");
         calls.push(`activate:${typeof row.value.code}:${event?.type ?? "api"}`);
       },
-      onSelect({ row }) { calls.push(`select:${typeof row?.value.code}`); }
+      onSelect({ row }) { calls.push(`select:${typeof row?.value.code}`); },
+      onCheck({ id, row, element, index, checked, event, checkedLeafIds }) {
+        if (row !== rows.entries()[index] || row.id !== id || !root.contains(element)) {
+          throw new Error("Installed Tree check context.");
+        }
+        checks.push({ id, checked, event: event?.type ?? null, checkedLeafIds });
+      }
     });
     const [head, branch, numericItem, stringItem] = root.querySelectorAll('[role="treeitem"]');
     tree.collapseAll();
@@ -375,6 +384,22 @@ state.checkPageLoading = async () => {
     if (calls.join() !== "activate:number:click,select:number,activate:number:click") {
       throw new Error("Installed Tree repeated activation order.");
     }
+    const numericCheck = numericItem.querySelector("[data-tree-check]");
+    const branchCheck = branch.querySelector(":scope > [data-tree-check]");
+    numericCheck.click();
+    if (!numericCheck.checked || !branchCheck.indeterminate || branch.getAttribute("aria-checked") !== "mixed" ||
+        !tree.checkState(branchRow.id).indeterminate || tree.checkedIds("leaves").join() !== String(numberRow.id) ||
+        tree.selected() !== numberRow.id) {
+      throw new Error("Installed Tree native check lost the mixed branch, checked RowId or selection.");
+    }
+    tree.setChecked(branchRow.id, true);
+    const leafIds = [numberRow.id, stringRow.id].join();
+    if (!branchCheck.checked || branchCheck.indeterminate || !tree.checkState(stringRow.id).checked ||
+        tree.checkedIds("leaves").join() !== leafIds || tree.selected() !== numberRow.id || checks.length !== 2 ||
+        checks[0].id !== numberRow.id || checks[0].event !== "change" || !checks[0].checked ||
+        checks[1].id !== branchRow.id || checks[1].event !== null || checks[1].checkedLeafIds.join() !== leafIds) {
+      throw new Error("Installed Tree cascade did not project the checked leaves or report one event per action.");
+    }
     tree.expandAll();
     numericItem.focus({ preventScroll: true });
     tree.collapseAll({ openFirstRoot: true });
@@ -383,7 +408,7 @@ state.checkPageLoading = async () => {
       throw new Error("Installed Tree retained selection or visible focus after collapse.");
     }
     tree.dispose();
-    if (root.firstElementChild !== template || root.querySelector('[role="treeitem"]')) {
+    if (root.firstElementChild !== template || root.outerHTML !== authoredTree) {
       throw new Error("Installed Tree did not restore its authored template.");
     }
     rows.dispose();
