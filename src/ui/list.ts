@@ -1648,11 +1648,17 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
     checkState(scope) { active(); return selection.checkState(scope); },
     setSort(compare) {
       bindable();
+      if (compare !== null && typeof compare !== "function") {
+        throw listError("LIST_SORT", "A row comparison must be a function or null.");
+      }
       sort = compare;
       beginView(false, null);
     },
     setFilter(predicate) {
       bindable();
+      if (predicate !== null && typeof predicate !== "function") {
+        throw listError("LIST_FILTER", "A row filter must be a function or null.");
+      }
       filter = predicate;
       beginView(false, null);
     },

@@ -1,4 +1,4 @@
-import { mountPage } from "@bbalganjjm/natural_js/page";
+import { createHtmlInspector, mountPage } from "@bbalganjjm/natural_js/page";
 import { createRows } from "@bbalganjjm/natural_js/data";
 import { createCommunicator } from "@bbalganjjm/natural_js/comm";
 import { createRules, createInputMask, bindButton, bindForm, bindGrid, bindList, bindSelect, bindChoiceGroup, bindPagination, bindTree, bindDatePicker, bindNotify, bindDocuments, bindMessage, bindDialog, bindPopup, openAlert, bindTabs } from "@bbalganjjm/natural_js/ui";
@@ -70,6 +70,7 @@ state.checkPageLoading = async () => {
   let reads = 0, loads = 0, controllers = 0, cleaned = 0, plain = true, prepared = 0, processed = 0, decoded = 0;
   let factoryReads = 0, viewReads = 0, factoryPlain = true;
   const contexts = [], instances = [], outputs = [];
+  const inspection = [];
   const input = { caller: { accept(value) { outputs.push(value); } }, parent: { key: "packed", signal: new AbortController().signal },
     request: { zero: 0, enabled: false, empty: null }, context: { locale: "en_US", scope: "packed" } };
   class Controller {
@@ -79,22 +80,42 @@ state.checkPageLoading = async () => {
     deactivate() { this.order.push("deactivate"); }
     dispose() { this.order.push("dispose"); }
   }
-  const factory = function(context) { "use strict"; factoryPlain &&= this === undefined; controllers++; return new Controller(context); };
+  const factory = function(context) {
+    "use strict";
+    factoryPlain &&= this === undefined;
+    inspection.push("controller"); controllers++;
+    return new Controller(context);
+  };
   const comm = createCommunicator({
     prepare(request) { prepared++; request.headers.set("X-Page-Policy", "packed"); return request; },
     async after(response) { processed++; return new Response((await response.text()).replace("Original", "Processed"), { status: response.status, headers: response.headers }); }
   });
   const readHtml = (url, signal) => comm.request({ url, signal, decode(response) { decoded++; return response.text(); } });
-  const loader = async function(url, signal) { loads++; plain &&= this === undefined; return readHtml(url, signal); };
+  const loader = async function(url, signal) { inspection.push("load"); loads++; plain &&= this === undefined; return readHtml(url, signal); };
+  const inspectHtml = createHtmlInspector({
+    rules: [{ name: "page-policy", run({ html, url, signal, exclude }, report) {
+      if (host.childElementCount || !url || !signal || signal.aborted || exclude[0] !== "ignored") {
+        throw new Error("Installed inspection did not receive an unopened scoped HTML source.");
+      }
+      inspection.push("rule");
+      const blocked = html.includes("Blocked");
+      const marker = blocked ? "Blocked" : "Processed";
+      report({ severity: blocked ? "Critical" : "Minor", message: "Page policy", offset: html.indexOf(marker), length: marker.length });
+    } }],
+    exclude: ["ignored"], abortOnError: true,
+    onFinding({ rule, severity, line, text }) { inspection.push(`${rule}:${severity}:${line}:${text}`); }
+  });
   const html = '<section><span>Original</span><template><input id="packed-page-inert"><input id="packed-page-inert"></template></section>';
   let url = new URL("data:text/html;charset=utf-8," + encodeURIComponent(html));
   const definition = {
     get view() { viewReads++; return url; },
     get loadHtml() { reads++; return loader; },
+    inspectHtml,
     get controller() { factoryReads++; return factory; }
   };
   const handle = mountPage(host, definition, input);
   Object.defineProperty(definition, "loadHtml", { value: () => { throw new Error("Late page loader replacement"); } });
+  Object.defineProperty(definition, "inspectHtml", { value: () => { throw new Error("Late HTML inspection replacement"); } });
   Object.defineProperty(definition, "controller", { value: () => { throw new Error("Late controller factory replacement"); } });
   await handle.ready;
   if (reads !== 1 || loads !== 1) throw new Error("Installed PageDefinition.loadHtml was not captured and used.");
@@ -108,6 +129,16 @@ state.checkPageLoading = async () => {
   const lifetime = { factoryReads, viewReads, factoryPlain,
     methods: instances.map(instance => instance.order), inputs: contexts.every(context => context.input === input && context.input.request.zero === 0 &&
       context.input.request.enabled === false && context.input.request.empty === null && context.input.context.scope === context.input.parent.key), outputs };
+
+  const blocked = mountPage(host, { view: new URL("https://example.test/blocked-page"),
+    loadHtml() { inspection.push("load"); return Promise.resolve("<section>Blocked</section>"); }, inspectHtml, controller: factory });
+  const blockedCode = await blocked.ready.then(() => "none", cause => cause.code);
+  await blocked.dispose();
+  const acceptedInspection = "load,rule,page-policy:Minor:1:Processed,controller";
+  if (blockedCode !== "HTML_INSPECTION_BLOCKED" || host.childElementCount || blocked.root ||
+      inspection.join() !== `${acceptedInspection},${acceptedInspection},load,rule,page-policy:Critical:1:Blocked`) {
+    throw new Error("Installed HTML inspection did not run in order or block before controller creation.");
+  }
 
   let enter, release, activeSignal, afterAbort = 0, decodeAbort = 0, canceledControllers = 0;
   const entered = new Promise(resolve => { enter = resolve; });

@@ -1,5 +1,5 @@
 import { FrameworkError } from "@bbalganjjm/natural_js";
-import { mountPage } from "@bbalganjjm/natural_js/page";
+import { createHtmlInspector, mountPage } from "@bbalganjjm/natural_js/page";
 import type { PageAdvice, PageContext, PageDefinition } from "@bbalganjjm/natural_js/page";
 import { createRows } from "@bbalganjjm/natural_js/data";
 import type { RowId, RowSnapshot, RowState, Rows, RowStatus, RowsEvent, Snapshot } from "@bbalganjjm/natural_js/data";
@@ -96,10 +96,23 @@ interface EmployeePageInput extends Employee {
 }
 
 const htmlCommunicator = createCommunicator();
+const inspectEmployee = createHtmlInspector({
+  rules: ["unscoped-query", { name: "employee-marker", run({ html, url, signal, exclude }, report) {
+    const marker = "data-employee";
+    const offset = html.indexOf(marker);
+    if (offset >= 0 && url !== undefined && !signal?.aborted && !exclude.includes(marker)) {
+      report({ severity: "Minor", message: "Employee markup", offset, length: marker.length });
+    }
+  } }],
+  onFinding({ severity, line, text, url }) {
+    if (severity === "Blocker") throw new Error(`${url ?? "view"}:${line} ${text}`);
+  }
+});
 export const definition = {
   view: new URL("./employee.html", import.meta.url),
   loadHtml: (url: URL, signal: AbortSignal): Promise<string> =>
     htmlCommunicator.request<string>({ url, signal, decode: response => response.text() }),
+  inspectHtml: inspectEmployee,
   controller(context) { return new EmployeePageController(context); }
 } satisfies PageDefinition<Employee, string>;
 

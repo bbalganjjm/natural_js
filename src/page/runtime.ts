@@ -21,6 +21,7 @@ export interface PageController {
 export interface PageDefinition<Input = unknown, Output = unknown> {
   view: URL | HTMLElement | (() => HTMLElement);
   loadHtml?: (url: URL, signal: AbortSignal) => Promise<string>;
+  inspectHtml?: (source: { readonly html: string; readonly url: string; readonly signal: AbortSignal }) => void | Promise<unknown>;
   advice?: readonly PageAdvice<Input, Output>[];
   controller(context: PageContext<Input, Output>): PageController;
 }
@@ -124,8 +125,9 @@ function checkIds(root: HTMLElement, target: Document): void {
 }
 
 async function loadRoot(view: PageDefinition["view"], signal: AbortSignal, target: Document,
-  loadHtml: PageDefinition["loadHtml"]): Promise<HTMLElement> {
+  loadHtml: PageDefinition["loadHtml"], inspectHtml: PageDefinition["inspectHtml"]): Promise<HTMLElement> {
   if (view instanceof URL) {
+    const sourceUrl = view.href;
     let html: string;
     if (loadHtml) {
       let loaded: unknown;
@@ -145,6 +147,11 @@ async function loadRoot(view: PageDefinition["view"], signal: AbortSignal, targe
       html = await response.text();
     }
     if (signal.aborted) throw aborted();
+    if (inspectHtml) {
+      try { await inspectHtml(Object.freeze({ html, url: sourceUrl, signal })); }
+      catch (cause) { throw normalize(cause, "PAGE_INSPECTION"); }
+      if (signal.aborted) throw aborted();
+    }
     const template = target.createElement("template");
     template.innerHTML = html;
     if (template.content.children.length !== 1 ||
@@ -184,9 +191,12 @@ function startPage<Input, Output>(
   input: Input | undefined,
   activateOnStart: boolean
 ): PageHandle<Output> {
-  const { loadHtml, controller: createController } = definition;
+  const { loadHtml, inspectHtml, controller: createController } = definition;
   if (loadHtml !== undefined && typeof loadHtml !== "function") {
     throw pageError("PAGE_OPTIONS", "loadHtml must be a function when supplied");
+  }
+  if (inspectHtml !== undefined && typeof inspectHtml !== "function") {
+    throw pageError("PAGE_OPTIONS", "inspectHtml must be a function when supplied");
   }
   if (typeof createController !== "function") {
     throw pageError("PAGE_OPTIONS", "controller must be a function");
@@ -243,7 +253,7 @@ function startPage<Input, Output>(
     instance = current;
     try {
       if (!isHtmlElement(host)) throw pageError("ROOT_MISSING", "Page host must be an HTML element");
-      const root = await untilAbort(current.abort.signal, () => loadRoot(view, current.abort.signal, host.ownerDocument, loadHtml));
+      const root = await untilAbort(current.abort.signal, () => loadRoot(view, current.abort.signal, host.ownerDocument, loadHtml, inspectHtml));
       live(current, expected);
       if (current.generated) {
         if (root.isConnected) throw pageError("ROOT_IN_USE", "Page factory must return a detached root");

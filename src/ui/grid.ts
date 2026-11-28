@@ -1913,7 +1913,7 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
 
   function onClick(event: MouseEvent): void {
     const target = event.target;
-    if (!(target instanceof Element)) return;
+    if (event.defaultPrevented || !(target instanceof Element)) return;
     if (target.closest("table") !== root) return;
     const sortButton = target.closest<HTMLButtonElement>("button[data-sort-column]");
     if (sortButton && sortButtons.includes(sortButton) && !sortButton.matches(":disabled")) {
@@ -1950,7 +1950,7 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
       if (id !== undefined && !button.matches(":disabled")) selection.choose(id, event);
       return;
     }
-    if (!options.selectOnRowClick || event.defaultPrevented || target.closest("[hidden], [inert]")) return;
+    if (!options.selectOnRowClick || target.closest("[hidden], [inert]")) return;
     const record = target.closest<HTMLTableRowElement>("tr");
     const interactive = target.closest(`${interactiveContent}, label, [role="button"], [role="link"]`);
     if (interactive && record?.contains(interactive)) return;
