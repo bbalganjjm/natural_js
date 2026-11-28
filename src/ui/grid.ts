@@ -17,6 +17,8 @@ import { bindGridColumns } from "./grid-columns.js";
 import { createRowSelection } from "./grid-selection.js";
 import { createGridFilters } from "./grid-filters.js";
 import { bindSelect } from "./select.js";
+import { bindDateEditor } from "./date-editor.js";
+import type { DateEditorOptions, DateEditorTarget } from "./date-editor.js";
 import { focusVisible, restoreAttributes } from "./dom-state.js";
 import { readClipboard } from "./grid-paste.js";
 import { createGridViewport, validateGridViewport } from "./grid-viewport.js";
@@ -172,6 +174,7 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
   heightResize?: GridHeightOptions;
   rules?: RuleSet;
   parse?: Record<string, ParseInput>;
+  dateEditor?: DateEditorOptions;
   paste?: boolean;
   onPaste?: (result: ValidationResult) => void;
   onSelect?: (selection: { id: RowId | null; row: RowSnapshot<T> | null; event: Event | null }) => void;
@@ -562,6 +565,7 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
   let viewRevision = 0;
   let sortKey: string | null = null;
   let disposed = false;
+  let dateEditor: ReturnType<typeof bindDateEditor> | undefined;
   let available = 0;
   type BindingGoal = { start: number; target: number; event: RowsEvent | null; emit?: boolean };
   type BindingOperation = BindingGoal & {
@@ -712,6 +716,8 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
     try { hooks.release(record.id); } catch (cause) { failed = true; failure = cause; }
     if (!current()) return;
     for (const element of record.elements) {
+      try { dateEditor?.retire(element); } catch (cause) { if (!failed) { failed = true; failure = cause; } }
+      if (!current()) return;
       try { element.remove(); } catch (cause) { if (!failed) { failed = true; failure = cause; } }
       if (!current()) return;
     }
@@ -1137,7 +1143,10 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
     rowRules.prune(event, id => sourceRows.get(id) !== undefined);
     bindable();
     if (pasteCommit) pasteNotified = true;
+    let retiredDate = false;
     if (event.type === "replace" || (event.type === "revert" && event.id === undefined)) {
+      retiredDate = dateEditor?.retire() ?? false;
+      if (disposed) return;
       drafts.clear();
       issueText.clear();
       for (const record of records.values()) {
@@ -1150,6 +1159,8 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
         issueText.delete(event.id);
         const record = records.get(event.id);
         if (record) {
+          if (dateEditor) retiredDate = record.elements.some(element => dateEditor?.retire(element));
+          if (disposed) return;
           resetRecord(record);
           clearIssues(record);
         }
@@ -1172,7 +1183,7 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
         }
       }
     }
-    if (!pasteCommit) bindRows(event.type === "replace" || event.type === "append" ? event : false);
+    if (!pasteCommit) bindRows(event.type === "replace" || event.type === "append" ? event : false, retiredDate);
   }
   function syncRecordSelection(id: RowId, record: RenderedRow<T>,
     selectedIds: ReadonlySet<RowId> = selection.membership(selection.selectedIds()),
@@ -1642,10 +1653,12 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
     }
   }
 
-  function bindRows(event: RowsEvent | null | false = false): void {
+  function bindRows(event: RowsEvent | null | false = false, retiredDate = false): void {
     let notify: (() => void) | undefined;
-    try { notify = render(event); }
-    catch (cause) { failBinding(cause); }
+    try {
+      if (retiredDate && dateEditor) dateEditor.focusAfterRetire(() => { notify = render(event); });
+      else notify = render(event);
+    } catch (cause) { failBinding(cause); }
     notify?.();
   }
 
@@ -1660,12 +1673,13 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
     admitSource?: (version: number) => void): (() => void) | undefined {
     if (disposed) return;
     bindable();
-    const valueVersion = values.enabled || guarded ? ++valueRenderVersion : 0;
+    const valueVersion = values.enabled || guarded || dateEditor ? ++valueRenderVersion : 0;
     if (guarded) admitSource?.(valueVersion);
     const activeOperation = operation;
     const sourcePending = values.sourceEnabled ? new Map<RenderedRow<T>, RowSnapshot<T>>() : undefined;
     if (place) body.resetMerges();
-    const focused = root.ownerDocument.activeElement;
+    const dateOpener = dateEditor?.focusedOpener();
+    const focused = dateOpener ?? root.ownerDocument.activeElement;
     const focusedRow = focused instanceof Element ? focused.closest("tr") : null;
     const focusedId = focusedRow && rowIds.get(focusedRow);
     const nextIds = requested ?? windowIds();
@@ -1759,6 +1773,12 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
         focusedId !== null && nextSet.has(focusedId);
       const moveFocus = focused instanceof HTMLElement && focusedId !== undefined &&
         focusedId !== null && !nextSet.has(focusedId);
+      const sameView = () => !disposed && valueVersion === valueRenderVersion && revision === viewRevision &&
+        source === sourceRows.entries({ includeDeleted: true }) && layout === columns.columns();
+      if (moveFocus && dateOpener && dateEditor?.focusedOpener() === dateOpener) {
+        dateEditor.retire();
+        if (!sameView()) return;
+      }
       const selection = restoreFocus &&
         (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement) &&
         focused.selectionStart !== null && focused.selectionEnd !== null
@@ -1788,14 +1808,16 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
         }
       }
       if (current && !current()) return;
-      if (restoreFocus && root.ownerDocument.activeElement !== focused) {
+      if (restoreFocus && !dateOpener && root.ownerDocument.activeElement !== focused) {
         focused.focus({ preventScroll: true });
         if (selection && (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement)) {
           focused.setSelectionRange(...selection);
         }
       } else if (moveFocus) {
-        focusContent();
+        if (!dateOpener) focusContent();
+        else if (root.ownerDocument.activeElement === root.ownerDocument.body) dateEditor?.focusAfterRetire(focusContent);
       }
+      if (dateOpener && !sameView()) return;
       if (current && !current()) return;
       mountedIds = nextIds;
       for (const [id, record] of records) {
@@ -2160,6 +2182,35 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
     else if (validateOn === "change") validateRow(row, autoValidate);
   }
 
+  function dateTarget(source: HTMLElement, field?: string): DateEditorTarget | undefined {
+    const rowElement = source.closest("tr");
+    const id = rowElement ? rowIds.get(rowElement) : undefined;
+    const record = id === undefined ? undefined : records.get(id);
+    if (!record || source.closest("table") !== root) return;
+    const input = field === undefined ? source : record.texts.find(binding => binding.descriptor.name === field)?.element;
+    if (!(input instanceof HTMLInputElement)) return;
+    const entry = edits.get(input);
+    if (!entry || entry.id !== record.id || entry.binding.descriptor.kind !== "single") return;
+    const { name, path } = entry.binding.descriptor;
+    const rowId = record.id;
+    const current = () => {
+      const row = sourceRows.get(rowId);
+      return !disposed && records.get(rowId) === record && edits.get(input) === entry &&
+        row !== undefined && row.status !== "delete";
+    };
+    return { input, field: name, rowId, current,
+      read() {
+        const draft = drafts.get(rowId)?.get(name);
+        return draft ? draft.entered : readPath(sourceRows.get(rowId)?.value, path);
+      },
+      enter(value) {
+        if (!current()) return;
+        input.value = value;
+        draft(rowId, name, path, input.value, validateOn !== "manual");
+      }
+    };
+  }
+
   function onInput(event: Event): void {
     const target = event.target;
     if (target instanceof HTMLInputElement && root.tHead?.contains(target) && target.hasAttribute("data-filter-search")) {
@@ -2479,7 +2530,9 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
     }
     unsubscribe = sourceRows.subscribe(onRows);
     render(null)?.();
+    if (options.dateEditor !== undefined) dateEditor = bindDateEditor(root, options.dateEditor, dateTarget);
   } catch (cause) {
+    try { dateEditor?.dispose(); } catch { /* Preserve the setup failure. */ }
     rowRules.dispose();
     boundRoots.delete(root);
     cancelOperation();
@@ -2526,6 +2579,8 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
     },
     defaults,
     refresh() {
+      bindable();
+      dateEditor?.retire();
       bindable();
       const revision = viewRevision, binding = bindingPromise, source = sourceRows.entries({ includeDeleted: true }), layout = columns.columns();
       try {
@@ -2650,6 +2705,7 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
       if (disposed) return;
       disposed = true;
       let failed = false, failure: unknown;
+      try { dateEditor?.dispose(); } catch (cause) { failed = true; failure = cause; }
       rowRules.dispose();
       cancelOperation();
       unsubscribe();

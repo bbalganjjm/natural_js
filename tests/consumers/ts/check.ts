@@ -562,6 +562,37 @@ export function connectCalendar(root: HTMLElement): DatePickerHandle {
   return picker;
 }
 
+export function connectDateEditors(roots: {
+  form: HTMLElement; grid: HTMLTableElement; list: HTMLUListElement | HTMLOListElement;
+}, dialogs: { form: HTMLDialogElement; grid: HTMLDialogElement; list: HTMLDialogElement },
+rows: Rows<{ profile: { date: string } }>) {
+  const form = bindForm(roots.form, { rows, dateEditor: {
+    dialog: dialogs.form, locale: "en-US", openOnFocus: true,
+    onSelect({ input, field, rowId, event, value }) {
+      const control: HTMLInputElement = input;
+      const id: RowId | null = rowId;
+      const selected: string = value;
+      control.dataset.selection = `${field}:${id}:${event.type}:${selected}`;
+    }
+  } });
+  const grid = bindGrid(roots.grid, { rows, dateEditor: {
+    dialog: dialogs.grid, weekStartsOn: 1,
+    beforeShow({ input, field, rowId, event }) {
+      const origin: Event = event;
+      input.dataset.dateTrigger = origin.type;
+      return field === "profile.date" && rowId !== null;
+    }
+  } });
+  const list = bindList(roots.list, { rows, editable: true, dateEditor: {
+    dialog: dialogs.list,
+    onHide({ reason, input }) {
+      const cause: "select" | "cancel" | "request" | "external" = reason;
+      input.dataset.closed = cause;
+    }
+  } });
+  return { form, grid, list };
+}
+
 export function connectShell(notifyRoot: HTMLElement, documentRoot: HTMLElement): {
   notifications: NotifyHandle; documents: DocumentHandle;
 } {

@@ -22,13 +22,25 @@ function iso(day: number): string {
   return new Date(day * DAY).toISOString().slice(0, 10);
 }
 
-function parse(value: unknown): number {
+function readDay(value: unknown): number | null {
   const day = typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)
     ? Date.parse(`${value}T00:00:00Z`) / DAY : NaN;
-  if (!Number.isInteger(day) || day < FIRST || day > LAST || iso(day) !== value) {
+  return Number.isInteger(day) && day >= FIRST && day <= LAST && iso(day) === value ? day : null;
+}
+
+function parse(value: unknown): number {
+  const day = readDay(value);
+  if (day === null) {
     throw dateError("DATE_VALUE", "Use a real ISO date from 0001-01-01 to 9999-12-31.");
   }
   return day;
+}
+
+function range(minimum?: string, maximum?: string): [number, number] {
+  const min = minimum === undefined ? FIRST : parse(minimum);
+  const max = maximum === undefined ? LAST : parse(maximum);
+  if (min > max) throw dateError("DATE_RANGE", "The minimum date must not follow the maximum date.");
+  return [min, max];
 }
 
 function today(): number {
@@ -47,14 +59,22 @@ function moveMonth(day: number, months: number): number {
   return date.getTime() / DAY;
 }
 
-export function bindDatePicker(root: HTMLElement, options: {
+type DatePickerOptions = {
   value?: string | null;
   min?: string;
   max?: string;
   locale?: string;
   weekStartsOn?: 0 | 1;
   onChange?: (value: string, event: Event) => void;
-} = {}): DatePickerHandle {
+};
+
+export function bindDatePicker(root: HTMLElement, options: DatePickerOptions = {}): DatePickerHandle {
+  return mountDatePicker(root, options).handle;
+}
+
+// The field owner may veto before selection or return work to run after the calendar commits.
+export function mountDatePicker(root: HTMLElement, options: DatePickerOptions,
+  onChoose?: (value: string, event: Event) => false | void | (() => void)) {
   if (!(root instanceof HTMLElement) || !root.matches("[data-datepicker]") || !root.isConnected) {
     throw dateError("DATE_ROOT", "DatePicker needs a connected authored [data-datepicker] element.");
   }
@@ -64,9 +84,7 @@ export function bindDatePicker(root: HTMLElement, options: {
       (options.locale !== undefined && typeof options.locale !== "string")) {
     throw dateError("DATE_OPTIONS", "Use a locale, weekStartsOn 0 or 1, and an optional onChange function.");
   }
-  const min = options.min === undefined ? FIRST : parse(options.min);
-  const max = options.max === undefined ? LAST : parse(options.max);
-  if (min > max) throw dateError("DATE_RANGE", "The minimum date must not follow the maximum date.");
+  let [min, max] = range(options.min, options.max);
   function checked(value: string | null): number | null {
     if (value === null) return null;
     const day = parse(value);
@@ -158,6 +176,7 @@ export function bindDatePicker(root: HTMLElement, options: {
   const days = new Map<HTMLButtonElement, number>();
   let focused = selected ?? Math.max(min, Math.min(max, today()));
   let disposed = false;
+  let revision = 0;
   if (!title.id) title.id = uniqueId(document, "njs-date-title");
   title.setAttribute("aria-live", "polite");
   title.setAttribute("aria-atomic", "true");
@@ -171,7 +190,10 @@ export function bindDatePicker(root: HTMLElement, options: {
   }
   function focus(): void {
     active();
-    for (const [button, day] of days) if (day === focused) { button.focus(); return; }
+    focusDay(focused);
+  }
+  function focusDay(target: number): void {
+    for (const [button, day] of days) if (day === target) { button.focus(); return; }
   }
   function render(moveFocus = false): void {
     const date = new Date(focused * DAY);
@@ -217,11 +239,17 @@ export function bindDatePicker(root: HTMLElement, options: {
   }
   function choose(day: number, event: Event): void {
     if (day < min || day > max) return;
+    const value = iso(day);
+    const entry = revision;
+    const after = onChoose?.(value, event);
+    if (after === false || disposed || entry !== revision) return;
+    const committed = ++revision;
     const changed = selected !== day;
     selected = day;
     focused = day;
     render(true);
-    if (changed) options.onChange?.(iso(day), event);
+    if (changed) options.onChange?.(value, event);
+    if (!disposed && committed === revision) after?.();
   }
   function onClick(event: MouseEvent): void {
     const button = event.target instanceof Element ? event.target.closest("button") : null;
@@ -292,17 +320,34 @@ export function bindDatePicker(root: HTMLElement, options: {
     dispose();
     throw cause;
   }
-  return {
+  const update = (next: number | null, nextMin: number, nextMax: number): void => {
+    const nextFocus = next ?? Math.max(nextMin, Math.min(nextMax, today()));
+    const wasFocused = grid.contains(document.activeElement);
+    revision++;
+    min = nextMin;
+    max = nextMax;
+    selected = next;
+    focused = nextFocus;
+    render(wasFocused);
+  };
+  const handle: DatePickerHandle = {
     value() { active(); return selected === null ? null : iso(selected); },
     setValue(value) {
       active();
-      const next = checked(value);
-      const wasFocused = grid.contains(document.activeElement);
-      selected = next;
-      focused = next ?? Math.max(min, Math.min(max, today()));
-      render(wasFocused);
+      update(checked(value), min, max);
     },
     focus,
     dispose
+  };
+  return {
+    handle,
+    configure(options: { min?: string; max?: string; value?: unknown }): () => void {
+      active();
+      const [nextMin, nextMax] = range(options.min, options.max);
+      const day = readDay(options.value);
+      update(day !== null && day >= nextMin && day <= nextMax ? day : null, nextMin, nextMax);
+      const target = focused, configured = revision;
+      return () => { if (!disposed && configured === revision) focusDay(target); };
+    }
   };
 }

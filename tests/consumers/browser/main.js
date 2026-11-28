@@ -414,6 +414,52 @@ state.checkPageLoading = async () => {
     rows.dispose();
     root.remove();
   }
+  {
+    const root = document.createElement("section");
+    root.innerHTML = `<form aria-label="Installed appointment"><label>Appointment
+      <input data-field="profile.date" data-date-input data-date-raw="compact" data-date-min="2026-10-03" required>
+      </label><button type="button" data-date-open="profile.date">Pick appointment</button></form>
+      <dialog aria-label="Appointment calendar"><section data-datepicker><h2 data-date-title>Appointments</h2>
+        <table data-date-grid><thead><tr>${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+          .map(day => `<th scope="col">${day}</th>`).join("")}</tr></thead>
+          <tbody><tr data-date-week-template>${'<td><button type="button" data-date-day></button></td>'.repeat(7)}</tr></tbody>
+        </table></section><button type="button" data-date-cancel>Cancel appointment</button></dialog>`;
+    host.append(root);
+    const authorMarkup = root.innerHTML, template = root.querySelector("[data-date-week-template]");
+    const dialog = root.querySelector("dialog"), input = root.querySelector("input"), opener = root.querySelector("[data-date-open]");
+    const rows = createRows([{ profile: { date: "20261005" } }]), id = rows.entries()[0].id;
+    const calls = [];
+    const form = bindForm(root.querySelector("form"), { rows,
+      rules: { fields: { "profile.date": { format: [["iso"]] } },
+        format: { iso: value => value.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3") } },
+      dateEditor: { dialog, onSelect({ input: target, field, rowId, value, event }) {
+        if (target !== input || field !== "profile.date" || rowId !== id || event.type !== "click") {
+          throw new Error("Installed date editor selection context.");
+        }
+        calls.push(value);
+      } }
+    });
+    form.bind(id);
+    opener.click();
+    if (!dialog.open || document.activeElement?.dataset.dateValue !== "2026-10-05" ||
+        !dialog.querySelector('[data-date-value="2026-10-02"]').disabled) {
+      throw new Error("Installed date editor did not open the bound raw date and range.");
+    }
+    dialog.querySelector('[data-date-value="2026-10-08"]').click();
+    if (dialog.open || document.activeElement !== opener || input.value !== "2026-10-08" ||
+        rows.get(id).value.profile.date !== "20261008" || rows.original(id).profile.date !== "20261005" ||
+        calls.join() !== "2026-10-08") {
+      throw new Error("Installed date editor lost raw/display separation, callback or focus.");
+    }
+    opener.click();
+    form.dispose();
+    if (dialog.open || document.activeElement !== opener || root.innerHTML !== authorMarkup ||
+        root.querySelector("[data-date-week-template]") !== template) {
+      throw new Error("Installed date editor did not restore authored markup and focus on disposal.");
+    }
+    rows.dispose();
+    root.remove();
+  }
   host.remove();
   return { reads, loads, plain, initial, reloaded, controllers, cleaned, prepared, processed, decoded, lifetime, canceled: canceledResult, rejected, disposal };
 };

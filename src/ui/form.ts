@@ -16,6 +16,8 @@ import { arrayField, captureCheckboxValues, control, disabled, display, displayF
 import { fieldRenderers, renderField } from "./field-render.js";
 import { assertNativePaths, createNativeDefaults } from "./native-defaults.js";
 import { createValueBinding } from "./value-binding.js";
+import { bindDateEditor } from "./date-editor.js";
+import type { DateEditorTarget } from "./date-editor.js";
 import type { ValueProjection } from "./value-binding.js";
 import type {
   FormBindContext, FormHandle, FormOptions, SourceBindContext, ValueBindContext, FormatRule, RuleContext,
@@ -99,7 +101,13 @@ export function bindForm<T extends object = Record<string, unknown>>(
   return createForm(root, options).form;
 }
 
-type RowFormOwner = { root: HTMLElement; rules: RuleRunner; mounted: () => boolean; afterEdit: (painted: boolean) => void };
+type RowFormOwner = {
+  root: HTMLElement;
+  rules: RuleRunner;
+  mounted: () => boolean;
+  afterEdit: (painted: boolean) => void;
+  retireDate?: () => void;
+};
 
 export function bindRowForm<T extends object>(root: HTMLLIElement, options: FormOptions<T>, owner: RowFormOwner) {
   return createForm(root, options, owner);
@@ -116,7 +124,7 @@ function createForm<T extends object>(root: HTMLElement, options: FormOptions<T>
     throw formError("FORM_VALIDATE", "autoValidate must be boolean.");
   }
   const autoValidate = options.autoValidate ?? true;
-  const { rows, rules, parse } = options;
+  const { rows, rules, parse, dateEditor: dateOption } = options;
   const { beforeBind, onBind } = options;
   const bindCallbacks = beforeBind !== undefined || onBind !== undefined;
   if (bindCallbacks && (!rows || beforeBind !== undefined && typeof beforeBind !== "function" ||
@@ -356,6 +364,9 @@ function createForm<T extends object>(root: HTMLElement, options: FormOptions<T>
   let localRendering = false;
   let preparing = false;
   let nativeRevision = 0;
+  let dateRevision = 0;
+  let dateEditor: ReturnType<typeof bindDateEditor> | undefined;
+  let dateResetOwner: HTMLFormElement | null = null;
   let preview: { status: string | null; tabIndex: string | null } | undefined;
   const previewDisabled = new Map<Control, boolean>();
   const drafts = new Map<RowId, Map<Field, unknown>>();
@@ -965,6 +976,7 @@ function createForm<T extends object>(root: HTMLElement, options: FormOptions<T>
         issues.delete(field);
       }
       if (repaint) {
+        if (dateResetOwner && completed.has(dateResetOwner) && !retireDate()) return renderVersion;
         const rendered = renderLocal(preserve);
         showIssues(() => !disposed && rendered === renderVersion);
         return rendered;
@@ -975,6 +987,15 @@ function createForm<T extends object>(root: HTMLElement, options: FormOptions<T>
 
   function mounted(): boolean {
     return !rowOwner || rowOwner.mounted();
+  }
+
+  function retireDate(): boolean {
+    if (!dateEditor && !rowOwner?.retireDate) return true;
+    dateResetOwner = null;
+    const revision = ++dateRevision, version = renderVersion;
+    if (dateEditor) dateEditor.retire();
+    else rowOwner?.retireDate?.();
+    return !disposed && revision === dateRevision && version === renderVersion;
   }
 
   function onReset(event: Event): void {
@@ -1314,6 +1335,7 @@ function createForm<T extends object>(root: HTMLElement, options: FormOptions<T>
 
   function bindRow(id: RowId | null, event: RowsEvent | null, force: boolean, validated?: readonly ValidationIssue[]): void {
     return working(() => {
+      if (!retireDate()) return;
       if (bindCallbacks && id !== null && activeBindings.has(id)) {
         throw formError("FORM_BIND", "A whole-row callback cannot recursively bind an active row.", { rowId: id });
       }
@@ -1495,6 +1517,7 @@ function createForm<T extends object>(root: HTMLElement, options: FormOptions<T>
     active();
     if (rows) { bindRow(id, null, true); return; }
     if (id !== null) throw formError("ROW_MISSING", "This Form has no row store.", { id });
+    if (!retireDate()) return;
     const flushed = flushLocalResets();
     active();
     if (flushed !== renderVersion) return;
@@ -1511,6 +1534,7 @@ function createForm<T extends object>(root: HTMLElement, options: FormOptions<T>
     if (workDepth || restoring || reconciling || pendingResets.size) {
       throw formError("FORM_RESCAN", "Finish current Form work before reconciling its fields.");
     }
+    if (!retireDate()) return;
     let version = renderVersion, committing = false, published = false;
     const retrying = rescanIncomplete, enteredId = boundId;
     const enteredRows = rows?.entries({ includeDeleted: true });
@@ -1773,6 +1797,7 @@ function createForm<T extends object>(root: HTMLElement, options: FormOptions<T>
   function unbind(): void {
     active();
     if (restoring) throw formError("FORM_UNBIND", "A Form cannot recursively restore its captured view.");
+    if (!retireDate()) return;
     const entry = renderVersion;
     const entered = () => !disposed && entry === renderVersion;
     const files = new Map<Field, FileList>();
@@ -1933,19 +1958,65 @@ function createForm<T extends object>(root: HTMLElement, options: FormOptions<T>
     if (failed) throw failure;
     return painted;
   }
+  function dateTarget(source: HTMLElement, name?: string): DateEditorTarget | undefined {
+    const field = name === undefined ? byElement.get(source) : byName.get(name);
+    const input = field?.element;
+    if (!field || field.kind !== "single" || !(input instanceof HTMLInputElement)) return;
+    const resetOwner = rows ? null : input.form;
+    dateResetOwner = null;
+    const rowId = boundId, revision = dateRevision;
+    const current = () => {
+      if (!initialized || disposed || scanning || restoring || !automatic || !mounted() || revision !== dateRevision ||
+          rowId !== boundId || byElement.get(input) !== field || input.getAttribute("data-field") !== field.name ||
+          !input.hasAttribute("data-date-input") || !root.contains(input)) return false;
+      if (!rows) {
+        return !resetOwner || dateResetOwner !== resetOwner || !pendingResets.get(resetOwner)?.some(
+          event => event.eventPhase === Event.NONE && !event.defaultPrevented);
+      }
+      const row = rowId === null ? undefined : rows.get(rowId);
+      return !!row && row.status !== "delete";
+    };
+    if (!current()) return;
+    return { input, field: field.name, rowId, current,
+      read() {
+        if (!current()) return;
+        if (!rows) {
+          const flushed = flushLocalResets(field);
+          if (flushed !== renderVersion || !current()) return;
+          dateResetOwner = resetOwner;
+          return localFieldValue(field);
+        }
+        if (rowId === null) return;
+        const pending = drafts.get(rowId);
+        return pending?.has(field) ? pending.get(field) : readPath(rows.get(rowId)?.value, field.path);
+      },
+      enter(value) { edit(input, { value, current }); }
+    };
+  }
+
   function onInput(event: Event): void {
+    if (event.target instanceof HTMLElement) edit(event.target);
+  }
+
+  function edit(target: HTMLElement, date?: { value: string; current: () => boolean }): void {
     return working(() => {
-      if (disposed || scanning || !automatic || !mounted() || !(event.target instanceof HTMLElement)) return;
-      const field = byElement.get(event.target);
+      if (disposed || scanning || !automatic || !mounted()) return;
+      const field = byElement.get(target);
       if (!field || !control(field.element)) return;
       const flushed = rows ? renderVersion : flushLocalResets(field);
       if (disposed || !automatic || !mounted() || flushed !== renderVersion) return;
-      if (disabled(event.target, root) ||
-          (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) && event.target.readOnly) return;
-      if (rows) {
-        if (boundId === null || deletedPreview()) return;
+      if (disabled(target, root) ||
+          (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) && target.readOnly) return;
+      const id = boundId;
+      if (rows && (id === null || deletedPreview())) return;
+      if (date) {
+        if (!(target instanceof HTMLInputElement) || !date.current()) return;
+        target.value = date.value;
+        if (!date.current()) return;
+      }
+      if (rows && id !== null) {
         setNativeProjection(field);
-        const id = boundId, snapshot = rows.get(id), version = renderVersion;
+        const snapshot = rows.get(id), version = renderVersion;
         const entered = enteredValue(field);
         if (disposed || !mounted() || boundId !== id || renderVersion !== version || rows.get(id) !== snapshot || snapshot?.status === "delete") return;
         const currentDrafts = drafts.get(id) ?? new Map<Field, unknown>();
@@ -2054,6 +2125,7 @@ function createForm<T extends object>(root: HTMLElement, options: FormOptions<T>
         event.type === "setMany" && !event.ids.includes(boundId)) return;
     if (!paint) return;
     const row = rows.get(boundId);
+    if ((!row || row.status === "delete") && !retireDate()) return;
     if (!row) {
       boundId = null;
       acceptedSource = undefined;
@@ -2101,7 +2173,10 @@ function createForm<T extends object>(root: HTMLElement, options: FormOptions<T>
     root.addEventListener("focusin", onFocusIn);
     root.addEventListener("focusout", onFocusOut);
     for (const owner of resetOwners) owner.addEventListener("reset", onReset);
-    if (!rowOwner) unsubscribe = rows?.subscribe(onRows);
+    if (!rowOwner) {
+      unsubscribe = rows?.subscribe(onRows);
+      if (dateOption !== undefined) dateEditor = bindDateEditor(root, dateOption, dateTarget);
+    }
   } catch (cause) {
     try { dispose(); } catch { /* Preserve the setup failure after releasing ownership. */ }
     throw cause;
@@ -2237,6 +2312,8 @@ function createForm<T extends object>(root: HTMLElement, options: FormOptions<T>
     if (!rows && !scanning) flushLocalResets(undefined, false);
     disposed = true;
     let failed = false, failure: unknown;
+    try { dateEditor?.dispose(); }
+    catch (cause) { failed = true; failure = cause; }
     try {
       acceptedSource = undefined;
       syncPreview();
@@ -2279,7 +2356,7 @@ function createForm<T extends object>(root: HTMLElement, options: FormOptions<T>
         region.textContent = original.text;
       }
       restoreRendered();
-    } catch (cause) { failed = true; failure = cause; }
+    } catch (cause) { if (!failed) { failed = true; failure = cause; } }
     finally {
       for (const release of pendingGroups.values()) try { release(); } catch (cause) { if (!failed) { failed = true; failure = cause; } }
       pendingGroups.clear();
@@ -2317,6 +2394,6 @@ function createForm<T extends object>(root: HTMLElement, options: FormOptions<T>
     if (failed) throw failure;
   }
 
-  return { form, changed: onRows, validate: validateRow, checkRules: compileRescan, controls, get committing() { return reconciling; },
+  return { form, changed: onRows, validate: validateRow, checkRules: compileRescan, controls, dateTarget, get committing() { return reconciling; },
     bind(id: RowId, validated?: readonly ValidationIssue[]) { active(); bindRow(id, null, true, validated); } };
 }

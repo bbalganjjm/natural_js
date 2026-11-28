@@ -24,6 +24,8 @@ import { captureCheckboxValues, control, disabled, display, displayField, fieldV
 import { createNativeDefaults } from "./native-defaults.js";
 import type { NativeDefault } from "./native-defaults.js";
 import { bindRowForm } from "./form.js";
+import { bindDateEditor } from "./date-editor.js";
+import type { DateEditorOptions } from "./date-editor.js";
 import { bindScrollBoundary, focusVisible, scrollRowWithin, uniqueId } from "./dom-state.js";
 import { bindGridHeight, validateGridHeight } from "./grid-height.js";
 import type { GridHeightOptions } from "./grid-height.js";
@@ -130,6 +132,7 @@ function listError(code: string, message: string, detail?: Record<string, unknow
 export function bindList<T extends object>(root: HTMLUListElement | HTMLOListElement, options: {
   rows: Rows<T>;
   editable?: boolean;
+  dateEditor?: DateEditorOptions;
   parse?: Record<string, ParseInput>;
   autoValidate?: boolean;
   revealInvalid?: boolean;
@@ -183,7 +186,9 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
   if (heightResize !== undefined) validateGridHeight(root, heightResize, scroll?.root, "bindList");
   const autoScroll = Boolean(scrollRoot && size && scroll?.auto !== false);
   const containScroll = Boolean(scrollRoot && scroll?.contain !== false);
-  const { editable = false, parse, autoValidate, revealInvalid = false, rules, render: renderersOption } = options;
+  const { editable = false, parse, autoValidate, revealInvalid = false, rules, render: renderersOption,
+    dateEditor: dateOption } = options;
+  if (!editable && dateOption !== undefined) throw listError("LIST_EDIT", "Enable editable List rows before attaching a date editor.");
   if (typeof editable !== "boolean" || typeof revealInvalid !== "boolean" || autoValidate !== undefined && typeof autoValidate !== "boolean" ||
       !editable && (parse !== undefined || autoValidate !== undefined || revealInvalid)) {
     throw listError("LIST_EDIT", "Enable editable List rows before configuring parsers, automatic validation or invalid reveal.");
@@ -446,6 +451,7 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
   let height: ReturnType<typeof bindGridHeight> | undefined;
   let releaseScroll: (() => void) | undefined;
   let editingRender = false;
+  let dateEditor: ReturnType<typeof bindDateEditor> | undefined;
   let rootFocusTabIndex = false;
   let disposed = false;
   let renderVersion = 0;
@@ -518,6 +524,7 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
             const row = sourceRows.get(id);
             return !disposed && element.parentElement === root && records.get(id)?.element === element && !!row && row.status !== "delete";
           },
+          retireDate: !probe && dateOption !== undefined ? () => dateEditor?.retire(element) : undefined,
           afterEdit(painted) {
             const record = records.get(id);
             if (!record || record.element !== element || !record.pendingHook) return;
@@ -921,7 +928,9 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
     const version = ++renderVersion;
     const entries = sourceRows.entries();
     const extending = admission?.extend === true;
-    const priorFocus = root.ownerDocument.activeElement, priorFiltered = filteredIds, priorVisible = visibleIds, priorPage = logicalPage;
+    const dateOpener = dateEditor?.focusedOpener();
+    const priorFocus = dateOpener ?? root.ownerDocument.activeElement;
+    const priorFiltered = filteredIds, priorVisible = visibleIds, priorPage = logicalPage;
     const priorRow = priorFocus?.closest("li"), priorFocusId = priorRow ? rowIds.get(priorRow) : undefined;
     const current = tracked ? () => {
       const live = !disposed && version === renderVersion && entries === sourceRows.entries();
@@ -932,6 +941,8 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
       active();
       if (version !== renderVersion || entries !== sourceRows.entries() || current && !current()) throw listError("LIST_BIND_STALE", "The rows or view changed during a row callback.", { rowId: id });
     };
+    const sameView = () => !disposed && version === renderVersion && entries === sourceRows.entries();
+    const retireDate = (row: HTMLElement) => !dateEditor?.retire(row) || sameView();
     const created: RenderedRow<T>[] = [];
     const rebound: RenderedRow<T>[] = [];
     let notifySelection: (() => void) | undefined;
@@ -944,6 +955,8 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
         notifySelection = selection.prune();
         const live = new Set(entries.map(row => row.id));
         for (const [id, record] of records) if (!live.has(id)) {
+          if (!retireDate(record.element)) return;
+          if (current) check(id);
           hooks.release(id);
           if (current) check(id);
           record.element.remove();
@@ -982,6 +995,7 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
       }
       if (hooks.enabled && !extending) for (const id of mountedIds) if (!next!.has(id)) {
         const record = records.get(id);
+        if (record && dateEditor) { if (!retireDate(record.element)) return; check(id); }
         if (record) record.pendingHook = undefined;
         hooks.release(id); check(id);
       }
@@ -1023,7 +1037,9 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
         sourcePending?.set(record, row);
       }
       const activeElement = root.ownerDocument.activeElement;
-      const focused = activeElement === root.ownerDocument.body && priorFocusId !== undefined ? priorFocus : activeElement;
+      const usePrior = priorFocusId !== undefined && (activeElement === root.ownerDocument.body ||
+        dateOpener && dateEditor?.focusedOpener() === dateOpener);
+      const focused = usePrior ? priorFocus : activeElement;
       const focusedRow = focused instanceof Element ? focused.closest("li") : null;
       const focusedId = focusedRow ? rowIds.get(focusedRow) : undefined;
       if (extending) {
@@ -1037,6 +1053,8 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
           if (current) check(id);
           const record = records.get(id);
           if (record) {
+            if (!retireDate(record.element)) return;
+            if (current) check(id);
             record.element.remove();
             if (values.sourceEnabled) record.acceptedSource = undefined;
           }
@@ -1064,14 +1082,16 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
         const retained = !changed || next!.has(focusedId);
         const disabledControl = focused.matches("button[data-select-row], input[data-check-row]") && !available(focused);
         const after = root.ownerDocument.activeElement;
+        const fromDate = focused === dateOpener;
         if (retained && !disabledControl) {
-          if (changed && after !== focused) focused.focus({ preventScroll: true });
-        } else if ((after === focused || after === root.ownerDocument.body) &&
+          if (!fromDate && changed && after !== focused) focused.focus({ preventScroll: true });
+        } else if ((after === root.ownerDocument.body || !fromDate && after === focused) &&
             !mountedIds.some(id => records.get(id)?.buttons.some(focusVisible)) && !disposed) {
           if (!root.hasAttribute("tabindex")) { root.tabIndex = -1; rootFocusTabIndex = true; }
           root.focus({ preventScroll: true });
         }
       }
+      if (dateOpener && !sameView()) return;
       if (current) check();
       if (empty) empty.hidden = page.length > 0;
       for (const record of rebound) {
@@ -1092,6 +1112,8 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
         if (!guarded || record.sourceVersion === version) resetProjection(record);
       }
       for (const record of created) if (records.get(record.id) === record && (!guarded || record.sourceVersion === version)) {
+        try { dateEditor?.retire(record.element); } catch {}
+        if (guarded && record.sourceVersion !== version) continue;
         try { record.element.remove(); } catch {}
         if (guarded && record.sourceVersion !== version) continue;
         for (const release of record.releaseSelects) try { release(); } catch {}
@@ -1099,6 +1121,8 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
         if (!guarded || records.get(record.id) === record) records.delete(record.id);
       }
       if (guarded) for (const record of records.values()) if (record.sourceVersion === version && !mounted!.has(record.id) && record.element.parentElement === root) {
+        try { dateEditor?.retire(record.element); } catch {}
+        if (record.sourceVersion !== version) continue;
         record.element.remove();
         if (record.sourceVersion === version) resetProjection(record);
       }
@@ -1402,6 +1426,7 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
     if (autoScroll) scrollRoot!.removeEventListener("scroll", onScroll);
     try { releaseScroll?.(); } catch (cause) { if (!failed) { failed = true; failure = cause; } }
     try { height?.dispose(); } catch (cause) { if (!failed) { failed = true; failure = cause; } }
+    try { dateEditor?.dispose(); } catch (cause) { if (!failed) { failed = true; failure = cause; } }
     for (const record of records.values()) {
       try { record.element.remove(); } catch (cause) { if (!failed) { failed = true; failure = cause; } }
       for (const release of record.releaseSelects) try { release(); } catch (cause) { if (!failed) { failed = true; failure = cause; } }
@@ -1425,6 +1450,10 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
     if (multiple) root.addEventListener("keydown", onKeyDown);
     if (checkIndexes.length) root.addEventListener("change", onCheck);
     for (const master of masters) { ownedMasters.add(master.element); master.element.addEventListener("change", onCheck); }
+    if (dateOption !== undefined) dateEditor = bindDateEditor(root, dateOption, (source, field) => {
+      const record = eventRecord(source);
+      if (record && mounted(record)) return record.editor?.dateTarget(source, field);
+    });
     unsubscribe = sourceRows.subscribe(event => {
       if (editable) { beginView(false, event); return; }
       rowRules.prune(event, id => sourceRows.get(id) !== undefined);

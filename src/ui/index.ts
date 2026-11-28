@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { RowId, RowSnapshot, RowStatus, Snapshot, Rows, RowsEvent } from "../data/index.js";
+import type { DateEditorOptions } from "./date-editor.js";
 
 export interface RuleContext {
   readonly field: string;
@@ -136,6 +137,7 @@ export interface FormOptions<T extends object = Record<string, unknown>> {
   rules?: RuleSet;
   parse?: Record<string, ParseInput>;
   autoValidate?: boolean;
+  dateEditor?: DateEditorOptions;
   beforeBind?: (context: FormBindContext<T>) => unknown;
   onBind?: (context: FormBindContext<T>) => unknown;
   beforeBindValue?: (value: unknown, context: ValueBindContext) => unknown;
