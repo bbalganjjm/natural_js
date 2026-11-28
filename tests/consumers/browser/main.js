@@ -1,7 +1,7 @@
 import { mountPage } from "@bbalganjjm/natural_js/page";
 import { createRows } from "@bbalganjjm/natural_js/data";
 import { createCommunicator } from "@bbalganjjm/natural_js/comm";
-import { createRules, createInputMask, bindButton, bindForm, bindGrid, bindList, bindSelect, bindChoiceGroup, bindPagination, bindTree, bindDatePicker, bindNotify, bindDocuments, openAlert } from "@bbalganjjm/natural_js/ui";
+import { createRules, createInputMask, bindButton, bindForm, bindGrid, bindList, bindSelect, bindChoiceGroup, bindPagination, bindTree, bindDatePicker, bindNotify, bindDocuments, bindMessage, openAlert } from "@bbalganjjm/natural_js/ui";
 
 const state = { ready: false, screens: {}, handles: {}, outputs: [], allowClose: false, documentControllers: 0 };
 window.packedConsumer = state;
@@ -181,9 +181,12 @@ state.checkPageLoading = async () => {
 state.checkFormWorkflows = async () => {
   const root = document.createElement("form"); root.setAttribute("aria-label", "Installed employee preparation");
   root.innerHTML = `<label>Name <input data-field="name" value="Captured" required></label>
-    <label>Amount <input data-field="amount" value="0" required pattern="[0-9]+" data-format='[["commas"]]'></label>
+    <label>Amount <input data-field="amount" value="0" required pattern="[0-9]+" aria-describedby="packed-amount-hint" data-format='[["commas"]]'></label>
     <output data-error-for="amount"></output>`;
-  document.querySelector("main").append(root);
+  const notice = document.createElement("aside");
+  notice.innerHTML = '<p data-message-content id="packed-amount-hint" aria-live="assertive"><em>Authored hint</em></p>' +
+    '<button type="button" data-message-dismiss hidden>Dismiss</button><template><strong class="authored">Amount {0}</strong></template>';
+  document.querySelector("main").append(root, notice);
   const rows = createRows([{ name: "Received", amount: 1200 }]);
   const id = rows.entries()[0].id, checkpoint = rows.get(id).value, original = rows.original(id);
   let reads = 0;
@@ -206,10 +209,32 @@ state.checkFormWorkflows = async () => {
       original: rows.original(id) === original, extra: Object.hasOwn(rows.get(id).value, "extra"),
       enabled: !name.disabled && !amount.disabled, marker: root.hasAttribute("data-row-status") };
     const same = rows.get(id), entries = rows.entries(); rows.restore(id, checkpoint);
+
+    const content = notice.querySelector("p"), initial = content.firstChild, dismiss = notice.querySelector("button");
+    const association = amount.getAttribute("aria-describedby"), message = bindMessage(notice, { block: root });
+    try {
+      amount.focus();
+      const stale = message.show(["Amount {0}", "Details {1}"], { values: ["{1}", "<i>literal</i>"] });
+      if (!root.inert || content.textContent !== "Amount {1}Details <i>literal</i>" || !content.querySelector("br") ||
+          content.querySelector("i") || content.getAttribute("aria-live") !== "assertive" || document.activeElement !== dismiss) {
+        throw new Error("Installed Message did not keep substituted lines literal or move focus out of the blocked scope.");
+      }
+      message.show(notice.querySelector("template"), { values: [1200] });
+      stale();
+      if (!root.inert || content.querySelector("strong.authored")?.textContent !== "Amount 1200" ||
+          amount.getAttribute("aria-describedby") !== association) {
+        throw new Error("Installed Message did not preserve the rich replacement and independent Form description.");
+      }
+      dismiss.click();
+      if (root.inert || document.activeElement !== amount) throw new Error("Installed Message did not restore the blocked scope and focus.");
+    } finally { message.dispose(); }
+    if (content.firstChild !== initial || !dismiss.hidden || notice.hasAttribute("data-message-active") || content.getAttribute("aria-live") !== "assertive") {
+      throw new Error("Installed Message did not restore its authored elements and live state.");
+    }
     return { prepared: { valid: candidate.valid, values: candidate.values, parseReads, untouched },
       defaults, created: { value: rows.get(created).value, status: rows.get(created).status, distinct: created !== id },
       preview, restored, noOp: rows.get(id) === same && rows.entries() === entries };
-  } finally { form.dispose(); rows.dispose(); root.remove(); }
+  } finally { form.dispose(); rows.dispose(); root.remove(); notice.remove(); }
 };
 
 state.checkSourceProjection = async () => {

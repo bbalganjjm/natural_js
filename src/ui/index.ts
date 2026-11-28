@@ -265,6 +265,8 @@ export { openPopup } from "./popup.js";
 export type { PopupHandle } from "./popup.js";
 export { openAlert } from "./alert.js";
 export type { AlertHandle } from "./alert.js";
+export { bindMessage } from "./message.js";
+export type { MessageHandle } from "./message.js";
 export { bindTabs } from "./tabs.js";
 export type { TabHandle } from "./tabs.js";
 
