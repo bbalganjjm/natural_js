@@ -31,13 +31,22 @@ export function openPopup<Input = unknown, Output = unknown>(
   definition: PageDefinition<Input, Output>,
   input?: Input
 ): PopupHandle<Output> {
+  return openModalPage(dialog, definition, input);
+}
+
+export function openModalPage<Input, Output>(
+  dialog: HTMLDialogElement,
+  definition: PageDefinition<Input, Output>,
+  input?: Input,
+  inline?: { host: HTMLElement; beforeShow(): void; afterCleanup(end: End<Output>): void }
+): PopupHandle<Output> {
   if (!(dialog instanceof HTMLDialogElement) || !dialog.isConnected) {
     throw popupError("POPUP_HOST", "Popup requires a connected dialog");
   }
   if (dialog.open || active.has(dialog)) {
     throw popupError("POPUP_ACTIVE", "Popup dialog is already in use");
   }
-  const hosts = [...dialog.children].filter(child => child.hasAttribute("data-page-host"));
+  const hosts = inline ? [inline.host] : [...dialog.children].filter(child => child.hasAttribute("data-page-host"));
   if (hosts.length !== 1 || !(hosts[0] instanceof HTMLElement)) {
     throw popupError("POPUP_HOST", "Dialog needs one direct page host");
   }
@@ -62,6 +71,7 @@ export function openPopup<Input = unknown, Output = unknown>(
   }
   active.add(dialog);
   try {
+    inline?.beforeShow();
     dialog.showModal();
     if (!dialog.open) throw popupError("POPUP_OPEN", "Dialog opening was prevented");
     keepFocusVisible();
@@ -116,6 +126,10 @@ export function openPopup<Input = unknown, Output = unknown>(
     dialog.removeEventListener("close", onClose);
     dialog.removeEventListener("keydown", onKeydown);
     observer.disconnect();
+    if (inline) {
+      try { inline.afterCleanup(cleanupError === undefined ? end : { kind: "error", cause: cleanupError }); }
+      catch (cause) { cleanupError ??= cause; }
+    }
     active.delete(dialog);
     restoreFocus();
     if (cleanupError !== undefined) {

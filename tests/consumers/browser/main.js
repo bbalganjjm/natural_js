@@ -1,7 +1,7 @@
 import { mountPage } from "@bbalganjjm/natural_js/page";
 import { createRows } from "@bbalganjjm/natural_js/data";
 import { createCommunicator } from "@bbalganjjm/natural_js/comm";
-import { createRules, createInputMask, bindButton, bindForm, bindGrid, bindList, bindSelect, bindChoiceGroup, bindPagination, bindTree, bindDatePicker, bindNotify, bindDocuments } from "@bbalganjjm/natural_js/ui";
+import { createRules, createInputMask, bindButton, bindForm, bindGrid, bindList, bindSelect, bindChoiceGroup, bindPagination, bindTree, bindDatePicker, bindNotify, bindDocuments, openAlert } from "@bbalganjjm/natural_js/ui";
 
 const state = { ready: false, screens: {}, handles: {}, outputs: [], allowClose: false, documentControllers: 0 };
 window.packedConsumer = state;
@@ -141,6 +141,39 @@ state.checkPageLoading = async () => {
   const disposal = { same: first === second && first === reentrant && first === late && lateReason === reason,
     code: reason?.code, ownCause: Object.hasOwn(reason, "cause"), undefinedCause: reason?.cause === undefined,
     empty: host.childElementCount === 0 && primitive.root === null, order };
+
+  host.innerHTML = '<button type="button">Open</button><dialog aria-label="Packaged confirmation" closedby="none">' +
+    '<p data-alert-message><em>Authored content</em></p><button type="button" data-alert-cancel autofocus>Keep</button>' +
+    '<a data-alert-ok href="#installed-alert">Apply</a></dialog>';
+  const opener = host.querySelector("button"), dialog = host.querySelector("dialog"), message = dialog.querySelector("p");
+  const authored = message.firstChild, destination = window.location.hash;
+  const steps = [];
+  opener.focus();
+  const alert = openAlert(dialog, { message: "<strong>Literal confirmation</strong>",
+    beforeOpen(element) { if (element === dialog && !element.open) steps.push("beforeOpen"); },
+    onOpen(element) { if (element === dialog && element.open) steps.push("onOpen"); },
+    beforeClose(candidate) {
+      if (!Object.isFrozen(candidate)) throw new Error("Installed Alert passed a mutable close candidate.");
+      steps.push(candidate.reason); return candidate.reason !== "api";
+    },
+    onClose(result) {
+      if (result.action === "ok" && !dialog.open && message.firstChild === authored && document.activeElement === opener) steps.push("closed");
+    } });
+  await alert.ready;
+  if (message.textContent !== "<strong>Literal confirmation</strong>" || message.querySelector("strong") || await alert.close() !== false || !dialog.open) {
+    throw new Error("Installed Alert did not bind plain text or respect its close veto.");
+  }
+  dialog.querySelector("[data-alert-ok]").click();
+  const accepted = await alert.result;
+  if (accepted.action !== "ok" || accepted.reason !== "ok" || !Object.isFrozen(accepted) || window.location.hash !== destination ||
+      dialog.getAttribute("closedby") !== "none" || steps.join() !== "beforeOpen,onOpen,api,ok,closed") {
+    throw new Error("Installed Alert did not settle the accepted action after authored and focus restoration.");
+  }
+  const reopen = openAlert(dialog, { removeOnClose: true });
+  await reopen.ready;
+  if (await reopen.close() !== true || (await reopen.result).reason !== "api" || dialog.isConnected) {
+    throw new Error("Installed Alert did not reopen and remove its authored dialog after controlled closure.");
+  }
   host.remove();
   return { reads, loads, plain, initial, reloaded, controllers, cleaned, prepared, processed, decoded, lifetime, canceled: canceledResult, rejected, disposal };
 };
