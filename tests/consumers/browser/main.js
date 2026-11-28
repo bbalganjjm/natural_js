@@ -449,22 +449,33 @@ state.checkPageLoading = async () => {
     const root = document.createElement("section");
     root.innerHTML = `<form aria-label="Installed appointment"><label>Appointment
       <input data-field="profile.date" data-date-input data-date-raw="compact" data-date-min="2026-10-03" required>
-      </label><button type="button" data-date-open="profile.date">Pick appointment</button></form>
+      </label><button type="button" data-date-open="profile.date">Pick appointment</button>
+      <label>Native month <input type="month" min="2026-10" max="2026-12" data-field="profile.month" data-date-input></label>
+      <button type="button" data-date-open="profile.month">Pick native month</button>
+      <label>Compact month <input data-field="profile.compactMonth" data-date-input="month" data-date-raw="compact"></label>
+      <button type="button" data-date-open="profile.compactMonth">Pick compact month</button></form>
       <dialog aria-label="Appointment calendar"><section data-datepicker><h2 data-date-title>Appointments</h2>
         <table data-date-grid><thead><tr>${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
           .map(day => `<th scope="col">${day}</th>`).join("")}</tr></thead>
           <tbody><tr data-date-week-template>${'<td><button type="button" data-date-day></button></td>'.repeat(7)}</tr></tbody>
-        </table></section><button type="button" data-date-cancel>Cancel appointment</button></dialog>`;
+        </table><div data-date-months>${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+          .map((name, index) => `<button type="button" data-date-month-value="${index + 1}">${name}</button>`).join("")}</div>
+      </section><button type="button" data-date-cancel>Cancel appointment</button></dialog>`;
     host.append(root);
     const authorMarkup = root.innerHTML, template = root.querySelector("[data-date-week-template]");
-    const dialog = root.querySelector("dialog"), input = root.querySelector("input"), opener = root.querySelector("[data-date-open]");
-    const rows = createRows([{ profile: { date: "20261005" } }]), id = rows.entries()[0].id;
+    const dialog = root.querySelector("dialog"), panel = root.querySelector("[data-date-months]"), firstMonth = panel.firstElementChild;
+    const input = root.querySelector('[data-field="profile.date"]'), opener = root.querySelector('[data-date-open="profile.date"]');
+    const month = root.querySelector('[data-field="profile.month"]'), openMonth = root.querySelector('[data-date-open="profile.month"]');
+    const compact = root.querySelector('[data-field="profile.compactMonth"]'), openCompact = root.querySelector('[data-date-open="profile.compactMonth"]');
+    const fields = { "profile.date": input, "profile.month": month, "profile.compactMonth": compact };
+    const rows = createRows([{ profile: { date: "20261005", month: "2026-10", compactMonth: "202610" } }]), id = rows.entries()[0].id;
     const calls = [];
     const form = bindForm(root.querySelector("form"), { rows,
-      rules: { fields: { "profile.date": { format: [["iso"]] } },
-        format: { iso: value => value.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3") } },
+      rules: { fields: { "profile.date": { format: [["iso"]] }, "profile.compactMonth": { format: [["month"]] } },
+        format: { iso: value => value.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3"),
+          month: value => value.replace(/^(\d{4})(\d{2})$/, "$1-$2") } },
       dateEditor: { dialog, onSelect({ input: target, field, rowId, value, event }) {
-        if (target !== input || field !== "profile.date" || rowId !== id || event.type !== "click") {
+        if (fields[field] !== target || rowId !== id || event.type !== "click") {
           throw new Error("Installed date editor selection context.");
         }
         calls.push(value);
@@ -472,7 +483,7 @@ state.checkPageLoading = async () => {
     });
     form.bind(id);
     opener.click();
-    if (!dialog.open || document.activeElement?.dataset.dateValue !== "2026-10-05" ||
+    if (!dialog.open || !panel.hidden || document.activeElement?.dataset.dateValue !== "2026-10-05" ||
         !dialog.querySelector('[data-date-value="2026-10-02"]').disabled) {
       throw new Error("Installed date editor did not open the bound raw date and range.");
     }
@@ -482,10 +493,26 @@ state.checkPageLoading = async () => {
         calls.join() !== "2026-10-08") {
       throw new Error("Installed date editor lost raw/display separation, callback or focus.");
     }
-    opener.click();
+    openMonth.click();
+    if (!dialog.open || panel.hidden || !root.querySelector("[data-date-grid]").hidden ||
+        document.activeElement?.dataset.dateValue !== "2026-10" || !panel.querySelector('[data-date-value="2026-09"]').disabled) {
+      throw new Error("Installed native month did not open in bounds in the shared dialog.");
+    }
+    panel.querySelector('[data-date-value="2026-11"]').click();
+    if (dialog.open || document.activeElement !== openMonth || month.value !== "2026-11" || rows.get(id).value.profile.month !== "2026-11") {
+      throw new Error("Installed native month lost ISO source, display or focus.");
+    }
+    openCompact.click();
+    panel.querySelector('[data-date-value="2026-12"]').click();
+    if (dialog.open || document.activeElement !== openCompact || compact.value !== "2026-12" ||
+        rows.get(id).value.profile.compactMonth !== "202612" || rows.original(id).profile.compactMonth !== "202610" ||
+        rows.get(id).value.profile.date !== "20261008" || calls.join() !== "2026-10-08,2026-11,2026-12") {
+      throw new Error("Installed compact month lost raw/display separation, ISO callback or focus.");
+    }
+    openCompact.click();
     form.dispose();
-    if (dialog.open || document.activeElement !== opener || root.innerHTML !== authorMarkup ||
-        root.querySelector("[data-date-week-template]") !== template) {
+    if (dialog.open || document.activeElement !== openCompact || root.innerHTML !== authorMarkup ||
+        root.querySelector("[data-date-week-template]") !== template || panel.firstElementChild !== firstMonth) {
       throw new Error("Installed date editor did not restore authored markup and focus on disposal.");
     }
     rows.dispose();

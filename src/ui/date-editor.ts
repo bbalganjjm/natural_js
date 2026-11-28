@@ -2,17 +2,18 @@
 import type { RowId } from "../data/index.js";
 import { FrameworkError } from "../internal/framework-error.js";
 import { mountDatePicker } from "./datepicker.js";
+import type { DatePeriodChange, DatePickerOptions } from "./datepicker.js";
 import { bindDialog } from "./dialog.js";
 
 type DateEditorEvent = { readonly input: HTMLInputElement; readonly field: string; readonly rowId: RowId | null; readonly event: Event };
 type DateSelectEvent = DateEditorEvent & { readonly value: string };
 type DateHideEvent = DateEditorEvent & { readonly reason: "select" | "cancel" | "request" | "external" };
 
-export interface DateEditorOptions {
+export interface DateEditorOptions extends Pick<DatePickerOptions, "locale" | "weekStartsOn" | "holidays" | "wheel" | "swipe"> {
   dialog: HTMLDialogElement;
-  locale?: string;
-  weekStartsOn?: 0 | 1;
   openOnFocus?: boolean;
+  updateOnPeriod?: "year" | "month" | "both";
+  onPeriodChange?: (context: DateEditorEvent & DatePeriodChange) => void;
   beforeShow?: (context: DateEditorEvent) => boolean | void;
   onShow?: (context: DateEditorEvent) => void;
   beforeSelect?: (context: DateSelectEvent) => boolean | void;
@@ -30,7 +31,8 @@ export interface DateEditorTarget {
   enter(value: string): void;
 }
 
-type Opening = { target: DateEditorTarget; opener: HTMLElement; compact: boolean };
+type DateMode = "day" | "month";
+type Opening = { target: DateEditorTarget; opener: HTMLElement; mode: DateMode; compact: boolean };
 
 function error(code: string, message: string): FrameworkError {
   return new FrameworkError({ api: "dateEditor", code, message });
@@ -43,18 +45,37 @@ function allows(result: boolean | void): boolean {
   return result !== false;
 }
 
-function fieldOptions(input: HTMLInputElement, raw: unknown) {
-  const mode = input.getAttribute("data-date-raw");
-  if (mode !== null && mode !== "iso" && !(mode === "compact" && input.type === "text")) {
-    throw error("DATE_EDITOR_FIELD", "A date editor uses ISO date values or data-date-raw=compact on a text input.");
+function nativeMonth(input: HTMLInputElement): boolean {
+  return input.getAttribute("type")?.toLowerCase() === "month";
+}
+
+function modeOf(input: HTMLInputElement): DateMode | undefined {
+  const marker = input.getAttribute("data-date-input");
+  if (marker === null) return;
+  if (nativeMonth(input)) return "month";
+  if (input.type === "text") return marker === "month" ? "month" : "day";
+  if (input.type === "date" && marker !== "month") return "day";
+}
+
+function fieldOptions(input: HTMLInputElement, mode: DateMode, raw: unknown) {
+  const rawMode = input.getAttribute("data-date-raw");
+  const native = input.type === "date" || nativeMonth(input);
+  if (rawMode !== null && rawMode !== "iso" && !(rawMode === "compact" && !native && input.type === "text")) {
+    throw error("DATE_EDITOR_FIELD", "Use an ISO period or data-date-raw=compact on a text input.");
   }
-  const compact = mode === "compact";
-  const value = compact && typeof raw === "string"
-    ? /^\d{8}$/.test(raw) ? `${raw.slice(0, 4)}-${raw.slice(4, 6)}-${raw.slice(6, 8)}` : null
-    : raw;
-  return { compact, value,
-    min: input.getAttribute("data-date-min") ?? (input.type === "date" ? input.min || undefined : undefined),
-    max: input.getAttribute("data-date-max") ?? (input.type === "date" ? input.max || undefined : undefined) };
+  const compact = rawMode === "compact";
+  let value = raw;
+  if (compact) {
+    const pattern = mode === "month" ? /^\d{6}$/ : /^\d{8}$/;
+    value = null;
+    if (typeof raw === "string" && pattern.test(raw)) {
+      const month = `${raw.slice(0, 4)}-${raw.slice(4, 6)}`;
+      value = mode === "month" ? month : `${month}-${raw.slice(6, 8)}`;
+    }
+  }
+  return { mode, compact, value,
+    min: input.getAttribute("data-date-min") ?? (native ? input.min || undefined : undefined),
+    max: input.getAttribute("data-date-max") ?? (native ? input.max || undefined : undefined) };
 }
 
 export function bindDateEditor(root: HTMLElement, options: DateEditorOptions,
@@ -62,10 +83,14 @@ export function bindDateEditor(root: HTMLElement, options: DateEditorOptions,
   if (!options || typeof options !== "object" || Array.isArray(options)) {
     throw error("DATE_EDITOR_OPTIONS", "Use an authored dialog and optional date editor settings.");
   }
-  const { dialog, locale, weekStartsOn, openOnFocus = false, beforeShow, onShow, beforeSelect, onSelect, beforeHide, onHide } = options;
-  if (typeof openOnFocus !== "boolean" || [beforeShow, onShow, beforeSelect, onSelect, beforeHide, onHide]
+  const { dialog, locale, weekStartsOn, holidays, wheel, swipe, updateOnPeriod, onPeriodChange,
+    openOnFocus = false, beforeShow, onShow, beforeSelect, onSelect, beforeHide, onHide } = options;
+  if (typeof openOnFocus !== "boolean" || [onPeriodChange, beforeShow, onShow, beforeSelect, onSelect, beforeHide, onHide]
     .some(hook => hook !== undefined && typeof hook !== "function")) {
     throw error("DATE_EDITOR_OPTIONS", "Use a boolean openOnFocus and optional date editor hooks.");
+  }
+  if (updateOnPeriod !== undefined && updateOnPeriod !== "year" && updateOnPeriod !== "month" && updateOnPeriod !== "both") {
+    throw error("DATE_EDITOR_OPTIONS", "Use year, month or both for updateOnPeriod.");
   }
   if (!(dialog instanceof HTMLDialogElement) || dialog.ownerDocument !== root.ownerDocument) {
     throw error("DATE_EDITOR_DIALOG", "Use a dialog in the bound component's document.");
@@ -79,25 +104,30 @@ export function bindDateEditor(root: HTMLElement, options: DateEditorOptions,
   }
 
   const visibility = bindDialog(dialog);
+  const hasPanel = (selector: string) => [...calendar.querySelectorAll(selector)]
+    .some(element => element.closest("[data-datepicker]") === calendar);
+  const mode = !hasPanel("[data-date-grid]") && hasPanel("[data-date-months]") ? "month" : "day";
   let picker: ReturnType<typeof mountDatePicker>;
-  try { picker = mountDatePicker(calendar, { locale, weekStartsOn }, choose); }
+  try {
+    picker = mountDatePicker(calendar, { locale, weekStartsOn, mode, holidays, wheel, swipe,
+      onPeriodChange: onPeriodChange && observePeriod }, choose, updateOnPeriod && writePeriod);
+  }
   catch (cause) { visibility.dispose(); throw cause; }
   const lifetime = new AbortController();
   const { signal } = lifetime;
   let opening: Opening | undefined;
   let busy = false;
 
-  function available(target: DateEditorTarget): boolean {
+  function available(target: DateEditorTarget, mode: DateMode): boolean {
     const { input } = target;
     return root.isConnected && dialog.isConnected && calendar.closest("dialog") === dialog &&
-      root.contains(input) && !dialog.contains(input) && input.hasAttribute("data-date-input") &&
-      (input.type === "date" || input.type === "text") && !input.readOnly &&
+      root.contains(input) && !dialog.contains(input) && modeOf(input) === mode && !input.readOnly &&
       !input.matches(":disabled") && !input.closest("[hidden], [inert]") && target.current();
   }
 
   function current(candidate: Opening): boolean {
     if (opening !== candidate || signal.aborted) return false;
-    if (available(candidate.target)) return true;
+    if (available(candidate.target, candidate.mode)) return true;
     retire();
     return false;
   }
@@ -120,16 +150,17 @@ export function bindDateEditor(root: HTMLElement, options: DateEditorOptions,
   function show(source: HTMLElement, event: Event, field?: string): void {
     if (signal.aborted || opening || busy || dialog.open || event.defaultPrevented || !root.contains(source) || dialog.contains(source)) return;
     const target = resolve(source, field);
-    if (!target || !available(target)) return;
+    const mode = target ? modeOf(target.input) : undefined;
+    if (!target || !mode || !available(target, mode)) return;
     if (event.cancelable) event.preventDefault();
-    const candidate = { target, opener: source, compact: false };
+    const candidate = { target, opener: source, mode, compact: false };
     const detail = context(target, event);
     opening = candidate;
     busy = true;
     try {
       const permitted = allows(beforeShow?.(detail));
       if (!current(candidate) || !permitted) return;
-      const settings = fieldOptions(target.input, target.read());
+      const settings = fieldOptions(target.input, mode, target.read());
       if (!current(candidate)) return;
       candidate.compact = settings.compact;
       const focusDate = picker.configure(settings);
@@ -170,23 +201,39 @@ export function bindDateEditor(root: HTMLElement, options: DateEditorOptions,
     } finally { busy = false; }
   }
 
-  function choose(value: string, event: Event): false | (() => void) {
+  function observePeriod(change: DatePeriodChange): void {
     const candidate = opening;
-    if (!candidate || busy || !current(candidate) || !dialog.open) return false;
+    if (!candidate || busy || !current(candidate) || !dialog.open) return;
+    busy = true;
+    try { onPeriodChange?.({ ...context(candidate.target, change.event), ...change }); }
+    finally { busy = false; }
+    current(candidate);
+  }
+
+  function writePeriod({ previous, current: value, event }: DatePeriodChange, pickerCurrent: () => boolean) {
+    const year = previous.slice(0, 4) !== value.slice(0, 4);
+    const month = previous.slice(5, 7) !== value.slice(5, 7);
+    if (!(updateOnPeriod === "both" || updateOnPeriod === "year" && year || updateOnPeriod === "month" && month)) return false;
+    return choose(value, event, pickerCurrent, false);
+  }
+
+  function choose(value: string, event: Event, pickerCurrent: () => boolean, close = true): false | (() => void) {
+    const candidate = opening;
+    if (!candidate || busy || !current(candidate) || !pickerCurrent() || !dialog.open) return false;
     const detail = { ...context(candidate.target, event), value };
     busy = true;
     try {
       const permitted = allows(beforeSelect?.(detail));
-      if (!current(candidate) || !permitted || !dialog.open) return false;
+      if (!current(candidate) || !permitted || !pickerCurrent() || !dialog.open) return false;
       candidate.target.enter(candidate.compact ? value.replaceAll("-", "") : value);
-      if (!current(candidate) || !dialog.open) return false;
+      if (!current(candidate) || !pickerCurrent() || !dialog.open) return false;
     } finally { busy = false; }
     return () => {
       if (!current(candidate) || !dialog.open) return;
       busy = true;
       try { onSelect?.(detail); }
       finally { busy = false; }
-      if (current(candidate)) requestHide(candidate, event, "select");
+      if (close && current(candidate)) requestHide(candidate, event, "select");
     };
   }
 

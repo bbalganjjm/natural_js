@@ -575,12 +575,30 @@ export function connectCalendar(root: HTMLElement): DatePickerHandle {
   return picker;
 }
 
+export function connectMonthCalendar(root: HTMLElement): DatePickerHandle {
+  const picker = bindDatePicker(root, {
+    mode: "month", value: "2026-10", min: "2026-01", max: "2026-12",
+    onPeriodChange({ previous, current, event }) {
+      const origin: Event = event;
+      const interval: [string, string] = [previous, current];
+      root.dataset.period = interval.join("/") + "/" + origin.type;
+    }
+  });
+  picker.setValue("2026-11");
+  return picker;
+}
+
 export function connectDateEditors(roots: {
   form: HTMLElement; grid: HTMLTableElement; list: HTMLUListElement | HTMLOListElement;
 }, dialogs: { form: HTMLDialogElement; grid: HTMLDialogElement; list: HTMLDialogElement },
 rows: Rows<{ profile: { date: string } }>) {
   const form = bindForm(roots.form, { rows, dateEditor: {
-    dialog: dialogs.form, locale: "en-US", openOnFocus: true,
+    dialog: dialogs.form, locale: "en-US", openOnFocus: true, updateOnPeriod: "month",
+    onPeriodChange({ input, rowId, previous, current, event }) {
+      const id: RowId | null = rowId;
+      const range: [string, string] = [previous, current];
+      input.dataset.period = range.join("/") + "/" + id + "/" + event.type;
+    },
     onSelect({ input, field, rowId, event, value }) {
       const control: HTMLInputElement = input;
       const id: RowId | null = rowId;
