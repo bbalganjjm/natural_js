@@ -25,6 +25,21 @@ function aborted(): DOMException {
   return new DOMException("Popup operation aborted", "AbortError");
 }
 
+export function popupHost(dialog: HTMLDialogElement, view: PageDefinition["view"], api: "openPopup" | "bindPopup",
+  inline?: HTMLElement): HTMLElement {
+  const fail = (message: string) => new FrameworkError({ api, code: "POPUP_HOST", message });
+  if (!(dialog instanceof HTMLDialogElement) || !dialog.isConnected) throw fail("Popup requires a connected dialog");
+  const hosts = inline ? [inline] : [...dialog.children].filter(child => child.hasAttribute("data-page-host"));
+  if (hosts.length !== 1 || !(hosts[0] instanceof HTMLElement)) throw fail("Dialog needs one direct page host");
+  const host = hosts[0];
+  if (view instanceof HTMLElement) {
+    if (!host.contains(view)) throw fail("Borrowed page root must be inside the page host");
+  } else if (host.childElementCount || host.textContent?.trim()) {
+    throw fail("Generated page host must be empty");
+  }
+  return host;
+}
+
 export function openPopup<Input = unknown, Output = unknown>(
   dialog: HTMLDialogElement,
   definition: PageDefinition<Input, Output>,
@@ -45,18 +60,7 @@ export function openModalPage<Input, Output>(
   if (dialog.open || dialogOwners.has(dialog)) {
     throw popupError("POPUP_ACTIVE", "Popup dialog is already in use");
   }
-  const hosts = inline ? [inline.host] : [...dialog.children].filter(child => child.hasAttribute("data-page-host"));
-  if (hosts.length !== 1 || !(hosts[0] instanceof HTMLElement)) {
-    throw popupError("POPUP_HOST", "Dialog needs one direct page host");
-  }
-  const host = hosts[0];
-  if (definition.view instanceof HTMLElement) {
-    if (!host.contains(definition.view)) {
-      throw popupError("POPUP_HOST", "Borrowed page root must be inside the page host");
-    }
-  } else if (host.childElementCount || host.textContent?.trim()) {
-    throw popupError("POPUP_HOST", "Generated page host must be empty");
-  }
+  const host = popupHost(dialog, definition.view, "openPopup", inline?.host);
 
   const restoreFocus = returnDialogFocus(dialog);
   dialogOwners.add(dialog);

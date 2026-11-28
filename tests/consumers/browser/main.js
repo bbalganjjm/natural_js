@@ -1,7 +1,7 @@
 import { mountPage } from "@bbalganjjm/natural_js/page";
 import { createRows } from "@bbalganjjm/natural_js/data";
 import { createCommunicator } from "@bbalganjjm/natural_js/comm";
-import { createRules, createInputMask, bindButton, bindForm, bindGrid, bindList, bindSelect, bindChoiceGroup, bindPagination, bindTree, bindDatePicker, bindNotify, bindDocuments, bindMessage, bindDialog, openAlert } from "@bbalganjjm/natural_js/ui";
+import { createRules, createInputMask, bindButton, bindForm, bindGrid, bindList, bindSelect, bindChoiceGroup, bindPagination, bindTree, bindDatePicker, bindNotify, bindDocuments, bindMessage, bindDialog, bindPopup, openAlert } from "@bbalganjjm/natural_js/ui";
 
 const state = { ready: false, screens: {}, handles: {}, outputs: [], allowClose: false, documentControllers: 0 };
 window.packedConsumer = state;
@@ -206,6 +206,60 @@ state.checkPageLoading = async () => {
   retained.dispose();
   if (panel.open || panel.style.translate || panel.style.transform !== "scale(1)" || !panel.isConnected) {
     throw new Error("Installed Dialog did not release its owned style and leave the authored shell.");
+  }
+
+  {
+    host.innerHTML = '<button type="button">Pick employee</button><dialog aria-label="Installed retained Popup"><div data-page-host></div></dialog>';
+    const shell = host.querySelector("dialog"), launch = host.querySelector("button"), pageHost = shell.querySelector("[data-page-host]");
+    const timeline = [], openings = [];
+    let fetched = 0, initialized = 0, activated = 0, deactivated = 0, released = 0;
+    const binding = bindPopup(shell, {
+      view: new URL("https://example.test/installed-picker"),
+      async loadHtml() { fetched++; return '<section><label>Employee <input value="Initial"></label></section>'; },
+      controller({ input, own }) {
+        own(() => { released++; });
+        return {
+          init() { if (input.tenant === "packed") initialized++; },
+          activate() { activated++; },
+          deactivate() { deactivated++; }
+        };
+      }
+    }, { input: { tenant: "packed" }, preload: true, lifetime: "retain", openData: "default",
+      onLoad(root) { if (pageHost.contains(root)) timeline.push("load"); },
+      onOpen(opening) { openings.push(opening); timeline.push(`open:${opening.data}`); },
+      onClose({ reason }) { timeline.push(`close:${reason}`); } });
+    await binding.ready;
+    const draft = pageHost.querySelector("input");
+    if (fetched !== 1 || initialized !== 1 || activated || shell.open || !draft || timeline.join() !== "load") {
+      throw new Error("Installed Popup did not preload one inactive page.");
+    }
+
+    launch.focus();
+    const openingA = binding.open({ opener: launch });
+    await openingA.ready;
+    const first = openings[0];
+    if (first.opener !== launch || first.signal.aborted || activated !== 1) throw new Error("Installed Popup did not activate the first opening.");
+    draft.value = "Retained draft";
+    first.output("chosen first");
+    if (await openingA.result !== "chosen first" || !first.signal.aborted || deactivated !== 1 || released || document.activeElement !== launch) {
+      throw new Error("Installed Popup did not close its opening while retaining the initialized page.");
+    }
+
+    const openingB = binding.open({ data: "second", opener: launch });
+    await openingB.ready;
+    const second = openings[1];
+    if (pageHost.querySelector("input") !== draft || draft.value !== "Retained draft" || second.signal === first.signal || second.signal.aborted ||
+        activated !== 2 || fetched !== 1 || initialized !== 1) {
+      throw new Error("Installed Popup did not reuse retained state under a new opening lifetime.");
+    }
+    first.output("obsolete result");
+    second.output("chosen second");
+    if (await openingB.result !== "chosen second" || !second.signal.aborted || deactivated !== 2 || released ||
+        timeline.join() !== "load,open:default,close:output,open:second,close:output") {
+      throw new Error("Installed Popup accepted stale output or changed its opening callback order.");
+    }
+    await binding.dispose();
+    if (shell.open || pageHost.childElementCount || released !== 1) throw new Error("Installed Popup did not release its retained page.");
   }
   host.remove();
   return { reads, loads, plain, initial, reloaded, controllers, cleaned, prepared, processed, decoded, lifetime, canceled: canceledResult, rejected, disposal };

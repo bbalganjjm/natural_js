@@ -263,6 +263,8 @@ export { bindButton } from "./button.js";
 export type { ButtonHandle } from "./button.js";
 export { openPopup } from "./popup.js";
 export type { PopupHandle } from "./popup.js";
+export { bindPopup } from "./popup-lifetime.js";
+export type { PopupBinding, PopupOpening } from "./popup-lifetime.js";
 export { openAlert } from "./alert.js";
 export type { AlertHandle } from "./alert.js";
 export { bindMessage } from "./message.js";

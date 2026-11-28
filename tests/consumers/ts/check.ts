@@ -5,7 +5,7 @@ import { createRows } from "@bbalganjjm/natural_js/data";
 import type { RowId, RowSnapshot, RowState, Rows, RowStatus, RowsEvent, Snapshot } from "@bbalganjjm/natural_js/data";
 import { createCommunicator } from "@bbalganjjm/natural_js/comm";
 import type { Communicator, RequestOptions } from "@bbalganjjm/natural_js/comm";
-import { createRules, createInputMask, bindButton, bindForm, bindGrid, bindList, bindSelect, bindChoiceGroup, bindPagination, bindMessage, bindDialog, openAlert, openPopup, bindTabs, bindTree, bindDatePicker, bindNotify, bindDocuments } from "@bbalganjjm/natural_js/ui";
+import { createRules, createInputMask, bindButton, bindForm, bindGrid, bindList, bindSelect, bindChoiceGroup, bindPagination, bindMessage, bindDialog, bindPopup, openAlert, openPopup, bindTabs, bindTree, bindDatePicker, bindNotify, bindDocuments } from "@bbalganjjm/natural_js/ui";
 import type { AlertHandle, ButtonHandle, ChoiceGroupHandle, DialogHandle, MessageHandle } from "@bbalganjjm/natural_js/ui";
 import type { FormHandle, GridColumn, GridHandle, GridBindResult, GridIdsChange, GridRowScope, GridCheckState, GridFilterChoice, ListHandle, PageRequest, PageState, SelectValue, SelectChoice, PopupHandle, TabHandle, TreeHandle, DatePickerHandle, NotifyHandle, DocumentHandle, ValidationResult } from "@bbalganjjm/natural_js/ui";
 import type { FieldRules, FormBindContext, ValueBindContext, SourceBindContext, FormOptions, RuleContext, RuleSet } from "@bbalganjjm/natural_js/ui";
@@ -454,6 +454,36 @@ export function bindEmployeeDetails(dialog: HTMLDialogElement, page: PageContext
   page.own(details.dispose);
   details.show();
   return details;
+}
+
+export function bindEmployeePicker(dialog: HTMLDialogElement, opener: HTMLButtonElement, page: PageContext) {
+  const picker: PageDefinition<{ department: number }, string> = {
+    view: () => document.createElement("section"),
+    controller({ root, input }) {
+      return { init() { root.dataset.department = String(input.department); } };
+    }
+  };
+  const popup = bindPopup(dialog, picker, {
+    input: { department: 10 },
+    preload: true,
+    lifetime: "retain",
+    openData: { query: "" },
+    closeData: { source: "dismiss" },
+    onLoad(root) { root.dataset.loaded = ""; },
+    onOpen({ root, data, opener, signal, output, close }) {
+      const query: string | undefined = data?.query;
+      root.dataset.query = query ?? "";
+      if (opener) root.dataset.opener = opener.tagName;
+      root.querySelector("[data-pick]")?.addEventListener("click", () => output(query ?? "Kim"), { signal });
+      root.querySelector("[data-dismiss]")?.addEventListener("click", () => { void close({ source: "dialog" }); }, { signal });
+    },
+    beforeClose({ reason }) { return reason !== "cancel"; },
+    onClose({ reason }) { dialog.dataset.closeReason = reason; }
+  });
+  page.own(popup.dispose);
+  const opening = popup.open({ data: { query: "Kim" }, opener });
+  const result: Promise<string | undefined> = opening.result;
+  return { popup, opening, result, close: () => opening.close({ source: "opener" }) };
 }
 
 export function connectTabs(root: HTMLElement): TabHandle {

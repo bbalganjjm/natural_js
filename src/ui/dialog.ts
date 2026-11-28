@@ -245,7 +245,7 @@ export function bindDialog(dialog: HTMLDialogElement, options: { modal?: boolean
 
   return {
     show,
-    hide() { finish(true); },
+    hide() { if (!disposed) finish(true); },
     dispose() {
       if (disposed) return;
       disposed = true;
