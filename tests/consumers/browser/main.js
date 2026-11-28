@@ -1,7 +1,7 @@
 import { mountPage } from "@bbalganjjm/natural_js/page";
 import { createRows } from "@bbalganjjm/natural_js/data";
 import { createCommunicator } from "@bbalganjjm/natural_js/comm";
-import { createRules, createInputMask, bindButton, bindForm, bindGrid, bindList, bindSelect, bindChoiceGroup, bindPagination, bindTree, bindDatePicker, bindNotify, bindDocuments, bindMessage, openAlert } from "@bbalganjjm/natural_js/ui";
+import { createRules, createInputMask, bindButton, bindForm, bindGrid, bindList, bindSelect, bindChoiceGroup, bindPagination, bindTree, bindDatePicker, bindNotify, bindDocuments, bindMessage, bindDialog, openAlert } from "@bbalganjjm/natural_js/ui";
 
 const state = { ready: false, screens: {}, handles: {}, outputs: [], allowClose: false, documentControllers: 0 };
 window.packedConsumer = state;
@@ -173,6 +173,39 @@ state.checkPageLoading = async () => {
   await reopen.ready;
   if (await reopen.close() !== true || (await reopen.result).reason !== "api" || dialog.isConnected) {
     throw new Error("Installed Alert did not reopen and remove its authored dialog after controlled closure.");
+  }
+
+  host.innerHTML = '<button type="button" data-outside>Outside</button>' +
+    '<dialog aria-label="Installed retained details" style="position:fixed;inset:auto;left:80px;top:80px;margin:0;width:240px;transform:scale(1)">' +
+    '<button type="button" data-dialog-move>Move details</button>' +
+    '<div data-dialog-scroll style="height:50px;overflow:auto"><label>Draft <input value="Original"></label><div style="height:180px"></div></div></dialog>';
+  const panel = host.querySelector("dialog"), outside = host.querySelector("[data-outside]");
+  const move = panel.querySelector("button"), draft = panel.querySelector("input"), scroll = panel.querySelector("[data-dialog-scroll]");
+  const retained = bindDialog(panel, { modal: false });
+  retained.show();
+  const boundary = new WheelEvent("wheel", { deltaY: -40, cancelable: true });
+  scroll.dispatchEvent(boundary);
+  const left = panel.getBoundingClientRect().left;
+  move.focus();
+  move.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+  const moved = panel.getBoundingClientRect().left;
+  if (!panel.open || panel.matches(":modal") || !boundary.defaultPrevented || Math.abs(moved - left - 10) > 1) {
+    throw new Error("Installed Dialog did not open nonmodally, move by keyboard or contain its scroll region.");
+  }
+  draft.value = "Retained edit";
+  scroll.scrollTop = 35;
+  outside.focus();
+  retained.hide();
+  if (panel.open || document.activeElement !== outside) throw new Error("Installed Dialog changed outside focus on hide.");
+  retained.show();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  if (!panel.open || panel.querySelector("input") !== draft || draft.value !== "Retained edit" ||
+      scroll.scrollTop !== 35 || Math.abs(panel.getBoundingClientRect().left - moved) > 1) {
+    throw new Error("Installed Dialog did not retain editing, scroll or position through immediate reopening.");
+  }
+  retained.dispose();
+  if (panel.open || panel.style.translate || panel.style.transform !== "scale(1)" || !panel.isConnected) {
+    throw new Error("Installed Dialog did not release its owned style and leave the authored shell.");
   }
   host.remove();
   return { reads, loads, plain, initial, reloaded, controllers, cleaned, prepared, processed, decoded, lifetime, canceled: canceledResult, rejected, disposal };

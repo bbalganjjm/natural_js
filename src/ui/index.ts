@@ -267,6 +267,8 @@ export { openAlert } from "./alert.js";
 export type { AlertHandle } from "./alert.js";
 export { bindMessage } from "./message.js";
 export type { MessageHandle } from "./message.js";
+export { bindDialog } from "./dialog.js";
+export type { DialogHandle } from "./dialog.js";
 export { bindTabs } from "./tabs.js";
 export type { TabHandle } from "./tabs.js";
 

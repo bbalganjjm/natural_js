@@ -2,6 +2,7 @@
 import { FrameworkError } from "../internal/framework-error.js";
 import { mountPage } from "../page/index.js";
 import type { PageDefinition, PageHandle } from "../page/index.js";
+import { dialogOwners, keepDialogFocusVisible, returnDialogFocus, trapDialogTab } from "./dialog-dom.js";
 
 export interface PopupHandle<Output> {
   readonly ready: Promise<void>;
@@ -15,8 +16,6 @@ type End<Output> =
   | { kind: "close" }
   | { kind: "abort" }
   | { kind: "error"; cause: unknown };
-
-const active = new WeakSet<HTMLDialogElement>();
 
 function popupError(code: string, message: string, cause?: unknown): FrameworkError {
   return new FrameworkError({ code, api: "openPopup", message, cause });
@@ -43,7 +42,7 @@ export function openModalPage<Input, Output>(
   if (!(dialog instanceof HTMLDialogElement) || !dialog.isConnected) {
     throw popupError("POPUP_HOST", "Popup requires a connected dialog");
   }
-  if (dialog.open || active.has(dialog)) {
+  if (dialog.open || dialogOwners.has(dialog)) {
     throw popupError("POPUP_ACTIVE", "Popup dialog is already in use");
   }
   const hosts = inline ? [inline.host] : [...dialog.children].filter(child => child.hasAttribute("data-page-host"));
@@ -59,24 +58,15 @@ export function openModalPage<Input, Output>(
     throw popupError("POPUP_HOST", "Generated page host must be empty");
   }
 
-  const opener = dialog.ownerDocument.activeElement;
-  const openerDialog = opener?.closest("dialog[open]");
-  const nextFocus = opener?.nextElementSibling;
-  const previousFocus = opener?.previousElementSibling;
-  function keepFocusVisible(): void {
-    const focused = dialog.ownerDocument.activeElement;
-    if (focused instanceof HTMLElement && dialog.contains(focused)) {
-      focused.scrollIntoView({ block: "nearest", inline: "nearest" });
-    }
-  }
-  active.add(dialog);
+  const restoreFocus = returnDialogFocus(dialog);
+  dialogOwners.add(dialog);
   try {
     inline?.beforeShow();
     dialog.showModal();
     if (!dialog.open) throw popupError("POPUP_OPEN", "Dialog opening was prevented");
-    keepFocusVisible();
+    keepDialogFocusVisible(dialog);
   } catch (cause) {
-    active.delete(dialog);
+    dialogOwners.delete(dialog);
     if (cause instanceof FrameworkError) throw cause;
     throw popupError("POPUP_OPEN", "Dialog could not open", cause);
   }
@@ -102,21 +92,6 @@ export function openModalPage<Input, Output>(
     return dialog.isConnected && host.isConnected && dialog.contains(host);
   }
 
-  function restoreFocus(): void {
-    if (!(opener instanceof HTMLElement) || !opener.isConnected) {
-      for (const fallback of [nextFocus, previousFocus, openerDialog]) {
-        if (!(fallback instanceof HTMLElement) || !fallback.isConnected) continue;
-        if (fallback instanceof HTMLDialogElement && !fallback.open) continue;
-        fallback.focus({ preventScroll: true });
-        if (dialog.ownerDocument.activeElement === fallback) return;
-      }
-      return;
-    }
-    const focusedDialog = dialog.ownerDocument.activeElement?.closest("dialog[open]");
-    if (focusedDialog && !focusedDialog.contains(opener)) return;
-    opener.focus({ preventScroll: true });
-  }
-
   function settle(): void {
     if (settled || !end || !cleanupDone) return;
     if ((end.kind === "output" || end.kind === "close") && !closeSeen && !noCloseEvent) return;
@@ -130,7 +105,7 @@ export function openModalPage<Input, Output>(
       try { inline.afterCleanup(cleanupError === undefined ? end : { kind: "error", cause: cleanupError }); }
       catch (cause) { cleanupError ??= cause; }
     }
-    active.delete(dialog);
+    dialogOwners.delete(dialog);
     restoreFocus();
     if (cleanupError !== undefined) {
       rejectResult(cleanupError);
@@ -183,27 +158,7 @@ export function openModalPage<Input, Output>(
     settle();
   }
 
-  function onKeydown(event: KeyboardEvent): void {
-    if (event.key !== "Tab" || !dialog.open ||
-        !(event.target instanceof Element) || event.target.closest("dialog[open]") !== dialog) return;
-    const tabbables = [...dialog.querySelectorAll<HTMLElement>(
-      "a[href], area[href], button, input, select, textarea, summary, iframe, [tabindex], [contenteditable]"
-    )].filter(element => element.tabIndex >= 0 && !element.matches(":disabled") &&
-      !element.closest("[hidden], [inert]") && element.getClientRects().length > 0 &&
-      getComputedStyle(element).visibility === "visible");
-    const first = tabbables[0];
-    const last = tabbables.at(-1);
-    if (!first || !last) {
-      event.preventDefault();
-      dialog.focus();
-      return;
-    }
-    const focused = dialog.ownerDocument.activeElement;
-    if (event.shiftKey ? focused === first : focused === last) {
-      event.preventDefault();
-      (event.shiftKey ? last : first).focus();
-    }
-  }
+  const onKeydown = (event: KeyboardEvent) => trapDialogTab(dialog, event);
 
   const observer = new MutationObserver(() => {
     if (!attached()) {
@@ -233,7 +188,7 @@ export function openModalPage<Input, Output>(
     dialog.removeEventListener("keydown", onKeydown);
     observer.disconnect();
     if (fallbackTimer) clearTimeout(fallbackTimer);
-    active.delete(dialog);
+    dialogOwners.delete(dialog);
     if (dialog.open) dialog.close();
     restoreFocus();
     throw popupError("POPUP_PAGE", "Popup page could not start", cause);
@@ -257,7 +212,7 @@ export function openModalPage<Input, Output>(
   });
   if (end) startCleanup();
   void ready.then(() => {
-    if (dialog.open && attached() && !end) keepFocusVisible();
+    if (dialog.open && attached() && !end) keepDialogFocusVisible(dialog);
   }, cause => {
     if (end) return;
     reserve({ kind: "error", cause });

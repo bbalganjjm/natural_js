@@ -5,8 +5,8 @@ import { createRows } from "@bbalganjjm/natural_js/data";
 import type { RowId, RowSnapshot, RowState, Rows, RowStatus, RowsEvent, Snapshot } from "@bbalganjjm/natural_js/data";
 import { createCommunicator } from "@bbalganjjm/natural_js/comm";
 import type { Communicator, RequestOptions } from "@bbalganjjm/natural_js/comm";
-import { createRules, createInputMask, bindButton, bindForm, bindGrid, bindList, bindSelect, bindChoiceGroup, bindPagination, bindMessage, openAlert, openPopup, bindTabs, bindTree, bindDatePicker, bindNotify, bindDocuments } from "@bbalganjjm/natural_js/ui";
-import type { AlertHandle, ButtonHandle, ChoiceGroupHandle, MessageHandle } from "@bbalganjjm/natural_js/ui";
+import { createRules, createInputMask, bindButton, bindForm, bindGrid, bindList, bindSelect, bindChoiceGroup, bindPagination, bindMessage, bindDialog, openAlert, openPopup, bindTabs, bindTree, bindDatePicker, bindNotify, bindDocuments } from "@bbalganjjm/natural_js/ui";
+import type { AlertHandle, ButtonHandle, ChoiceGroupHandle, DialogHandle, MessageHandle } from "@bbalganjjm/natural_js/ui";
 import type { FormHandle, GridColumn, GridHandle, GridBindResult, GridIdsChange, GridRowScope, GridCheckState, GridFilterChoice, ListHandle, PageRequest, PageState, SelectValue, SelectChoice, PopupHandle, TabHandle, TreeHandle, DatePickerHandle, NotifyHandle, DocumentHandle, ValidationResult } from "@bbalganjjm/natural_js/ui";
 import type { FieldRules, FormBindContext, ValueBindContext, SourceBindContext, FormOptions, RuleContext, RuleSet } from "@bbalganjjm/natural_js/ui";
 // @ts-expect-error Use the common ValueBindContext; the Form-only name was removed.
@@ -447,6 +447,13 @@ export function bindEmployeeNotice(region: HTMLElement, block: HTMLFormElement, 
   page.own(notice.dispose);
   return { notice, show(account: string): () => void { return notice.show(["Check {0}", "Pending: {1}"], { values: [account, 0] }); },
     showDetails(): () => void { return notice.show(template, { timeout: 0 }); } };
+}
+
+export function bindEmployeeDetails(dialog: HTMLDialogElement, page: PageContext): DialogHandle {
+  const details: DialogHandle = bindDialog(dialog, { modal: false, escape: true });
+  page.own(details.dispose);
+  details.show();
+  return details;
 }
 
 export function connectTabs(root: HTMLElement): TabHandle {
