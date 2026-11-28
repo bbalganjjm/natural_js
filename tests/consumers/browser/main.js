@@ -1,7 +1,7 @@
 import { mountPage } from "@bbalganjjm/natural_js/page";
 import { createRows } from "@bbalganjjm/natural_js/data";
 import { createCommunicator } from "@bbalganjjm/natural_js/comm";
-import { createRules, createInputMask, bindForm, bindGrid, bindList, bindSelect, bindChoiceGroup, bindTree, bindDatePicker, bindNotify, bindDocuments } from "@bbalganjjm/natural_js/ui";
+import { createRules, createInputMask, bindForm, bindGrid, bindList, bindSelect, bindChoiceGroup, bindPagination, bindTree, bindDatePicker, bindNotify, bindDocuments } from "@bbalganjjm/natural_js/ui";
 
 const state = { ready: false, screens: {}, handles: {}, outputs: [], allowClose: false, documentControllers: 0 };
 window.packedConsumer = state;
@@ -329,6 +329,41 @@ state.checkListRows = async () => {
       cssSupported && (pane.style.getPropertyValue(property) !== "auto" || pane.style.getPropertyPriority(property) !== "important") ||
       ordered.getAttribute("aria-busy") !== "false" || !ordered.firstElementChild?.hasAttribute("data-row-template")) {
     throw new Error("Installed List did not restore its scroll root, resize handle and template.");
+  }
+  host.innerHTML = `<nav aria-label="Pages"><button type="button" data-page-prev-set>Previous set</button>
+    <button type="button" data-page-template><span data-page-number></span></button><button type="button" data-page-next-set>Next set</button>
+    <output data-page-status aria-live="assertive"><strong>Original</strong></output></nav>
+    <ul><li data-row-template><span data-field="name"></span></li></ul>`;
+  const navRoot = host.querySelector("nav"), status = navRoot.querySelector("output"), originalStatus = status.firstChild;
+  const pagedList = bindList(host.querySelector("ul"), { rows });
+  pagedList.setPage({ page: 1, size: 1 });
+  const requests = [];
+  let locale = "en", label = "Page";
+  const pager = bindPagination(navRoot, { state: pagedList.page(), windowSize: 2, locale: () => locale,
+    messages: () => ({ page: number => `${label} ${number}`, status: (page, pages) => `${label} ${page}/${pages}` }),
+    onPage(request, event, navigation) { requests.push({ request, event, navigation }); } });
+  navRoot.querySelector("[data-page-next-set]").click();
+  const [target] = requests;
+  if (requests.length !== 1 || target.event.type !== "click" || target.request.page !== 3 || target.request.size !== 1 ||
+      target.navigation.firstPage !== 3 || target.navigation.lastPage !== 4 || target.navigation.startIndex !== 2 ||
+      target.navigation.endIndex !== 3 || !Object.isFrozen(target.navigation) || pager.state().page !== 1) {
+    throw new Error("Installed Pagination did not request the adjacent set with prospective navigation.");
+  }
+  pagedList.setPage(target.request);
+  pager.set(pagedList.page());
+  const current = navRoot.querySelector('[aria-current="page"]');
+  current.focus();
+  locale = "ar-EG"; label = "Result";
+  pager.set(pager.state());
+  const digits = new Intl.NumberFormat(locale, { useGrouping: false });
+  if (requests.length !== 1 || pager.navigation().set !== 2 || pagedList.rowIds("visible")[0] !== rows.entries()[2].id ||
+      navRoot.querySelector('[aria-current="page"]') !== current || document.activeElement !== current ||
+      current.getAttribute("aria-label") !== `Result ${digits.format(3)}` || status.textContent !== `Result ${digits.format(3)}/${digits.format(4)}`) {
+    throw new Error("Installed Pagination did not quietly confirm the List page and update its live labels without replacing focus.");
+  }
+  pager.dispose(); pagedList.dispose();
+  if (status.firstChild !== originalStatus || status.getAttribute("aria-live") !== "assertive") {
+    throw new Error("Installed Pagination did not restore the authored live status.");
   }
   rows.dispose(); host.remove(); return result;
 };

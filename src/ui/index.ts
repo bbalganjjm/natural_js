@@ -105,8 +105,17 @@ export interface SelectHandle<V extends SelectValue> {
 }
 
 export interface PaginationHandle {
-  set(state: PageInput): void;
+  set(state: PageInput, options?: { windowSize?: number }): void;
   state(): PageState;
+  navigation(): {
+    readonly windowSize: number;
+    readonly set: number;
+    readonly sets: number;
+    readonly firstPage: number;
+    readonly lastPage: number;
+    readonly startIndex: number;
+    readonly endIndex: number;
+  };
   dispose(): void;
 }
 

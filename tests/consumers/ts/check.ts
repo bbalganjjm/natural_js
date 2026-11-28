@@ -405,13 +405,18 @@ export function connectDataUI(listRoot: HTMLUListElement, sizeRoot: HTMLSelectEl
   const size = bindSelect(sizeRoot, { choices, value: 5 });
   const pagination = bindPagination(pageRoot, {
     state: { page: 1, size: 5, total: rows.entries().length },
-    onPage(request: PageRequest) {
+    windowSize: 4,
+    locale: () => "en-US",
+    messages: () => ({ page: number => `Page ${number}`, status: (page, pages) => `${page} of ${pages}` }),
+    onPage(request: PageRequest, event, navigation) {
+      pageRoot.dataset.request = `${event.type}:${navigation.startIndex}-${navigation.endIndex}`;
       list.setPage(request);
       const state: PageState = list.page()!;
       pagination.set(state);
     }
   });
-  return { list, size, pagination };
+  return { list, size, pagination, navigation: pagination.navigation(),
+    setWindowSize(windowSize: number) { pagination.set(pagination.state(), { windowSize }); } };
 }
 
 export function openEmployeePicker(dialog: HTMLDialogElement): PopupHandle<string> {
