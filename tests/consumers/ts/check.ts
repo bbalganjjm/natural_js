@@ -634,6 +634,20 @@ export function connectShell(notifyRoot: HTMLElement, documentRoot: HTMLElement)
   });
   const dismiss = notifications.show("Opened employee.");
   dismiss();
+  const content = notifyRoot.ownerDocument.createElement("template");
+  content.innerHTML = "<strong>Employee details changed.</strong>";
+  const dismissRich = notifications.show(content, {
+    urgent: true, timeout: 7000,
+    action: { run({ element, event, dismiss }) {
+      const button: HTMLButtonElement = element;
+      const activation: MouseEvent = event;
+      button.dataset.activation = activation.type;
+      dismiss();
+    } }
+  });
+  const dismissLink: () => void = notifications.show("Open workspace.", { action: { href: "#workspace" } });
+  dismissRich();
+  dismissLink();
   return { notifications, documents };
 }
 

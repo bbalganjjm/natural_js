@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 import { FrameworkError } from "../internal/framework-error.js";
-import { restoreAttributes, uniqueId } from "./dom-state.js";
+import { focusVisible, restoreAttributes, uniqueId } from "./dom-state.js";
+import { clonePassiveTemplate } from "./passive-template.js";
+
+type RunAction = (context: { element: HTMLButtonElement; event: MouseEvent; dismiss: () => void }) => void;
+type NotifyAction = { run: RunAction; href?: never } | { href: string; run?: never };
 
 export interface NotifyHandle {
-  show(message: string, options?: { urgent?: boolean }): () => void;
+  show(message: string | HTMLTemplateElement,
+    options?: { urgent?: boolean; timeout?: number; action?: NotifyAction }): () => void;
   clear(): void;
   dispose(): void;
 }
@@ -11,10 +16,23 @@ export interface NotifyHandle {
 interface Entry {
   readonly element: HTMLLIElement;
   readonly close?: HTMLButtonElement;
+  readonly control?: HTMLButtonElement | HTMLAnchorElement;
+  readonly run?: RunAction;
   readonly channel: HTMLElement;
+  readonly resources?: AbortController;
+  stopExpiry?: () => void;
+  resumeExpiry?: () => void;
 }
 
 const boundRoots = new WeakSet<HTMLElement>();
+const unavailable = '[hidden], [inert], [aria-hidden="true"]';
+const blockText = "blockquote, br, dd, div, dl, dt, li, ol, p, pre, ul";
+
+function spokenText(node: Node): string {
+  if (node.nodeType === Node.TEXT_NODE) return node.nodeValue ?? "";
+  const text = [...node.childNodes].map(spokenText).join("");
+  return node instanceof Element && node.matches(blockText) ? " " + text + " " : text;
+}
 
 function notifyError(code: string, message: string): FrameworkError {
   return new FrameworkError({ api: "bindNotify", code, message });
@@ -24,6 +42,9 @@ export function bindNotify(root: HTMLElement): NotifyHandle {
   if (!(root instanceof HTMLElement) || !root.matches("[data-notify]") || !root.isConnected) {
     throw notifyError("NOTIFY_ROOT", "Notifications need a connected authored data-notify region.");
   }
+  const document = root.ownerDocument, owner = document.defaultView;
+  if (!owner) throw notifyError("NOTIFY_ROOT", "Notifications need a region in a live window.");
+  const view = owner;
   if (boundRoots.has(root)) throw notifyError("NOTIFY_OWNED", "This notification region is already bound.");
   if (root.hasAttribute("role") && root.getAttribute("role") !== "region") {
     throw notifyError("NOTIFY_ROOT", "The notification root cannot have a different role.");
@@ -55,24 +76,29 @@ export function bindNotify(root: HTMLElement): NotifyHandle {
       throw notifyError("NOTIFY_MARKUP", "Notification announcement elements must remain available to assistive technology.");
     }
     for (let parent: HTMLElement | null = live; parent; parent = parent.parentElement) {
-      const style = getComputedStyle(parent);
+      const style = view.getComputedStyle(parent);
       if (style.display === "none" || style.visibility === "hidden" || style.visibility === "collapse") {
         throw notifyError("NOTIFY_MARKUP", "Hide announcement elements visually with CSS, without display:none or visibility:hidden.");
       }
     }
   }
   const authored = [template, ...template.querySelectorAll<HTMLElement>("*")];
-  const messages = [...template.querySelectorAll<HTMLElement>("[data-notify-message]")];
-  const closes = [...template.querySelectorAll<HTMLElement>("[data-notify-close]")];
-  const message = messages[0];
-  const close = closes[0];
-  if (messages.length !== 1 || message.children.length || closes.length > 1 ||
-      (close && (!(close instanceof HTMLButtonElement) || close.type !== "button" ||
-        message.contains(close) || close.contains(message))) ||
-      template.querySelector("[data-notify]") ||
-      [template, message, ...(close ? [close] : [])].some(element =>
-        element.closest('[hidden], [inert], [aria-hidden="true"]'))) {
-    throw notifyError("NOTIFY_MARKUP", "An item needs one available text-only message and an optional named type=button close control.");
+  const messages = template.querySelectorAll("[data-notify-message]");
+  const closes = template.querySelectorAll("[data-notify-close]");
+  const buttons = template.querySelectorAll("[data-notify-action]");
+  const links = template.querySelectorAll("[data-notify-link]");
+  const message = messages[0], close = closes[0], button = buttons[0], link = links[0];
+  const controls = [close, button, link].filter((control): control is Element => control !== undefined);
+  const slots = [message, ...controls];
+  if (messages.length !== 1 || !(message instanceof HTMLElement) || message.children.length ||
+      message.matches("script, style, template, textarea, input, select, iframe, object, embed, img, br") ||
+      closes.length > 1 || buttons.length > 1 || links.length > 1 ||
+      [close, button].some(control => control && (!(control instanceof HTMLButtonElement) || control.type !== "button" ||
+        control.hasAttribute("role") && control.getAttribute("role") !== "button")) ||
+      link && (!(link instanceof HTMLAnchorElement) || link.hasAttribute("role") && link.getAttribute("role") !== "link") ||
+      template.querySelector("[data-notify]") || [template, ...slots].some(element => element.closest(unavailable)) ||
+      slots.some((slot, index) => slots.some((other, sibling) => index !== sibling && slot.contains(other)))) {
+    throw notifyError("NOTIFY_MARKUP", "Use one text message and separate optional close button, action button and link slots.");
   }
   if (template.hasAttribute("id") || template.querySelector("[id]")) {
     throw notifyError("DUPLICATE_ID", "A repeated notification template cannot contain fixed DOM ids.");
@@ -80,8 +106,8 @@ export function bindNotify(root: HTMLElement): NotifyHandle {
   const interactive = template.querySelectorAll<HTMLElement>(
     'a[href], area[href], button, input, select, textarea, summary, iframe, audio[controls], video[controls], [tabindex], [contenteditable]:not([contenteditable="false"])'
   );
-  if ([...interactive].some(element => element !== close)) {
-    throw notifyError("NOTIFY_MARKUP", "A notification item accepts only its optional close button as an interactive control.");
+  if ([...interactive].some(element => !controls.includes(element))) {
+    throw notifyError("NOTIFY_MARKUP", "Only the authored close, action and link slots can be interactive.");
   }
   const extraLive = [root, list, ...authored];
   if (extraLive.some(element =>
@@ -89,7 +115,6 @@ export function bindNotify(root: HTMLElement): NotifyHandle {
     ["alert", "status"].includes(element.getAttribute("role") ?? ""))) {
     throw notifyError("NOTIFY_MARKUP", "Only the stable notification status and alert elements should announce messages.");
   }
-  const document = root.ownerDocument;
   const ids = new Set<string>();
   for (const element of [root, ...root.querySelectorAll<HTMLElement>("[id]")]) {
     if (!element.id) continue;
@@ -115,104 +140,228 @@ export function bindNotify(root: HTMLElement): NotifyHandle {
     return !!visible.textContent?.trim() || [...visible.querySelectorAll("img[alt]")]
       .some(image => !!image.getAttribute("alt")?.trim());
   }
-  if (!labelled(root) || (close && !labelled(close, true))) {
-    throw notifyError("NOTIFY_NAME", "The notification region and its close control need accessible names.");
+  if (!labelled(root) || controls.some(control => !labelled(control, true))) {
+    throw notifyError("NOTIFY_NAME", "The notification region and controls need accessible names.");
   }
   const messageIndex = authored.indexOf(message);
-  const closeIndex = close ? authored.indexOf(close) : -1;
+  const closeIndex = close ? authored.indexOf(close as HTMLElement) : -1;
+  const buttonIndex = button ? authored.indexOf(button as HTMLElement) : -1;
+  const linkIndex = link ? authored.indexOf(link as HTMLElement) : -1;
   const restore = [restoreAttributes(root, ["role", "tabindex"]),
     restoreAttributes(status, ["aria-live", "aria-atomic"]), restoreAttributes(alert, ["aria-live", "aria-atomic"])];
   const originalStatus = [...status.childNodes];
   const originalAlert = [...alert.childNodes];
   const anchor = document.createComment("notification items");
   const entries = new Map<HTMLLIElement, Entry>();
-  const byClose = new WeakMap<HTMLButtonElement, Entry>();
+  const byButton = new WeakMap<HTMLButtonElement, Entry>();
   const announced = new Map<HTMLElement, Entry>();
   let disposed = false;
+
+  function attached(entry: Entry): boolean {
+    return root.isConnected && root.contains(list) && anchor.parentNode === list && entry.element.parentNode === list;
+  }
+
+  const observer = new view.MutationObserver(changes => {
+    if (!root.isConnected || !root.contains(list) || anchor.parentNode !== list) clear();
+    else if (changes.some(change => change.removedNodes.length && list.contains(change.target))) {
+      for (const entry of entries.values()) {
+        if (!attached(entry)) dismiss(entry);
+        else {
+          const { control } = entry;
+          if (control instanceof HTMLAnchorElement && !entry.element.contains(control)) control.removeAttribute("href");
+          entry.resumeExpiry?.();
+        }
+      }
+    }
+  });
 
   function active(): void {
     if (disposed) throw notifyError("NOTIFY_DISPOSED", "This notification region has been disposed.");
   }
   function focusRoot(): void {
+    if (!root.isConnected) return;
     if (!root.hasAttribute("tabindex")) root.tabIndex = -1;
     root.focus({ preventScroll: true });
+  }
+  function focusLost() {
+    return document.activeElement === document.body || document.activeElement === null;
+  }
+  function release(entry: Entry): void {
+    entry.resources?.abort();
+    entry.stopExpiry?.();
+    if (entry.control instanceof HTMLAnchorElement) entry.control.removeAttribute("href");
+    entry.element.remove();
   }
   function dismiss(entry: Entry): void {
     if (!entries.has(entry.element)) return;
     const focused = entry.element.contains(document.activeElement);
-    const siblings = [...entries.values()];
+    const siblings = focused ? [...entries.values()] : [];
     const index = siblings.indexOf(entry);
+    const last = announced.get(entry.channel) === entry;
     entries.delete(entry.element);
-    entry.element.remove();
-    if (announced.get(entry.channel) === entry) {
-      entry.channel.replaceChildren();
-      announced.delete(entry.channel);
+    if (!entries.size) observer.disconnect();
+    if (last) announced.delete(entry.channel);
+    release(entry);
+    if (disposed) return;
+    if (last && !announced.has(entry.channel)) entry.channel.replaceChildren();
+    if (!focused || !focusLost()) return;
+    const next = [...siblings.slice(index + 1), ...siblings.slice(0, index).reverse()];
+    for (const item of next) {
+      if (!entries.has(item.element) || !attached(item)) continue;
+      for (const control of [item.close, item.control]) {
+        if (control && item.element.contains(control) && !control.closest(unavailable) && focusVisible(control)) return;
+        if (disposed || !focusLost()) return;
+      }
     }
-    if (!focused) return;
-    const next = [...siblings.slice(index + 1), ...siblings.slice(0, index).reverse()]
-      .map(item => item.close).find(button => button?.isConnected && !button.disabled &&
-        !button.closest('[hidden], [inert], [aria-hidden="true"]') &&
-        getComputedStyle(button).visibility === "visible" && button.getClientRects().length > 0);
-    if (next) next.focus({ preventScroll: true });
-    else focusRoot();
+    focusRoot();
   }
-  function clear(): void {
-    const focused = [...entries.values()].some(entry => entry.element.contains(document.activeElement));
-    for (const entry of entries.values()) entry.element.remove();
+  function clear(): boolean {
+    const previous = [...entries.values()];
+    const focused = previous.some(entry => entry.element.contains(document.activeElement));
     entries.clear();
+    observer.disconnect();
     announced.clear();
     status.replaceChildren();
     alert.replaceChildren();
-    if (focused) focusRoot();
+    for (const entry of previous) release(entry);
+    return focused;
   }
   function onClick(event: MouseEvent): void {
-    const button = event.target instanceof Element ? event.target.closest("[data-notify-close]") : null;
-    if (!(button instanceof HTMLButtonElement) || button.disabled) return;
-    const entry = byClose.get(button);
-    if (entry) dismiss(entry);
+    const target = event.target instanceof Element ? event.target.closest("button[data-notify-close], button[data-notify-action]") : null;
+    if (event.defaultPrevented || !(target instanceof HTMLButtonElement) || target.matches(":disabled")) return;
+    const entry = byButton.get(target);
+    if (!entry || !entries.has(entry.element) || !attached(entry) || !entry.element.contains(target)) return;
+    if (target === entry.close) dismiss(entry);
+    else {
+      const { run } = entry;
+      run?.({ element: target, event, dismiss: () => dismiss(entry) });
+    }
   }
 
+  function startExpiry(entry: Entry, timeout: number, signal: AbortSignal): void {
+    const { element } = entry;
+    let hovered = element.matches(":hover"), remaining = timeout, deadline = 0, timer: number | undefined;
+    function pause() {
+      if (timer === undefined) return;
+      view.clearTimeout(timer);
+      timer = undefined;
+      remaining = Math.max(0, deadline - view.performance.now());
+    }
+    function resume() {
+      if (signal.aborted || timer !== undefined || hovered || element.contains(document.activeElement)) return;
+      deadline = view.performance.now() + remaining;
+      timer = view.setTimeout(() => {
+        timer = undefined;
+        if (signal.aborted) return;
+        if (hovered || element.contains(document.activeElement)) remaining = 0;
+        else dismiss(entry);
+      }, remaining);
+    }
+    element.addEventListener("pointerenter", () => { hovered = true; pause(); }, { signal });
+    element.addEventListener("pointerleave", () => { hovered = false; resume(); }, { signal });
+    element.addEventListener("focusin", pause, { signal, capture: true });
+    element.addEventListener("focusout", () => view.queueMicrotask(resume), { signal, capture: true });
+    entry.stopExpiry = pause;
+    entry.resumeExpiry = resume;
+    resume();
+  }
+
+  boundRoots.add(root);
   root.setAttribute("role", "region");
   status.setAttribute("aria-live", "polite");
   alert.setAttribute("aria-live", "assertive");
   for (const live of [status, alert]) { live.setAttribute("aria-atomic", "true"); live.replaceChildren(); }
   template.replaceWith(anchor);
   root.addEventListener("click", onClick);
-  boundRoots.add(root);
   return {
-    show(text, options = {}) {
+    show(value, options = {}) {
       active();
-      if (typeof text !== "string" || !text.trim() || !options || typeof options !== "object" ||
-          Array.isArray(options) || (options.urgent !== undefined && typeof options.urgent !== "boolean")) {
-        throw notifyError("NOTIFY_MESSAGE", "Show a nonempty plain-text message with an optional urgent boolean.");
+      if (!options || typeof options !== "object" || Array.isArray(options)) {
+        throw notifyError("NOTIFY_MESSAGE", "Notification options must be an object.");
+      }
+      const { urgent = false, timeout = 0, action } = options;
+      active();
+      if (typeof urgent !== "boolean" || typeof timeout !== "number" || !Number.isFinite(timeout) ||
+          timeout < 0 || timeout > 2147483647) {
+        throw notifyError("NOTIFY_MESSAGE", "Use a boolean urgent option and a timeout from 0 to 2147483647 ms.");
+      }
+      const fragment = typeof value === "string" ? document.createTextNode(value) :
+        value instanceof view.HTMLTemplateElement ? clonePassiveTemplate(document, value) : null;
+      const text = typeof value === "string" ? value : fragment ? spokenText(fragment).replace(/\s+/g, " ").trim() : "";
+      if (!fragment || !text.trim()) {
+        throw notifyError("NOTIFY_MESSAGE", "Show nonempty text or a passive authored HTML template.");
+      }
+
+      let run: RunAction | undefined, url: URL | undefined;
+      if (action !== undefined) {
+        if (!action || typeof action !== "object" || Array.isArray(action)) {
+          throw notifyError("NOTIFY_ACTION", "Use one authored function or navigation action.");
+        }
+        const { run: callback, href } = action;
+        active();
+        if (typeof callback === "function" && href === undefined && buttonIndex !== -1) run = callback;
+        else if (callback === undefined && typeof href === "string" && href.trim() && linkIndex !== -1) {
+          try { url = new URL(href, href.trimStart().startsWith("#") ? document.URL : document.baseURI); }
+          catch { throw notifyError("NOTIFY_ACTION", "Use a valid relative or absolute link."); }
+          if (!["http:", "https:", "mailto:", "tel:"].includes(url.protocol)) {
+            throw notifyError("NOTIFY_ACTION", "Use a hash, HTTP(S), mailto or tel link.");
+          }
+        } else throw notifyError("NOTIFY_ACTION", "Use an action matching its authored button or link slot.");
+      }
+      if (!root.isConnected || !root.contains(list) || anchor.parentNode !== list) {
+        throw notifyError("NOTIFY_ROOT", "Show notifications in their connected authored region.");
       }
       const element = template.cloneNode(true) as HTMLLIElement;
       element.removeAttribute("data-notify-template");
       const nodes = [element, ...element.querySelectorAll<HTMLElement>("*")];
       const message = nodes[messageIndex];
       const close = closeIndex < 0 ? undefined : nodes[closeIndex] as HTMLButtonElement;
-      message.textContent = text;
-      if (close) {
+      const button = buttonIndex < 0 ? undefined : nodes[buttonIndex] as HTMLButtonElement;
+      const link = linkIndex < 0 ? undefined : nodes[linkIndex] as HTMLAnchorElement;
+      if (!run) button?.remove();
+      if (link && url) link.href = url.href;
+      else link?.remove();
+      const control = run ? button : url ? link : undefined;
+      message.replaceChildren(fragment);
+      if (close || control) {
         message.id = uniqueId(document, "njs-notify-message");
-        const described = new Set((close.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean));
-        described.add(message.id);
-        close.setAttribute("aria-describedby", [...described].join(" "));
+        for (const target of [close, control]) {
+          if (!target) continue;
+          const described = new Set((target.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean));
+          described.add(message.id);
+          target.setAttribute("aria-describedby", [...described].join(" "));
+        }
       }
-      const channel = options.urgent ? alert : status;
-      const entry = { element, close, channel };
+      active();
+      const channel = urgent ? alert : status;
+      const resources = timeout || url ? new view.AbortController() : undefined;
+      const entry: Entry = { element, close, control, run, channel, resources };
+      if (link && url && resources) {
+        const guard = (event: MouseEvent) => {
+          if (entries.has(element) && attached(entry) && element.contains(link)) return;
+          link.removeAttribute("href");
+          event.preventDefault();
+        };
+        link.addEventListener("click", guard, { signal: resources.signal });
+        link.addEventListener("auxclick", guard, { signal: resources.signal });
+      }
+      if (!entries.size) observer.observe(document, { childList: true, subtree: true });
       entries.set(element, entry);
-      if (close) byClose.set(close, entry);
-      anchor.before(element);
+      if (close) byButton.set(close, entry);
+      if (run && button) byButton.set(button, entry);
       announced.set(channel, entry);
-      channel.replaceChildren(document.createTextNode(text));
-      return () => { if (!disposed) dismiss(entry); };
+      anchor.before(element);
+      if (entries.has(element) && !attached(entry)) dismiss(entry);
+      if (announced.get(channel) === entry) channel.replaceChildren(document.createTextNode(text));
+      if (timeout && resources && entries.has(element)) startExpiry(entry, timeout, resources.signal);
+      return () => dismiss(entry);
     },
-    clear() { active(); clear(); },
+    clear() { active(); if (clear() && !disposed && focusLost()) focusRoot(); },
     dispose() {
       if (disposed) return;
       disposed = true;
       root.removeEventListener("click", onClick);
-      clear();
+      if (clear() && focusLost()) focusRoot();
       anchor.replaceWith(template);
       status.replaceChildren(...originalStatus);
       alert.replaceChildren(...originalAlert);

@@ -2,6 +2,7 @@
 import { FrameworkError } from "../internal/framework-error.js";
 import { bindButton } from "./button.js";
 import { focusVisible, restoreAttributes } from "./dom-state.js";
+import { clonePassiveTemplate } from "./passive-template.js";
 
 type Content = string | readonly string[] | HTMLTemplateElement;
 type Value = string | number | boolean | null;
@@ -15,8 +16,6 @@ export interface MessageHandle {
 
 const owners = new WeakSet<HTMLElement>();
 const blocks = new WeakSet<HTMLElement>();
-const textTags = new Set("b blockquote br code dd div dl dt em i kbd li mark ol p pre s samp small span strong sub sup u ul".split(" "));
-const textAttributes = new Set(["class", "dir", "lang", "title"]);
 
 function error(code: string, message: string): FrameworkError {
   return new FrameworkError({ api: "bindMessage", code, message });
@@ -28,13 +27,8 @@ function render(document: Document, view: Window & typeof globalThis, value: Con
     return replacement === undefined ? token : String(replacement);
   });
   if (value instanceof view.HTMLTemplateElement) {
-    for (const element of value.content.querySelectorAll("*")) {
-      if (element.namespaceURI !== "http://www.w3.org/1999/xhtml" || !textTags.has(element.localName) ||
-          [...element.attributes].some(attribute => !textAttributes.has(attribute.name))) {
-        throw error("MESSAGE_CONTENT", "Message templates accept passive HTML text, classes and language attributes.");
-      }
-    }
-    const fragment = document.importNode(value.content, true);
+    const fragment = clonePassiveTemplate(document, value);
+    if (!fragment) throw error("MESSAGE_CONTENT", "Message templates accept passive HTML text, classes and language attributes.");
     const walker = document.createTreeWalker(fragment, view.NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) node.nodeValue = substitute(node.nodeValue ?? "");
     return fragment;

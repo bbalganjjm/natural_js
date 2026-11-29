@@ -3,6 +3,13 @@ import { createRows } from "@bbalganjjm/natural_js/data";
 import { createCommunicator } from "@bbalganjjm/natural_js/comm";
 import { createRules, createInputMask, bindButton, bindForm, bindGrid, bindList, bindSelect, bindChoiceGroup, bindPagination, bindTree, bindDatePicker, bindNotify, bindDocuments, bindMessage, bindDialog, bindPopup, openAlert, bindTabs } from "@bbalganjjm/natural_js/ui";
 
+const notifyMarkup = `<section data-notify aria-label="Notifications">
+  <ol data-notify-list><li data-notify-template><div data-notify-message></div>
+    <button type="button" data-notify-action>Review notice</button><a data-notify-link>Open workspace</a>
+    <button type="button" data-notify-close>Dismiss</button></li></ol>
+  <p data-notify-status role="status"></p><p data-notify-alert role="alert"></p>
+</section>`;
+
 const state = { ready: false, screens: {}, handles: {}, outputs: [], allowClose: false, documentControllers: 0 };
 window.packedConsumer = state;
 
@@ -518,6 +525,51 @@ state.checkPageLoading = async () => {
     rows.dispose();
     root.remove();
   }
+  {
+    const fixture = document.createElement("template");
+    fixture.innerHTML = notifyMarkup;
+    const root = fixture.content.firstElementChild;
+    host.append(root);
+    const status = root.querySelector("[data-notify-status]"), alert = root.querySelector("[data-notify-alert]");
+    const authoredStatus = status.appendChild(document.createTextNode("Authored status"));
+    const authored = root.outerHTML, item = root.querySelector("[data-notify-template]");
+    const handle = bindNotify(root), rich = document.createElement("template");
+    rich.innerHTML = '<p><strong>Two</strong> notices<br>Ready</p>';
+    let clicks = 0;
+    const stale = handle.show(rich, { urgent: true, action: { run({ element, event, dismiss }) {
+      if (!(element instanceof HTMLButtonElement) || event.type !== "click" || typeof dismiss !== "function") {
+        throw new Error("Installed notification action lost its native context.");
+      }
+      clicks++;
+    } } });
+    const action = root.querySelector("[data-notify-action]");
+    action.click();
+    if (clicks !== 1 || !root.contains(action) || root.querySelector("[data-notify-message] strong")?.textContent !== "Two" ||
+        alert.textContent !== "Two notices Ready" || alert.getAttribute("aria-live") !== "assertive") {
+      throw new Error("Installed rich notice lost its authored content, live text or retained native action.");
+    }
+    handle.show("Workspace link", { action: { href: "#packed-workspace" } });
+    const link = root.querySelector("[data-notify-link]");
+    if (!(link instanceof HTMLAnchorElement) || link.href !== new URL("#packed-workspace", document.baseURI).href ||
+        root.querySelector("[data-notify-list] li:last-child [data-notify-message]")?.textContent !== "Workspace link") {
+      throw new Error("Installed notification did not mount the native link.");
+    }
+    handle.clear();
+    stale();
+    if (link.hasAttribute("href") || root.querySelector("[data-notify-list] li") || status.textContent || alert.textContent) {
+      throw new Error("Installed notification clear retained an entry, link or announcement.");
+    }
+    const expire = handle.show("Short notice", { timeout: 5 });
+    if (status.textContent !== "Short notice") throw new Error("Installed timed notification was not shown.");
+    await new Promise(resolve => window.setTimeout(resolve, 25));
+    if (root.querySelector("[data-notify-list] li") || status.textContent) throw new Error("Installed notification did not expire.");
+    handle.dispose();
+    expire();
+    if (root.outerHTML !== authored || root.querySelector("[data-notify-template]") !== item || status.firstChild !== authoredStatus) {
+      throw new Error("Installed notification did not restore its authored template and live status.");
+    }
+    root.remove();
+  }
   host.remove();
   return { reads, loads, plain, initial, reloaded, controllers, cleaned, prepared, processed, decoded, lifetime, canceled: canceledResult, rejected, disposal };
 };
@@ -905,11 +957,7 @@ function view() {
         <tbody><tr data-date-week-template>${"<td><button type=button data-date-day></button></td>".repeat(7)}</tr></tbody>
       </table>
     </section>
-    <section data-notify aria-label="Notifications">
-      <ol data-notify-list><li data-notify-template><span data-notify-message></span>
-        <button type="button" data-notify-close>Dismiss</button></li></ol>
-      <p data-notify-status role="status"></p><p data-notify-alert role="alert"></p>
-    </section>
+    ${notifyMarkup}
     <section data-documents>
       <div role="tablist" aria-label="Documents">
         <template data-document-tab-template><span>
