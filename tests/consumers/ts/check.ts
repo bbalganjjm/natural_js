@@ -935,3 +935,10 @@ export async function connectSingleReport(root: HTMLElement, definition: PageDef
   const selectedTab: ReportTab | undefined = shell.metadata("report").data?.tab;
   return { shell, selectedTab };
 }
+
+export async function closeOtherDocuments(shell: DocumentHandle): Promise<readonly string[]> {
+  const result = await shell.closeAll({ keepActive: true });
+  const closed: readonly string[] = result.closed;
+  const refused: readonly string[] = result.refused;
+  return [...closed, ...refused];
+}

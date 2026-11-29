@@ -5,7 +5,15 @@ export type TabPage = Pick<PageHandle, "ready" | "activate" | "deactivate" | "di
 
 type Transition = {
   before?(previous: string | null, signal: AbortSignal): void | Promise<void>;
+  admitted?(): void;
   committed?(previous: string | null): void;
+};
+
+type Retention = {
+  maximum: number;
+  permit(key: string, incoming: string | null, signal: AbortSignal): Promise<boolean>;
+  refused(key: string): Error;
+  released(key: string, incoming: string | null): void;
 };
 
 export function isTabPage(value: TabPage | null | undefined): boolean {
@@ -23,6 +31,7 @@ export function createTabPages(options: {
   initializeOnly?(key: string): boolean;
   recreate?(key: string): boolean;
   eligible?(key: string): boolean;
+  retention?: Retention;
   invalidPage(): Error;
   change(key: string | null, busy: boolean, focus: boolean): void;
   moveFocus(previous: string | null, next: string): void;
@@ -94,7 +103,7 @@ export function createTabPages(options: {
     if (selected === key) change(null, false);
     return result;
   }
-  function enqueue(action: () => Promise<void>): Promise<void> {
+  function enqueue<Value>(action: () => Promise<Value>): Promise<Value> {
     const result = tail.then(action);
     tail = result.then(() => {}, () => {});
     return result;
@@ -199,11 +208,16 @@ export function createTabPages(options: {
     change(selected, false);
   }
   async function transition(key: string, expected: number, afterActivate?: () => void,
-    policy?: Transition, reportedPrevious?: string | null): Promise<void> {
+    policy?: Transition, admittedReload?: { previous: string | null; victim?: [string, TabPage] }): Promise<void> {
     live(expected, key);
     const previous = stable;
     if (active === key && selected === key) return;
-    if (policy?.before) await admit(key, expected, policy.before);
+    const retention = options.retention;
+    const victim = admittedReload ? admittedReload.victim : policy?.before || retention?.maximum
+      ? await authorize(key, expected, policy?.before) : undefined;
+    try { policy?.admitted?.(); }
+    catch (cause) { live(expected); requested = stable; throw cause; }
+    live(expected, key);
     if (active !== null && active !== key) {
       options.moveFocus(selected, key);
       live(expected, key);
@@ -250,22 +264,58 @@ export function createTabPages(options: {
       options.recovered(key, stable);
       throw cancelled ? tabAbort() : cause;
     }
+    if (retention?.maximum && cache.get(key) === target && target) {
+      cache.delete(key);
+      cache.set(key, target);
+    }
+    let failure: { cause: unknown } | undefined;
     try {
       if (policy?.committed) {
         live(expected, key);
-        policy.committed(reportedPrevious === undefined ? previous : reportedPrevious);
+        policy.committed(admittedReload ? admittedReload.previous : previous);
       }
-    } catch (cause) {
-      if (previous !== key) try { await releaseRecreated(previous); } catch { /* Keep the postcommit error. */ }
-      throw cause;
-    }
-    if (previous !== key) await releaseRecreated(previous);
+    } catch (cause) { failure = { cause }; }
+    try {
+      if (victim && retention) await release(victim[0], victim[1], key, retention);
+    } catch (cause) { failure ??= { cause }; }
+    try {
+      if (previous !== key) await releaseRecreated(previous);
+    } catch (cause) { failure ??= { cause }; }
+    if (failure) throw failure.cause;
+  }
+
+  async function authorize(key: string, expected: number, before?: Transition["before"]) {
+    let reserved: [string, TabPage] | undefined;
+    const retention = options.retention;
+    await admit(key, expected, async (previous, signal) => {
+      if (before) await before(previous, signal);
+      if (signal.aborted) throw tabAbort();
+      if (!retention?.maximum || cache.has(key) || cache.size < retention.maximum ||
+          previous !== null && options.recreate?.(previous)) return;
+      const first = cache.entries().next().value;
+      if (!first) return;
+      const [victim, page] = first;
+      const allowed = await retention.permit(victim, key, signal);
+      if (signal.aborted) throw tabAbort();
+      if (cache.get(victim) !== page) return;
+      if (!allowed) throw retention.refused(victim);
+      reserved = first;
+    });
+    return reserved;
+  }
+
+  async function release(key: string, page: TabPage, incoming: string | null, retention: Retention): Promise<void> {
+    if (cache.get(key) !== page) return;
+    discarded.add(page);
+    await evict(key, page);
+    if (!disposed) retention.released(key, incoming);
   }
 
   return {
     selected: () => selected,
     committed: () => stable,
     requested: () => requested,
+    cached: (key: string) => cache.has(key),
     select(key: string, afterActivate?: () => void, policy?: Transition): Promise<void> {
       if (disposed) return Promise.reject(tabAbort());
       const expected = start(key);
@@ -304,10 +354,50 @@ export function createTabPages(options: {
         await releaseRecreated(previous);
       });
     },
-    remove(key: string): Promise<void> {
+    remove(key: string, recoverInterrupted = false): Promise<void> {
       if (disposed) return Promise.reject(tabAbort());
-      if (requested === key) { revision++; requested = null; admission?.abort(); }
-      return forget(key);
+      if (requested !== key) return forget(key);
+      const expected = ++revision;
+      const previous = recoverInterrupted ? stable : null;
+      const retained = previous === null ? undefined : cache.get(previous);
+      requested = null;
+      admission?.abort();
+      const removed = forget(key);
+      if (!recoverInterrupted) return removed;
+      return removed.finally(async () => {
+        if (stale(expected)) return;
+        try {
+          await enqueue(async () => {
+            if (stale(expected)) return;
+            if (active === stable && selected === stable) { requested = stable; return; }
+            const restoreKey = previous !== null && previous === stable && retained && cache.get(previous) === retained
+              ? previous : null;
+            await restore(restoreKey, expected);
+            if (!stale(expected) && restoreKey !== null && stable === null && eligible(restoreKey)) options.error(true);
+          });
+        } catch { /* Keep the staged removal's result or rejection. */ }
+      });
+    },
+    evictState(key: string, beforeRelease?: () => void): Promise<boolean> {
+      const retention = options.retention;
+      if (!retention) return Promise.resolve(false);
+      const expected = revision;
+      return enqueue(async () => {
+        live(expected, key);
+        const page = cache.get(key);
+        if (!page) return true;
+        let allowed = false;
+        await admit(key, expected, async (_previous, signal) => { allowed = await retention.permit(key, null, signal); });
+        if (!allowed) return false;
+        if (cache.get(key) !== page) return true;
+        beforeRelease?.();
+        if (active === key) await leave(expected);
+        live(expected, key);
+        if (requested === key) requested = null;
+        if (selected === key) change(null, false);
+        await release(key, page, null, retention);
+        return true;
+      });
     },
     reload(key: string, policy?: Transition): Promise<void> {
       if (disposed) return Promise.reject(tabAbort());
@@ -315,7 +405,7 @@ export function createTabPages(options: {
       if (policy) return enqueue(async () => {
         live(expected, key);
         const previous = stable;
-        if (policy.before) await admit(key, expected, policy.before);
+        const victim = policy.before || options.retention?.maximum ? await authorize(key, expected, policy.before) : undefined;
         try { await forget(key); } catch (cause) {
           if (!stale(expected)) {
             requested = stable;
@@ -323,7 +413,7 @@ export function createTabPages(options: {
           }
           throw cause;
         }
-        await transition(key, expected, undefined, { committed: policy.committed }, previous);
+        await transition(key, expected, undefined, policy, { previous, victim });
       });
       const removed = forget(key);
       return enqueue(async () => {

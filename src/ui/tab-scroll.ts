@@ -2,9 +2,11 @@
 import { FrameworkError } from "../internal/framework-error.js";
 import { restoreAttributes } from "./dom-state.js";
 
-export function bindTabScroll(root: HTMLElement, list: HTMLElement, buttons: readonly HTMLButtonElement[]) {
+export function bindTabScroll(root: HTMLElement, list: HTMLElement, buttons: readonly HTMLButtonElement[], items = list) {
+  const scope = "[data-tabs], [data-documents]";
+  const documentTabs = root.matches("[data-documents]");
   const owned = (selector: string) => [...root.querySelectorAll<HTMLElement>(selector)]
-    .filter(element => element.closest("[data-tabs]") === root);
+    .filter(element => element.closest(scope) === root);
   const ports = owned("[data-tab-scroll]"), firsts = owned("[data-tab-first]"), lasts = owned("[data-tab-last]");
   if (!ports.length && !firsts.length && !lasts.length) return;
   const [port] = ports, [first] = firsts, [last] = lasts;
@@ -12,9 +14,10 @@ export function bindTabScroll(root: HTMLElement, list: HTMLElement, buttons: rea
     element instanceof HTMLButtonElement && element.type === "button" && !port.contains(element) &&
     Boolean(element.getAttribute("aria-label")?.trim() || element.getAttribute("aria-labelledby")?.trim() ||
       element.textContent?.trim());
-  if (ports.length !== 1 || !port.contains(list) || firsts.length !== lasts.length || firsts.length > 1 ||
+  if (ports.length !== 1 || !port.contains(list) || !port.contains(items) || firsts.length !== lasts.length || firsts.length > 1 ||
       (firsts.length === 1 && (!edge(first) || !edge(last) || first === last))) {
-    throw new FrameworkError({ api: "bindTabs", code: "TAB_MARKUP",
+    throw new FrameworkError({ api: documentTabs ? "bindDocuments" : "bindTabs",
+      code: documentTabs ? "DOCUMENT_MARKUP" : "TAB_MARKUP",
       message: "Use one tab scroll region and optional paired, named scroll buttons outside it." });
   }
   const document = root.ownerDocument, view = document.defaultView!;
@@ -37,7 +40,7 @@ export function bindTabScroll(root: HTMLElement, list: HTMLElement, buttons: rea
   }
 
   function update(): void {
-    if (!first || !last) return;
+    if (signal.aborted || !first || !last) return;
     const { offset, sign, max } = axis();
     first.setAttribute("aria-disabled", String(first.matches(":disabled") || sign * offset < 0.5));
     last.setAttribute("aria-disabled", String(last.matches(":disabled") || max - sign * offset < 0.5));
@@ -83,6 +86,7 @@ export function bindTabScroll(root: HTMLElement, list: HTMLElement, buttons: rea
   const observer = new ResizeObserver(update);
   observer.observe(port);
   if (list !== port) observer.observe(list);
+  if (items !== list && items !== port) observer.observe(items);
   for (const button of buttons) observer.observe(button);
 
   port.addEventListener("pointerdown", event => {
@@ -90,7 +94,7 @@ export function bindTabScroll(root: HTMLElement, list: HTMLElement, buttons: rea
     blockedClick = undefined;
     cancelDrag?.();
     if (event.defaultPrevented || event.pointerType !== "mouse" || event.button !== 0 ||
-        !(event.target instanceof Element) || event.target.closest("[data-tabs]") !== root) return;
+        !(event.target instanceof Element) || event.target.closest(scope) !== root) return;
     const { vertical, offset, max } = axis();
     if (!max) return;
     const { pointerId } = event, origin = vertical ? event.clientY : event.clientX;
@@ -129,6 +133,9 @@ export function bindTabScroll(root: HTMLElement, list: HTMLElement, buttons: rea
   update();
   return {
     reveal,
+    observe(button: HTMLButtonElement) { if (!signal.aborted) observer.observe(button); update(); },
+    unobserve(button: HTMLButtonElement) { observer.unobserve(button); update(); },
+    update,
     dispose() {
       if (signal.aborted) return;
       owner.abort();

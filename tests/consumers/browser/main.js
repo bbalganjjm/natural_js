@@ -1168,7 +1168,45 @@ async function checkSingleDocument() {
   if (host.innerHTML !== authored) throw Error("Installed Documents did not restore authored SDI markup");
 }
 
+async function checkDocumentMenu() {
+  const host = document.createElement("section");
+  host.dataset.documents = "";
+  host.innerHTML = `<div role="tablist" aria-label="Reports"><template data-document-tab-template><div>
+    <button type="button" role="tab" data-document-tab><span data-document-title></span></button>
+    <button type="button" data-document-close>Close tab</button>
+  </div></template></div><div data-document-items></div>
+  <div data-document-panels><template data-document-panel-template><section role="tabpanel"></section></template></div>
+  <p data-document-empty>Choose a report</p><p data-document-error hidden role="alert">Error</p>
+  <button type="button" popovertarget="packed-document-menu">Open documents</button>
+  <div id="packed-document-menu" popover data-document-menu><ul data-document-menu-items>
+    <template data-document-menu-template><li>
+      <button type="button" data-document-menu-select><span data-document-menu-title></span></button>
+      <button type="button" data-document-menu-close>Close report</button>
+    </li></template></ul></div>`;
+  document.body.append(host);
+  const shell = bindDocuments(host, { beforeClose: key => key !== "protected" });
+  try {
+    for (const key of ["protected", "old", "current"]) {
+      await shell.open(key, { title: key, prepare(mount) {
+        return mount({ view: () => document.createElement("article"), controller: () => ({}) });
+      } });
+    }
+    const outcome = await shell.closeAll({ keepActive: true });
+    const display = host.querySelector("[data-document-menu]");
+    const titles = [...display.querySelectorAll("[data-document-menu-title]")].map(title => title.textContent);
+    const current = display.querySelector('[aria-current="true"]');
+    if (outcome.closed.join() !== "old" || outcome.refused.join() !== "protected" ||
+        titles.join() !== "protected,current" || current?.textContent !== "current") {
+      throw Error("Installed Documents menu and bulk close failed");
+    }
+  } finally {
+    await shell.dispose();
+    host.remove();
+  }
+}
+
 try {
+  await checkDocumentMenu();
   await checkSingleDocument();
   const blockRoot = document.createElement("section");
   blockRoot.dataset.consumerBlocks = "";
