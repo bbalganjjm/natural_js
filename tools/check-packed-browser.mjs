@@ -453,9 +453,11 @@ try {
   assert.deepEqual(ruleMasks, {
     retained: true, issues: [["required", "minlength", "minlength"], ["required", "minlength", "minlength"], ["minlength", "minlength"]], separate: true,
     paste: { valid: false, rules: ["minlength", "minlength"], unchanged: true, draft: true }, offscreen: { rules: ["required", "minlength", "minlength"], elements: false },
+    integrity: { accepted: true, raw: "Tiny", displayed: "Tiny", updated: [[1, "update"]],
+      valid: false, issues: [[1, "name", "minlength"]], unchangedByValidation: true },
     checks: [["required", true], ["minvalue", false], ["minvalue", false]], total: "1,234", byteResults: [true, false], widthCalls: 2,
     numeric: "-$1,234.50", numericRoundtrip: "-$1,234.50", nativeMasked: "$1,234.5", disposed: true, secondAlive: true
-  }, "Installed standalone rules, masks and CVC bound rule adoption must agree.");
+  }, "Installed rules, masks, paste policies and changed-row validation must agree.");
 
   const sharedControls = await page.evaluate(() => window.packedConsumer.checkSharedControls());
   assert.deepEqual(sharedControls, {

@@ -1709,7 +1709,8 @@ state.checkRuleMasks = async () => {
       own(() => rows.dispose());
       const fields = { name: { validate: [["required"], ["minlength", 5]] } };
       const form = bindForm(root.querySelector("form"), { rows, rules: { fields } }); own(() => form.dispose());
-      const grid = bindGrid(root.querySelector("table"), { rows, rules: { fields } }); own(() => grid.dispose());
+      const grid = bindGrid(root.querySelector("table"), { rows, rules: { fields },
+        pasteValidation: input === 1 ? "integrity" : undefined }); own(() => grid.dispose());
       const list = bindList(root.querySelector("ul"), { rows, rules: { fields } }); own(() => list.dispose());
       const manual = root.querySelector("[data-manual]"), mask = createInputMask({ kind: "numeric", pattern: "$#,##0.00", partial: true });
       const screen = { root, rows, id, fields, form, grid, list, manual, events: 0 };
@@ -1727,7 +1728,8 @@ state.checkRuleMasks = async () => {
   const retained = input.value === "" && first.root.querySelector("tbody input").value === "" && first.root.querySelector("output").textContent === beforeIssues && first.rows.get(first.id).value.name === "Ada";
   const issues = [first.form, first.grid, first.list].map(owner => owner.validate(first.id).issues.map(issue => issue.rule));
   const beforePaste = first.rows.get(first.id);
-  const rejectedPaste = first.grid.paste("Short", { id: first.id, field: "name" });
+  const shortName = "Tiny";
+  const rejectedPaste = first.grid.paste(shortName, { id: first.id, field: "name" });
   const paste = { valid: rejectedPaste.valid, rules: rejectedPaste.issues.map(issue => issue.rule), unchanged: first.rows.get(first.id) === beforePaste,
     draft: first.root.querySelector("tbody input").value === "" };
   first.grid.setPage({ page: 2, size: 1 }); await first.grid.whenBound();
@@ -1747,8 +1749,16 @@ state.checkRuleMasks = async () => {
   await pages[0].dispose(); first.manual.value = "9"; first.manual.dispatchEvent(new Event("input", { bubbles: true }));
   const disposed = first.events === 1 && first.manual.value === "9";
   const secondAlive = second.root.querySelector("form input").value === "Ada";
+  const acceptedPaste = second.grid.paste(shortName, { id: second.id, field: "name" });
+  const committed = second.rows.get(second.id);
+  const displayed = second.root.querySelector("tbody input").value;
+  const validation = second.grid.validate("changed");
+  const integrity = { accepted: acceptedPaste.valid, raw: committed.value.name, displayed,
+    updated: second.rows.changes().map(({ id, status }) => [id, status]),
+    valid: validation.valid, issues: validation.issues.map(({ rowId, field, rule }) => [rowId, field, rule]),
+    unchangedByValidation: second.rows.get(second.id) === committed };
   await pages[1].dispose(); for (const host of hosts) host.remove();
-  return { retained, issues, separate, paste, offscreen, checks: report.checks.map(check => [check.rule, check.valid]), total: standalone.format(1234, { field: "total", values: {}, rowId: null }),
+  return { retained, issues, separate, paste, integrity, offscreen, checks: report.checks.map(check => [check.rule, check.valid]), total: standalone.format(1234, { field: "total", values: {}, rowId: null }),
     byteResults, widthCalls, numeric: formatted.value, numericRoundtrip, nativeMasked, disposed, secondAlive };
 };
 

@@ -248,7 +248,7 @@ export interface GridHandle<T extends object> {
   setFilter(predicate: ((row: Snapshot<T>) => boolean) | null): void;
   setPage(request: PageRequest | null): void;
   page(): PageState | null;
-  validate(id?: RowId): ValidationResult;
+  validate(target?: RowId | "changed"): ValidationResult;
   dispose(): void;
 }
 

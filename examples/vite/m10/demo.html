@@ -199,10 +199,11 @@
           <p>Last-invalid policy disables core first-invalid reveal. Changing validation policy rebinds the Grid and clears drafts; choose it before editing.</p>
           <div class="button-row">
             <button type="button" data-action="validate-selected" data-needs-grid>Validate selected</button>
+            <button type="button" data-action="validate-changed" data-needs-grid>Validate changed</button>
             <button type="button" data-action="validate-all" data-needs-grid>Validate all</button>
           </div>
-          <p>Automatic checks keep invalid drafts outside Rows. Turn them off to commit parsed edits before checking business constraints. Validate and paste always run complete checks.</p>
-          <p>Manual mode keeps edits as drafts until Validate selected or Validate all succeeds. Changing a check or validation policy rebinds the Grid and clears selection, checks and drafts.</p>
+          <p>Automatic checks keep invalid drafts outside Rows. Turn them off to commit parsed edits before checking business constraints. Explicit validation always runs complete checks. Validate changed checks inserted or updated rows, drafts and previously invalid rows, including off-page records.</p>
+          <p>Manual mode keeps edits as drafts until explicit validation accepts them. Changing a check or validation policy rebinds the Grid and clears selection, checks and drafts.</p>
         </fieldset>
 
         <fieldset>
@@ -215,6 +216,12 @@
               <option value="notes">Notes</option><option value="salary">Salary</option>
             </select>
           </label>
+          <label>Paste validation
+            <select data-paste-validation data-needs-grid>
+              <option value="full">Full validation</option>
+              <option value="integrity">Value integrity only</option>
+            </select>
+          </label>
           <label>Tab-separated cells
             <textarea data-paste-text data-needs-grid rows="6">ada.paste@example.com	ignored phone	Platform	2	true	"First line
 Second line"	200
@@ -222,7 +229,7 @@ grace.paste@example.com	ignored phone	Support	4	false	Evening handoff	225</texta
           </label>
           <div class="button-row"><button type="button" data-action="paste" data-needs-grid>Paste at active row</button></div>
           <p>Select an active row on the visible page first. The sample starts at Email in the default column order and updates two rows. Shift uses its raw numeric code; Active accepts true or false. Double quotes preserve tabs and newlines inside a cell.</p>
-          <p>Paste follows the current visible row and column order. Phone is protected and still consumes its source position. Readonly and disabled fields behave the same way. Overflow or any invalid cell rejects the entire paste. You can also paste plain text directly into a bound table field.</p>
+          <p>Paste follows the current visible row and column order. Phone is protected and still consumes its source position. Readonly and disabled fields behave the same way. Overflow or any cell that fails the selected policy rejects the entire paste. Value integrity only still checks parsers and native value representation. Run validation before saving. You can also paste plain text directly into a bound table field.</p>
           <output data-paste-status role="status">No paste attempted.</output>
         </fieldset>
 

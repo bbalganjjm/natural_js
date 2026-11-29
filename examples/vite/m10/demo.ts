@@ -119,6 +119,7 @@ const actionCallback = find<HTMLOutputElement>("[data-action-callback]");
 const postEdit = find<HTMLOutputElement>("[data-post-edit]");
 const eventOutput = find<HTMLOutputElement>("[data-event]");
 const salaryInput = find<HTMLInputElement>("[data-new-salary]");
+const pasteValidation = find<HTMLSelectElement>("[data-paste-validation]");
 const pasteText = find<HTMLTextAreaElement>("[data-paste-text]");
 const pasteField = find<HTMLSelectElement>("[data-paste-field]");
 const pasteStatus = find<HTMLOutputElement>("[data-paste-status]");
@@ -455,6 +456,7 @@ async function continueBinding(current: GridHandle<Employee>, more: boolean, aut
 }
 
 function bind(): void {
+  const pastePolicy = pasteValidation.value === "integrity" ? "integrity" : "full";
   const generation = ++renderingGeneration;
   renderingOperation++;
   renderingBusy = false;
@@ -527,10 +529,13 @@ function bind(): void {
     heightResize: { root: scrollRoot, handle: find<HTMLButtonElement>("[data-resize-height]"), min: 160, max: 800 },
     initialPage,
     paste: true,
+    pasteValidation: pastePolicy,
     onPaste(result) {
       showValidation(result);
-      pasteStatus.textContent = result.valid ? "Paste accepted; all supplied writable cells applied together."
-        : `Paste rejected; no pasted cells applied. ${result.issues.map(issue => `RowId ${issue.rowId}, ${issue.field}: ${issue.message}`).join(" ")}`;
+      const accepted = pastePolicy === "integrity"
+        ? "Paste applied. Validate changed rows before saving."
+        : "Paste accepted. All supplied writable cells applied together.";
+      pasteStatus.textContent = result.valid ? accepted : `Paste rejected; no pasted cells applied. ${result.issues.map(issue => `RowId ${issue.rowId}, ${issue.field}: ${issue.message}`).join(" ")}`;
       refresh();
     },
     columns: defaultColumns,
@@ -756,6 +761,7 @@ function act(action: string): void {
     }
     case "clear-checks": grid.setChecked([]); break;
     case "validate-selected": showValidation(grid.validate(selectedId())); return;
+    case "validate-changed": showValidation(grid.validate("changed")); return;
     case "validate-all": showValidation(grid.validate()); return;
     case "defaults": defaultsOutput.textContent = JSON.stringify(grid.defaults(), null, 2); break;
     case "create-defaults":
@@ -916,7 +922,7 @@ for (const control of [selectionMode, toggleSelection, selectOnRowClick, disable
     refresh();
   });
 }
-for (const control of [checkMode, validateOn, autoValidate, revealInvalid, lastInvalid]) {
+for (const control of [checkMode, validateOn, autoValidate, revealInvalid, lastInvalid, pasteValidation]) {
   control.addEventListener("change", () => {
     if (grid) { disposeGrid(); bind(); }
     status.textContent = "Check or validation policy changed; selection, checks and uncommitted edits were cleared. Committed Rows changes remain.";

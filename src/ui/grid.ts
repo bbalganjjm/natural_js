@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { RowId, RowSnapshot, RowStatus, Rows, RowsEvent, Snapshot } from "../data/index.js";
+import { rowBatchEvents } from "../data/row-batch-events.js";
 import { FrameworkError } from "../internal/framework-error.js";
 import { sameJson } from "../internal/same-json.js";
 import { parsePath, readPath, writePath } from "./field-path.js";
@@ -176,6 +177,7 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
   parse?: Record<string, ParseInput>;
   dateEditor?: DateEditorOptions;
   paste?: boolean;
+  pasteValidation?: "full" | "integrity";
   onPaste?: (result: ValidationResult) => void;
   onSelect?: (selection: { id: RowId | null; row: RowSnapshot<T> | null; event: Event | null }) => void;
   multiple?: boolean;
@@ -258,10 +260,13 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
   if (options.onRowAction !== undefined && typeof options.onRowAction !== "function") {
     throw gridError("GRID_ACTION", "onRowAction must be a function.");
   }
+  const { pasteValidation = "full" } = options;
   if (options.paste !== undefined && typeof options.paste !== "boolean" ||
-      options.onPaste !== undefined && typeof options.onPaste !== "function") {
-    throw gridError("GRID_PASTE", "paste must be boolean and onPaste must be a function.");
+      options.onPaste !== undefined && typeof options.onPaste !== "function" ||
+      pasteValidation !== "full" && pasteValidation !== "integrity") {
+    throw gridError("GRID_PASTE", "Use a boolean paste option, full or integrity pasteValidation and an optional onPaste function.");
   }
+  const fullPasteValidation = pasteValidation === "full";
   const releaseTemplateGroups: (() => void)[] = [];
   try {
   for (const element of authored) if (element.hasAttribute("data-unchecked-value") && !element.hasAttribute("data-field")) {
@@ -541,8 +546,7 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
   const validationControls = new Map<number, HTMLInputElement | HTMLTextAreaElement>();
   let reconciling = false;
   let pasting = false;
-  let pasteCommit = false;
-  let pasteNotified = false;
+  let pasteCommit: { events: Set<RowsEvent>; notified: boolean } | undefined;
   const pasteFields = [
     ...textFields.map((field, text) => ({ name: field.name, path: field.path, index: field.index, text, select: -1 })),
     ...selectFields.flatMap((field, select) => field.name && field.field
@@ -1140,9 +1144,9 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
   }
 
   function onRows(event: RowsEvent): void {
+    if (pasteCommit && !pasteCommit.events.has(event)) pasteCommit.notified = true;
     rowRules.prune(event, id => sourceRows.get(id) !== undefined);
     bindable();
-    if (pasteCommit) pasteNotified = true;
     let retiredDate = false;
     if (event.type === "replace" || (event.type === "revert" && event.id === undefined)) {
       retiredDate = dateEditor?.retire() ?? false;
@@ -1176,10 +1180,11 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
           if (!pending.size) drafts.delete(id);
         }
         const record = records.get(id);
-        if (!reconciling) issueText.delete(id);
+        const clear = !reconciling && (fullPasteValidation || !pasteCommit?.events.has(event));
+        if (clear) issueText.delete(id);
         if (record) {
           if (pending) resetRecord(record);
-          if (!reconciling) clearIssues(record);
+          if (clear) clearIssues(record);
         }
       }
     }
@@ -2420,7 +2425,7 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
       }
       if (!issues.length) for (const [id, prepared] of staged) {
         const candidate = candidateValues(prepared.row, prepared.pending);
-        issues.push(...validateRow(prepared.row, true, candidate, prepared.pending, false));
+        issues.push(...validateRow(prepared.row, fullPasteValidation, candidate, prepared.pending, false));
         let values = prepared.row.value as Readonly<Record<string, unknown>>;
         const patch: Record<string, unknown> = {};
         for (const field of prepared.pasted) {
@@ -2449,7 +2454,7 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
               if (pending?.get(field) === pendingBefore.get(id)?.get(field)) pending?.delete(field);
             }
             if (!pending?.size) drafts.delete(id);
-            if (issueText.get(id) === issuesBefore.get(id)) issueText.delete(id);
+            if (fullPasteValidation && issueText.get(id) === issuesBefore.get(id)) issueText.delete(id);
             const record = records.get(id);
             if (record) {
               resetRecord(record);
@@ -2459,22 +2464,23 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
             }
           }
         }
-        pasteCommit = true;
-        pasteNotified = false;
+        const commit = { events: new Set<RowsEvent>(), notified: false };
+        Object.defineProperty(updates, rowBatchEvents, { value: commit.events });
+        pasteCommit = commit;
         try {
           sourceRows.setMany(updates);
           clearPasted();
         } catch (cause) {
-          pasteCommit = false;
-          let committed = pasteNotified;
-          try { committed ||= sourceRows.entries() !== entries; }
-          catch { committed = true; }
+          pasteCommit = undefined;
+          const committed = commit.events.size !== 0;
           if (committed) {
-            clearPasted();
-            try { if (!disposed) bindRows(); } catch { /* Preserve the committed batch's first error. */ }
+            try { clearPasted(); } catch { /* Preserve the paste failure. */ }
+          }
+          if ((committed || commit.notified) && !disposed) {
+            try { bindRows(); } catch { /* Preserve the paste failure. */ }
           }
           throw cause;
-        } finally { pasteCommit = false; }
+        } finally { pasteCommit = undefined; }
         if (!disposed && staged.size) bindRows();
       }
     } finally { pasting = false; }
@@ -2691,15 +2697,13 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
       active();
       return pageState;
     },
-    validate(id): ValidationResult {
+    validate(target): ValidationResult {
       active();
-      const target = id === undefined ? undefined : sourceRows.get(id);
-      if (id !== undefined && (!target || target.status === "delete")) {
-        throw gridError("GRID_ROW", "The row ID is not available in this Grid.", { id });
-      }
-      const ids = target ? [target.id] : sourceRows.entries().map(row => row.id);
-      const issues = ids.flatMap(rowId => reconcile(rowId));
-      return validationResult(issues);
+      if (target !== undefined && target !== "changed") return validationResult(reconcile(target));
+      const rows = sourceRows.entries();
+      const eligible = target === "changed" ? rows.filter(row =>
+        row.status !== "clean" || drafts.has(row.id) || issueText.has(row.id)) : rows;
+      return validationResult(eligible.flatMap(row => reconcile(row.id)));
     },
     dispose() {
       if (disposed) return;

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { FrameworkError } from "../internal/framework-error.js";
 import { sameJson } from "../internal/same-json.js";
+import { rowBatchEvents } from "./row-batch-events.js";
 
 export type RowId = number;
 
@@ -343,6 +344,7 @@ export function createRows<T extends object>(initial: readonly T[] = []): Rows<T
       if (!Array.isArray(updates)) {
         throw rowError("Rows.setMany", "ROW_VALUE", "Row updates must be an array.");
       }
+      const origin = Object.getOwnPropertyDescriptor(updates, rowBatchEvents)?.value as Set<RowsEvent> | undefined;
       const prepared = new Map<RowId, { row: StoredRow<T>; values: FrozenRow }>();
       for (const update of updates) {
         if (!update || typeof update !== "object" || Array.isArray(update) || !isPlainObject(update)) {
@@ -357,7 +359,11 @@ export function createRows<T extends object>(initial: readonly T[] = []): Rows<T
       for (const [id, { row, values }] of prepared) {
         if (applyFields(row, values)) ids.push(id);
       }
-      if (ids.length) notify({ type: "setMany", ids: Object.freeze(ids), changed: true });
+      if (ids.length) {
+        const event: RowsEvent = { type: "setMany", ids: Object.freeze(ids), changed: true };
+        origin?.add(event);
+        notify(event);
+      }
     },
     restore(id, value) {
       active("Rows.restore");

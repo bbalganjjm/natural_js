@@ -375,6 +375,51 @@ test("parser side effects invalidate stale preparation and nested paste cannot i
   expect(["GRID_DISPOSED", "GRID_PASTE_STALE"]).toContain(result.disposed);
 });
 
+test("a rejected paste keeps its draft and renders a concurrent Rows write", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    const h = window.pasteFixture;
+    const [target, peer] = h.rows.entries();
+    const cases = [];
+    for (const policy of ["full", "integrity"] as const) {
+      const external = policy === "full" ? "Peer from full paste" : "Peer from integrity paste";
+      h.rebind({
+        validateOn: "manual",
+        ...(policy === "integrity" ? { pasteValidation: policy } : {}),
+        parse: { "profile.low": Number, "profile.high": Number, notes(value) {
+          if (value !== "Pasted notes") return value;
+          return { get text() {
+            h.rows.set(peer.id, "notes", external);
+            return value;
+          } };
+        } }
+      });
+      const input = h.field<HTMLTextAreaElement>(0, "notes");
+      input.value = "Retained draft";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      const events = h.events.length, reports = h.results.length;
+      let code = "";
+      try { h.grid.paste("Pasted notes", { id: target.id, field: "notes" }); }
+      catch (cause) { code = (cause as { code?: string }).code ?? ""; }
+      cases.push({
+        code,
+        targetUnchanged: h.rows.get(target.id) === target,
+        draft: h.field<HTMLTextAreaElement>(0, "notes").value,
+        peerRaw: h.rows.get(peer.id)!.value.notes,
+        peerDisplay: h.field<HTMLTextAreaElement>(1, "notes").value,
+        events: h.events.slice(events),
+        reports: h.results.length - reports
+      });
+    }
+    return { peer: peer.id, cases };
+  });
+  const expected = { code: "ROW_VALUE", targetUnchanged: true, draft: "Retained draft",
+    events: [{ type: "set", id: result.peer, changed: true }], reports: 0 };
+  expect(result.cases).toEqual([
+    { ...expected, peerRaw: "Peer from full paste", peerDisplay: "Peer from full paste" },
+    { ...expected, peerRaw: "Peer from integrity paste", peerDisplay: "Peer from integrity paste" }
+  ]);
+});
+
 test("observer errors are postcommit and do not resurrect successful pasted drafts", async ({ page }) => {
   const result = await page.evaluate(() => {
     const h = window.pasteFixture;
@@ -523,4 +568,167 @@ test("a thousand-row paste is coherent, retains focus and generates document-uni
   expect(result).toMatchObject({ valid: true, count: 1000, events: 1, ids: true,
     last: { low: 999, high: 1999, code: "999" }, focused: true, unique: true, references: true });
   expect(result.duration).toBeLessThan(15_000);
+});
+
+test("integrity paste skips constraints for API and native input while preserving atomic raw checks", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    const f = window.pasteFixture;
+    const id = f.rows.entries()[0].id;
+    const start = { id, field: "profile.low" }, previous = f.rows.entries();
+    const calls: (number | null)[] = [];
+    const rules: NonNullable<Options["rules"]> = { validate: { range: (_value, _args, context) => {
+      calls.push(context.rowId);
+      const profile = context.values.profile as Item["profile"];
+      return profile.low <= profile.high || "Lower must not exceed upper.";
+    } } };
+    f.rebind({ autoValidate: false, rules });
+    const strict = f.grid.paste("-1\t-2", start);
+    const defaultRejected = f.rows.entries() === previous && !strict.valid && calls.length === 1;
+    f.rebind({ autoValidate: false, validateOn: "manual", pasteValidation: "integrity", rules,
+      parse: { "profile.low": value => {
+        if (value === "7") return new Date();
+        if (!value.trim() || !Number.isFinite(Number(value))) throw new Error("Use a finite number.");
+        return Number(value);
+      }, "profile.high": value => Number(value) }
+    });
+    calls.length = 0;
+    const notes = f.field<HTMLTextAreaElement>(0, "notes");
+    notes.value = "Uncommitted notes";
+    notes.dispatchEvent(new Event("input", { bubbles: true }));
+    const rejected: string[][] = [];
+    for (const text of ["0\t4\ninvalid\t5", "0\t4\n0x10\t5"]) {
+      rejected.push(f.grid.paste(text, start).issues.map(issue => issue.rule));
+    }
+    rejected.push(f.grid.paste("legacy", { id, field: "choice" }).issues.map(issue => issue.rule));
+    const reports = f.results.length;
+    let json = "";
+    try { f.grid.paste("0\t4\n7\t8", start); }
+    catch (cause) { json = (cause as { code: string }).code; }
+    const unchanged = f.rows.entries() === previous && f.events.length === 0 &&
+      f.results.length === reports && notes.value === "Uncommitted notes";
+
+    const data = new DataTransfer();
+    data.setData("text/plain", "-1\t-2");
+    const intercepted = !f.field(0, "profile.low").dispatchEvent(f.pasteEvent(data));
+    const nativeAccepted = f.results.at(-1)!.valid;
+    const preservedDraft = f.field<HTMLTextAreaElement>(0, "notes").value === "Uncommitted notes" &&
+      f.rows.get(id)!.value.notes === "First";
+    const protectedPaste = f.grid.paste("skip\tignore\tkeep\tPasted notes", { id, field: "locked" });
+    const value = f.rows.get(id)!.value;
+    const callsBeforeExplicit = calls.length;
+    const checked = f.grid.validate(id);
+    return { defaultRejected, strictRules: strict.issues.map(issue => issue.rule), rejected, json, unchanged,
+      intercepted, nativeAccepted, preservedDraft, protectedPaste: protectedPaste.valid,
+      value: [value.profile.low, value.profile.high, value.locked, value.blocked, value.summary, value.notes],
+      changed: f.events.map(event => event.type), callsBeforeExplicit, calls, checked: checked.valid };
+  });
+  expect(result).toEqual({
+    defaultRejected: true, strictRules: ["html", "range", "html"], rejected: [["parse"], ["html"], ["paste"]],
+    json: "ROW_VALUE", unchanged: true, intercepted: true, nativeAccepted: true, preservedDraft: true,
+    protectedPaste: true, value: [-1, -2, "fixed-a", "blocked-a", "summary-a", "Pasted notes"],
+    changed: ["setMany", "setMany"], callsBeforeExplicit: 0, calls: [1], checked: false
+  });
+});
+
+test("changed validation retains already-invalid clean rows and pending drafts outside the current page", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    const f = window.pasteFixture;
+    const original = f.rows.entries()[0].value;
+    const make = (name: string, low = 12): Item => ({
+      ...original, name, profile: { ...original.profile, low },
+      options: original.options.map(option => ({ ...option }))
+    });
+    f.rows.replace([make("Cached"), make("Untouched"), make("Back to clean"), make("Dirty"),
+      make("Draft", 1), make("Removed"), make("Visible", 1)]);
+    const [cached, untouched, reverted, dirty, draft, removed, visible] = f.rows.entries().map(row => row.id);
+    const calls: (number | null)[] = [];
+    f.rebind({ validateOn: "manual", pasteValidation: "integrity", revealInvalid: true,
+      statusFilter: ["clean", "insert", "update", "delete"],
+      rules: { validate: { range: (_value, _args, context) => {
+        const profile = context.values.profile as Item["profile"];
+        return profile.low <= profile.high || "Lower must not exceed upper.";
+      }, probe: (_value, _args, context) => { calls.push(context.rowId); return true; } },
+      fields: { notes: { validate: [["probe"]] } } }
+    });
+
+    f.grid.validate(cached);
+    const noOpBefore = f.rows.entries();
+    const noOp = f.grid.paste(original.notes, { id: cached, field: "notes" }).valid &&
+      f.rows.entries() === noOpBefore;
+    f.rows.set(reverted, "notes", "Temporary change");
+    f.grid.validate(reverted);
+    const returnedToClean = f.grid.paste(original.notes, { id: reverted, field: "notes" }).valid &&
+      f.rows.get(reverted)!.status === "clean";
+    f.rows.set(dirty, "notes", "Saved draft");
+    const inserted = f.rows.add(make("Inserted"));
+    f.rows.remove(removed);
+    const showedRemoved = f.table.querySelector('[data-row-status="delete"]') !== null;
+    for (const [field, value] of [["profile.low", ""], ["notes", "Valid draft"]]) {
+      const control = f.field<HTMLInputElement | HTMLTextAreaElement>(4, field);
+      control.value = value;
+      control.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    f.grid.setFilter(row => row.name === "Untouched" || row.name === "Visible");
+    f.grid.setPage({ page: 2, size: 1 });
+    const current = f.field<HTMLInputElement>(0, "profile.high");
+    current.focus();
+    const beforePage = JSON.stringify(f.grid.page());
+    calls.length = 0;
+    const checked = f.grid.validate("changed");
+    const expected = [cached, reverted, dirty, draft, inserted];
+    const projection = beforePage === JSON.stringify(f.grid.page()) &&
+      f.grid.rowIds("visible")[0] === visible && document.activeElement === current;
+    const reached = [...new Set(calls)];
+    const untouchedValid = f.grid.validate(untouched).valid;
+    let removedCode = "";
+    try { f.grid.validate(removed); }
+    catch (cause) { removedCode = (cause as { code: string }).code; }
+    const all = f.grid.validate();
+    return { noOp, returnedToClean, showedRemoved, projection, reached, expected, untouchedValid, removedCode,
+      checkedIds: checked.issues.map(issue => issue.rowId),
+      connected: checked.issues.some(issue => issue.element !== undefined),
+      allIncludesUntouched: all.issues.some(issue => issue.rowId === untouched),
+      drafted: f.rows.get(draft)!.value.notes, low: f.rows.get(draft)!.value.profile.low };
+  });
+  expect(result).toMatchObject({ noOp: true, returnedToClean: true, showedRemoved: true, projection: true,
+    untouchedValid: false, removedCode: "GRID_ROW", connected: false, allIncludesUntouched: true, drafted: "Valid draft", low: 1 });
+  expect(result.reached).toEqual(result.expected);
+  expect(result.checkedIds).toEqual(result.expected);
+});
+
+
+test("integrity paste clears stale issues when an earlier or later subscriber repairs the same row", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    const f = window.pasteFixture;
+    const original = f.rows.entries()[0];
+    const cases = [];
+    for (const earlier of [true, false]) {
+      const { id } = original;
+      f.rows.revert(id);
+      f.rows.set(id, "profile", { ...original.value.profile, low: 50 });
+      let repaired = false;
+      const subscribe = () => f.rows.subscribe(event => {
+        if (repaired || event.type !== "setMany" || !event.ids.includes(id)) return;
+        repaired = true;
+        f.rows.setMany([{ id, values: { profile: { ...original.value.profile } } }]);
+      });
+      let unsubscribe = earlier ? subscribe() : undefined;
+      f.rebind({ pasteValidation: "integrity" });
+      unsubscribe ??= subscribe();
+      try {
+        const previous = f.grid.validate(id);
+        const field = f.field(0, "profile.low");
+        const wasInvalid = !previous.valid && field.getAttribute("aria-invalid") === "true";
+        const report = f.grid.paste("New notes", { id, field: "notes" });
+        const { profile, notes } = f.rows.get(id)!.value;
+        const control = f.field(0, "profile.low");
+        const invalid = control.getAttribute("aria-invalid");
+        const message = control.closest("td")!.querySelector('[data-error-for="profile.low"]')!.textContent;
+        cases.push({ earlier, repaired, wasInvalid, accepted: report.valid, low: profile.low, notes, invalid, message });
+      } finally { unsubscribe(); }
+    }
+    return cases;
+  });
+  const expected = { repaired: true, wasInvalid: true, accepted: true, low: 1, notes: "New notes", invalid: null, message: "" };
+  expect(result).toEqual([{ earlier: true, ...expected }, { earlier: false, ...expected }]);
 });

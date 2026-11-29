@@ -967,3 +967,10 @@ export async function connectDocumentRequests(root: HTMLElement) {
   const health: Promise<string> = shell.request(comm, { url: "https://requests.test/health", decode: response => response.text() });
   return { shell, health };
 }
+
+export function connectPastePolicy(table: HTMLTableElement, rows: Rows<Employee>) {
+  const grid = bindGrid(table, { rows, paste: true, pasteValidation: "integrity" });
+  // @ts-expect-error Paste policy accepts only full or integrity.
+  bindGrid(table, { rows, pasteValidation: false });
+  return grid.validate("changed");
+}
