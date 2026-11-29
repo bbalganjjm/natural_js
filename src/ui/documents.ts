@@ -1,16 +1,43 @@
 // SPDX-License-Identifier: Apache-2.0
 import { FrameworkError } from "../internal/framework-error.js";
+import type { PageDefinition, PageHandle } from "../page/index.js";
+import { mountInactivePage } from "../page/runtime.js";
 import { restoreAttributes, uniqueId } from "./dom-state.js";
 import { createTabPages, nextTab, panelHasFocusTarget, tabAbort } from "./tab-pages.js";
 import type { TabPage } from "./tab-pages.js";
 
-export interface DocumentHandle {
-  open(key: string, document: { title: string; page(host: HTMLElement): TabPage }): Promise<void>;
-  select(key: string): Promise<void>;
+type PrepareDocument = <Input, Output>(definition: PageDefinition<Input, Output>, input?: Input) => PageHandle<Output>;
+type DocumentMetadata<Metadata> = Readonly<{ key: string; title: string; data: Readonly<Metadata> | undefined }>;
+type DocumentContext<Metadata> = Readonly<{ caller: DocumentHandle<Metadata>; document: DocumentMetadata<Metadata> }>;
+type Navigation = { source?: string };
+type Reason = "open" | "select" | "reload" | "close";
+type Phase<Metadata> = DocumentContext<Metadata> & Readonly<{
+  related: DocumentMetadata<Metadata> | null; reason: Reason; source: string | undefined;
+}>;
+type Guard<Metadata> = (context: Phase<Metadata> & { readonly signal: AbortSignal }) => boolean | void | Promise<boolean | void>;
+type Observe<Metadata> = (context: Phase<Metadata>) => void;
+type Policy<Metadata> = {
+  beforeActivate?: Guard<Metadata>;
+  beforeDeactivate?: Guard<Metadata>;
+  onActivate?: Observe<Metadata>;
+  onDeactivate?: Observe<Metadata>;
+};
+type DocumentUpdate<Metadata> = { title?: string; data?: Metadata };
+type ProposedEntry<Metadata> = { metadata: DocumentMetadata<Metadata>; policy: Policy<Metadata>; recreate: boolean };
+type DocumentDescriptor<Metadata> = { title: string; data?: Metadata; lifetime?: "retain" | "recreate" } & Policy<Metadata> & (
+  { page(host: HTMLElement, context: DocumentContext<Metadata>): TabPage; prepare?: never } |
+  { prepare(mount: PrepareDocument, host: HTMLElement, context: DocumentContext<Metadata>): TabPage; page?: never }
+);
+
+export interface DocumentHandle<Metadata = unknown> {
+  open(key: string, document: DocumentDescriptor<Metadata>, navigation?: Navigation): Promise<void>;
+  metadata(key: string): DocumentMetadata<Metadata>;
+  update(key: string, patch: DocumentUpdate<Metadata>): DocumentMetadata<Metadata>;
+  select(key: string, navigation?: Navigation): Promise<void>;
   selected(): string | null;
   keys(): readonly string[];
   close(key: string): Promise<boolean>;
-  reload(key: string): Promise<void>;
+  reload(key: string, navigation?: Navigation): Promise<void>;
   dispose(): Promise<void>;
 }
 
@@ -18,12 +45,25 @@ interface DocumentTab {
   readonly key: string;
   readonly wrapper: HTMLElement;
   readonly button: HTMLButtonElement;
+  readonly title: HTMLElement;
   readonly close: HTMLButtonElement;
+}
+
+interface DocumentEntry<Metadata> {
+  readonly key: string;
+  readonly tab?: DocumentTab;
   readonly panel: HTMLElement;
   readonly panelTabIndex: string | null;
-  readonly page: (host: HTMLElement) => TabPage;
+  readonly page: (host: HTMLElement, context: DocumentContext<Metadata>) => TabPage;
+  readonly prepared: boolean;
+  readonly titleNamesPanel: boolean;
+  readonly policy: Policy<Metadata>;
+  readonly recreate: boolean;
+  metadata: DocumentMetadata<Metadata>;
   closing: boolean;
 }
+
+type SingleOpening<Metadata> = { key: string; abort: AbortController; entry?: DocumentEntry<Metadata>; done?: Promise<void> };
 
 const boundRoots = new WeakSet<HTMLElement>();
 const interactive = 'a[href], area[href], button, input, select, textarea, summary, iframe, audio[controls], video[controls], [tabindex], [contenteditable]:not([contenteditable="false"])';
@@ -32,20 +72,40 @@ function documentError(code: string, message: string, detail?: Record<string, un
   return new FrameworkError({ api: "bindDocuments", code, message, detail });
 }
 
-export function bindDocuments(root: HTMLElement, options: {
+function capturePolicy<Metadata>(source: Policy<Metadata>): Policy<Metadata> {
+  const { beforeActivate, beforeDeactivate, onActivate, onDeactivate } = source;
+  for (const callback of [beforeActivate, beforeDeactivate, onActivate, onDeactivate]) {
+    if (callback !== undefined && typeof callback !== "function") {
+      throw documentError("DOCUMENT_OPTIONS", "Document transition hooks must be callable.");
+    }
+  }
+  return { beforeActivate, beforeDeactivate, onActivate, onDeactivate };
+}
+
+function navigationSource(navigation?: Navigation): string | undefined {
+  const source = navigation?.source;
+  if (source !== undefined && typeof source !== "string") throw documentError("DOCUMENT_OPTIONS", "A navigation source is a string.");
+  return source;
+}
+
+export function bindDocuments<Metadata = unknown>(root: HTMLElement, options: Policy<Metadata> & {
+  mode?: "mdi" | "sdi";
   beforeClose?: (key: string) => boolean | Promise<boolean>;
   errorText?: string;
-} = {}): DocumentHandle {
+} = {}): DocumentHandle<Metadata> {
   if (!(root instanceof HTMLElement) || !root.matches("[data-documents]") || !root.isConnected) {
     throw documentError("DOCUMENT_ROOT", "Documents need a connected authored [data-documents] root.");
   }
   if (boundRoots.has(root)) throw documentError("DOCUMENT_OWNED", "This Documents root is already bound.");
   if (!options || typeof options !== "object" ||
       (Object.getPrototypeOf(options) !== Object.prototype && Object.getPrototypeOf(options) !== null) ||
+      (options.mode !== undefined && options.mode !== "mdi" && options.mode !== "sdi") ||
       (options.beforeClose !== undefined && typeof options.beforeClose !== "function") ||
       (options.errorText !== undefined && (typeof options.errorText !== "string" || !options.errorText.trim()))) {
     throw documentError("DOCUMENT_OPTIONS", "Documents need a close guard function and nonempty error text when supplied.");
   }
+  const single = options.mode === "sdi";
+  const shell = capturePolicy(options);
   const document = root.ownerDocument;
   function one(selector: string): HTMLElement {
     const matches = [...root.querySelectorAll<HTMLElement>(selector)]
@@ -53,25 +113,24 @@ export function bindDocuments(root: HTMLElement, options: {
     if (matches.length !== 1) throw documentError("DOCUMENT_MARKUP", `Documents need one authored ${selector}.`);
     return matches[0];
   }
-  const list = one('[role="tablist"]');
-  const orientation = list.getAttribute("aria-orientation");
-  const items = one("[data-document-items]");
+  const list = single ? undefined : one('[role="tablist"]');
+  const orientation = list?.getAttribute("aria-orientation") ?? null;
+  const items = single ? undefined : one("[data-document-items]");
   const panels = one("[data-document-panels]");
   const empty = one("[data-document-empty]");
   const alert = one("[data-document-error]");
-  const tabTemplate = one("template[data-document-tab-template]");
+  const tabTemplate = single ? undefined : one("template[data-document-tab-template]");
   const panelTemplate = one("template[data-document-panel-template]");
-  const regions = [list, items, panels, empty, alert];
+  const regions = [list, items, panels, empty, alert].filter(region => region !== undefined);
   const overlapping = regions.some((region, index) => regions.slice(index + 1)
     .some(other => region.contains(other) || other.contains(region)));
-  if (!(tabTemplate instanceof HTMLTemplateElement) || !(panelTemplate instanceof HTMLTemplateElement) ||
-      !list.contains(tabTemplate) || !panels.contains(panelTemplate) || overlapping ||
-      items.childElementCount || items.textContent?.trim() ||
-      list.hasAttribute("aria-owns") || (orientation !== null && orientation !== "horizontal" && orientation !== "vertical") ||
-      alert.getAttribute("role") !== "alert" ||
-      list.querySelector(interactive) || panels.children.length !== 1 || panels.firstElementChild !== panelTemplate ||
-      !(list.getAttribute("aria-label")?.trim() || list.getAttribute("aria-labelledby")?.trim())) {
-    throw documentError("DOCUMENT_MARKUP", "Documents need a named tablist, separate empty panel container, empty state, and error alert.");
+  if (!(panelTemplate instanceof HTMLTemplateElement) || !panels.contains(panelTemplate) || overlapping ||
+      alert.getAttribute("role") !== "alert" || panels.children.length !== 1 || panels.firstElementChild !== panelTemplate ||
+      (list && (!(tabTemplate instanceof HTMLTemplateElement) || !list.contains(tabTemplate) ||
+        items!.childElementCount || items!.textContent?.trim() || list.hasAttribute("aria-owns") ||
+        (orientation !== null && orientation !== "horizontal" && orientation !== "vertical") || list.querySelector(interactive) ||
+        !(list.getAttribute("aria-label")?.trim() || list.getAttribute("aria-labelledby")?.trim())))) {
+    throw documentError("DOCUMENT_MARKUP", "Documents need distinct panel, empty and error regions, and a named tablist in MDI mode.");
   }
   const ids = new Set<string>();
   for (const element of [root, ...root.querySelectorAll<HTMLElement>("[id]")]) {
@@ -79,7 +138,7 @@ export function bindDocuments(root: HTMLElement, options: {
     if (ids.has(element.id)) throw documentError("DUPLICATE_ID", "Documents repeat an authored DOM id.", { id: element.id });
     ids.add(element.id);
   }
-  const labelIds = list.getAttribute("aria-label")?.trim() ? [] : list.getAttribute("aria-labelledby")!.trim().split(/\s+/);
+  const labelIds = !list || list.getAttribute("aria-label")?.trim() ? [] : list.getAttribute("aria-labelledby")!.trim().split(/\s+/);
   const counts = new Map(labelIds.map(id => [id, 0]));
   for (const element of document.querySelectorAll<HTMLElement>("[id]")) {
     if (!root.contains(element) && ids.has(element.id)) {
@@ -105,38 +164,42 @@ export function bindDocuments(root: HTMLElement, options: {
     }
     return element;
   }
-  const tabSource = templateRoot(tabTemplate);
+  const tabSource = tabTemplate instanceof HTMLTemplateElement ? templateRoot(tabTemplate) : undefined;
   const panelSource = templateRoot(panelTemplate);
-  const sourceTabs = tabSource.querySelectorAll("[data-document-tab]");
-  const sourceCloses = tabSource.querySelectorAll("[data-document-close]");
-  const sourceTitles = tabSource.querySelectorAll("[data-document-title]");
-  const sourceTab = sourceTabs[0];
-  const sourceClose = sourceCloses[0];
-  const sourceTitle = sourceTitles[0];
-  const closeLabelIds = sourceClose?.getAttribute("aria-labelledby")?.trim().split(/\s+/);
-  const closeNameValid = closeLabelIds
-    ? new Set(closeLabelIds).size === closeLabelIds.length && closeLabelIds.every(id => id &&
-      [...document.querySelectorAll<HTMLElement>("[id]")].filter(element => element.id === id).length === 1)
-    : Boolean(sourceClose?.getAttribute("aria-label")?.trim() || sourceClose?.textContent?.trim());
-  if (tabSource.matches(interactive) || sourceTabs.length !== 1 || sourceCloses.length !== 1 || sourceTitles.length !== 1 ||
-      !(sourceTab instanceof HTMLButtonElement) || !(sourceClose instanceof HTMLButtonElement) ||
-      !(sourceTitle instanceof HTMLElement) || sourceTab.type !== "button" || sourceClose.type !== "button" ||
-      sourceTab.disabled || sourceClose.disabled || sourceTab.getAttribute("role") !== "tab" ||
-      sourceTab.parentElement !== sourceClose.parentElement || !sourceTab.contains(sourceTitle) ||
-      sourceTitle.matches(interactive) || sourceTitle.childElementCount ||
-      tabSource.querySelectorAll(interactive).length !== 2 ||
-      !closeNameValid ||
-      panelSource.matches(interactive) || panelSource.getAttribute("role") !== "tabpanel" ||
-      panelSource.childElementCount || panelSource.textContent?.trim()) {
-    throw documentError("DOCUMENT_MARKUP", "The tab template needs sibling tab/close buttons and a title marker; its panel template must be empty.");
+  if (tabSource) {
+    const sourceTabs = tabSource.querySelectorAll("[data-document-tab]");
+    const sourceCloses = tabSource.querySelectorAll("[data-document-close]");
+    const sourceTitles = tabSource.querySelectorAll("[data-document-title]");
+    const sourceTab = sourceTabs[0], sourceClose = sourceCloses[0], sourceTitle = sourceTitles[0];
+    const closeLabelIds = sourceClose?.getAttribute("aria-labelledby")?.trim().split(/\s+/);
+    const closeNameValid = closeLabelIds
+      ? new Set(closeLabelIds).size === closeLabelIds.length && closeLabelIds.every(id => id &&
+        [...document.querySelectorAll<HTMLElement>("[id]")].filter(element => element.id === id).length === 1)
+      : Boolean(sourceClose?.getAttribute("aria-label")?.trim() || sourceClose?.textContent?.trim());
+    if (tabSource.matches(interactive) || sourceTabs.length !== 1 || sourceCloses.length !== 1 || sourceTitles.length !== 1 ||
+        !(sourceTab instanceof HTMLButtonElement) || !(sourceClose instanceof HTMLButtonElement) ||
+        !(sourceTitle instanceof HTMLElement) || sourceTab.type !== "button" || sourceClose.type !== "button" ||
+        sourceTab.disabled || sourceClose.disabled || sourceTab.getAttribute("role") !== "tab" ||
+        sourceTab.parentElement !== sourceClose.parentElement || !sourceTab.contains(sourceTitle) ||
+        sourceTitle.matches(interactive) || sourceTitle.childElementCount ||
+        tabSource.querySelectorAll(interactive).length !== 2 || !closeNameValid) {
+      throw documentError("DOCUMENT_MARKUP", "The tab template needs sibling tab and close buttons with a title marker.");
+    }
+  }
+  const panelRole = panelSource.getAttribute("role");
+  const panelKind = single ? panelRole === "region" || panelRole === null && panelSource.localName === "section" : panelRole === "tabpanel";
+  if (panelSource.matches(interactive) || panelSource.childElementCount || panelSource.textContent?.trim() ||
+      !panelKind) {
+    throw documentError("DOCUMENT_MARKUP", "Use an empty tabpanel in MDI or an empty section or region in SDI.");
   }
 
-  const restore = [restoreAttributes(root, ["tabindex"]), restoreAttributes(list, ["role", "aria-owns", "aria-orientation"])];
+  const restore = [restoreAttributes(root, ["tabindex"])];
+  if (list) restore.push(restoreAttributes(list, ["role", "aria-owns", "aria-orientation"]));
   const emptyHidden = empty.hidden;
   const alertHidden = alert.hidden;
   const alertNodes = [...alert.childNodes];
   restore.push(() => { empty.hidden = emptyHidden; alert.hidden = alertHidden; alert.replaceChildren(...alertNodes); });
-  const entries = new Map<string, DocumentTab>();
+  const entries = new Map<string, DocumentEntry<Metadata>>();
   const closing = new Map<string, Promise<boolean>>();
   const controller = new AbortController();
   let selected: string | null = null;
@@ -144,26 +207,38 @@ export function bindDocuments(root: HTMLElement, options: {
   let busy = false;
   let disposed = false;
   let disposal: Promise<void> | undefined;
+  let singleOpening: SingleOpening<Metadata> | undefined;
+  let singleCommitted: DocumentEntry<Metadata> | undefined;
+  let singleRevision = 0;
+  let candidateCleanup = Promise.resolve();
 
   function showError(show: boolean): void {
     if (disposed) return;
     alert.hidden = !show;
     alert.textContent = show ? options.errorText ?? "Document could not be opened or closed." : "";
   }
+  function tabs(): DocumentTab[] {
+    return [...entries.values()].flatMap(entry => entry.tab ? [entry.tab] : []);
+  }
   function render(): void {
     if (disposed) return;
-    const available = [...entries.values()].filter(entry => !entry.closing);
-    if (!focused || !entries.has(focused) || entries.get(focused)!.closing) focused = selected ?? available[0]?.key ?? null;
-    list.setAttribute("role", entries.size ? "tablist" : "group");
-    if (entries.size) list.setAttribute("aria-owns", [...entries.values()].map(entry => entry.button.id).join(" "));
-    else list.removeAttribute("aria-owns");
-    if (entries.size && orientation !== null) list.setAttribute("aria-orientation", orientation);
-    else list.removeAttribute("aria-orientation");
-    empty.hidden = entries.size !== 0;
+    if (list) {
+      const available = [...entries.values()].filter(entry => !entry.closing);
+      if (!focused || !entries.has(focused) || entries.get(focused)!.closing) focused = selected ?? available[0]?.key ?? null;
+      list.setAttribute("role", entries.size ? "tablist" : "group");
+      if (entries.size) list.setAttribute("aria-owns", tabs().map(tab => tab.button.id).join(" "));
+      else list.removeAttribute("aria-owns");
+      if (entries.size && orientation !== null) list.setAttribute("aria-orientation", orientation);
+      else list.removeAttribute("aria-orientation");
+    }
+    const shown = selected ?? singleCommitted?.key ?? null;
+    empty.hidden = single ? shown !== null : entries.size !== 0;
     for (const entry of entries.values()) {
-      const visible = entry.key === selected;
-      entry.button.setAttribute("aria-selected", String(visible));
-      entry.button.tabIndex = entry.key === focused && !entry.closing ? 0 : -1;
+      const visible = entry.key === shown;
+      if (entry.tab) {
+        entry.tab.button.setAttribute("aria-selected", String(visible));
+        entry.tab.button.tabIndex = entry.key === focused && !entry.closing ? 0 : -1;
+      }
       entry.panel.hidden = !visible;
       if (visible && busy) entry.panel.setAttribute("aria-busy", "true");
       else entry.panel.removeAttribute("aria-busy");
@@ -184,7 +259,13 @@ export function bindDocuments(root: HTMLElement, options: {
     }
   }
   const pages = createTabPages({
-    create(key) { const entry = entries.get(key)!; return entry.page(entry.panel); },
+    create(key) {
+      const entry = entries.get(key)!;
+      return entry.page(entry.panel, { caller: handle, document: entry.metadata });
+    },
+    initializeOnly: key => entries.get(key)?.prepared === true,
+    recreate: key => entries.get(key)?.recreate === true && !single,
+    eligible: key => entries.get(key)?.closing === false,
     invalidPage: () => documentError("DOCUMENT_PAGE", "A document factory must return a PageHandle-compatible page."),
     change(key, loading, focus) {
       selected = key;
@@ -194,28 +275,94 @@ export function bindDocuments(root: HTMLElement, options: {
     },
     moveFocus(previous, next) {
       const oldPanel = previous === null ? undefined : entries.get(previous)?.panel;
-      if (oldPanel?.contains(document.activeElement)) entries.get(next)?.button.focus({ preventScroll: true });
+      if (oldPanel?.contains(document.activeElement)) entries.get(next)?.tab?.button.focus({ preventScroll: true });
     },
     error: showError,
     recovered(failed, restored) {
-      if (document.activeElement === entries.get(failed)?.button && restored !== null) {
-        entries.get(restored)?.button.focus({ preventScroll: true });
+      if (document.activeElement === entries.get(failed)?.tab?.button && restored !== null) {
+        entries.get(restored)?.tab?.button.focus({ preventScroll: true });
       }
     }
   });
-  function requireEntry(key: string): DocumentTab {
+  function requireEntry(key: string): DocumentEntry<Metadata> {
     if (disposed) throw documentError("DOCUMENT_DISPOSED", "This Documents binding has been disposed.");
     const entry = entries.get(key);
     if (!entry) throw documentError("DOCUMENT_KEY", "Unknown document key.", { key });
     if (entry.closing) throw documentError("DOCUMENT_CLOSING", "This document is closing.", { key });
     return entry;
   }
-  function select(key: string): Promise<void> {
-    try { requireEntry(key); } catch (cause) { return Promise.reject(cause); }
-    return pages.select(key);
+
+  function committedEntry(key: string): DocumentEntry<Metadata> {
+    const entry = requireEntry(key);
+    if (single && singleCommitted !== entry) {
+      throw documentError("DOCUMENT_KEY", "Unknown committed document key.", { key });
+    }
+    return entry;
   }
-  async function permitted(key: string): Promise<boolean> {
-    const signal = controller.signal;
+  async function checkTransition(previous: DocumentEntry<Metadata> | undefined,
+    next: { metadata: DocumentMetadata<Metadata>; policy: Policy<Metadata> }, reason: Reason,
+    source: string | undefined, signal: AbortSignal): Promise<void> {
+    const leaving = previous && (previous.metadata.key !== next.metadata.key || reason === "reload");
+    const admit = async (guard: Guard<Metadata> | undefined, document: DocumentMetadata<Metadata>,
+      related: DocumentMetadata<Metadata> | null) => {
+      if (signal.aborted) throw tabAbort();
+      if (!guard) return;
+      const allowed = await guard(Object.freeze({ caller: handle, document, related, reason, source, signal }));
+      if (signal.aborted) throw tabAbort();
+      if (allowed === false) throw documentError("DOCUMENT_VETO", "A document transition was refused.", { key: document.key, reason });
+      if (allowed !== undefined && allowed !== true) {
+        throw documentError("DOCUMENT_GUARD", "A transition guard must return a boolean or undefined.", { key: document.key, reason });
+      }
+    };
+    if (leaving) {
+      await admit(shell.beforeDeactivate, previous.metadata, next.metadata);
+      await admit(previous.policy.beforeDeactivate, previous.metadata, next.metadata);
+    }
+    await admit(shell.beforeActivate, next.metadata, previous?.metadata ?? null);
+    await admit(next.policy.beforeActivate, next.metadata, previous?.metadata ?? null);
+  }
+
+  function announce(previous: DocumentEntry<Metadata> | undefined, next: DocumentEntry<Metadata>,
+    reason: Reason, source: string | undefined): void {
+    const notify = (observe: Observe<Metadata> | undefined, document: DocumentMetadata<Metadata>,
+      related: DocumentMetadata<Metadata> | null) => {
+      if (disposed || !observe) return;
+      const output: unknown = observe(Object.freeze({ caller: handle, document, related, reason, source }));
+      if (output && (typeof output === "object" || typeof output === "function") &&
+          "then" in output && typeof output.then === "function") {
+        void Promise.resolve(output).catch(() => {});
+        throw documentError("DOCUMENT_OPTIONS", "Committed document notifications must finish synchronously.", { key: document.key });
+      }
+    };
+    if (previous && (previous !== next || reason === "reload")) {
+      notify(shell.onDeactivate, previous.metadata, next.metadata);
+      notify(previous.policy.onDeactivate, previous.metadata, next.metadata);
+    }
+    notify(shell.onActivate, next.metadata, previous?.metadata ?? null);
+    notify(next.policy.onActivate, next.metadata, previous?.metadata ?? null);
+  }
+
+  function transition(entry: DocumentEntry<Metadata>, reason: Reason, source: string | undefined) {
+    return {
+      before(previous: string | null, signal: AbortSignal) {
+        return checkTransition(previous === null ? undefined : entries.get(previous), entry, reason, source, signal);
+      },
+      committed(previous: string | null) {
+        announce(previous === null ? undefined : entries.get(previous), entry, reason, source);
+      }
+    };
+  }
+
+  function select(key: string, navigation?: Navigation, reason: Reason = "select"): Promise<void> {
+    let entry: DocumentEntry<Metadata>, source: string | undefined;
+    try { entry = requireEntry(key); source = navigationSource(navigation); } catch (cause) { return Promise.reject(cause); }
+    if (single && singleCommitted?.key !== key) {
+      return Promise.reject(documentError("DOCUMENT_KEY", "Unknown committed document key.", { key }));
+    }
+    if (singleOpening) return afterCancel(() => pages.select(key));
+    return pages.select(key, undefined, transition(entry, reason, source));
+  }
+  async function abortable<Value>(signal: AbortSignal, action: () => Value | Promise<Value>): Promise<Value> {
     if (signal.aborted) throw tabAbort();
     let onAbort: () => void = () => {};
     const cancelled = new Promise<never>((_, reject) => {
@@ -223,19 +370,38 @@ export function bindDocuments(root: HTMLElement, options: {
       signal.addEventListener("abort", onAbort, { once: true });
     });
     try {
-      const allow = await Promise.race([Promise.resolve().then(() => options.beforeClose ? options.beforeClose(key) : true), cancelled]);
+      const result = await Promise.race([Promise.resolve().then(() => { if (signal.aborted) throw tabAbort(); return action(); }), cancelled]);
       if (signal.aborted) throw tabAbort();
-      if (typeof allow !== "boolean") throw documentError("DOCUMENT_GUARD", "beforeClose must return a boolean.", { key });
-      return allow;
+      return result;
     } finally { signal.removeEventListener("abort", onAbort); }
+  }
+
+  async function permitted(key: string, signal = controller.signal): Promise<boolean> {
+    const allow = await abortable(signal, () => options.beforeClose ? options.beforeClose(key) : true);
+    if (typeof allow !== "boolean") throw documentError("DOCUMENT_GUARD", "beforeClose must return a boolean.", { key });
+    return allow;
+  }
+
+  async function retire(entry: DocumentEntry<Metadata>): Promise<void> {
+    try { if (entries.get(entry.key) === entry) await pages.remove(entry.key); }
+    finally {
+      if (entries.get(entry.key) === entry) entries.delete(entry.key);
+      entry.tab?.wrapper.remove();
+      entry.panel.remove();
+      render();
+    }
   }
   function close(key: string): Promise<boolean> {
     if (disposed) return Promise.reject(documentError("DOCUMENT_DISPOSED", "This Documents binding has been disposed."));
     const pending = closing.get(key);
     if (pending) return pending;
-    const entry = entries.get(key);
-    if (!entry) return Promise.resolve(true);
+    const cancelOpening = singleOpening && (key === singleOpening.key || key === singleCommitted?.key);
+    const entry = single ? (singleCommitted?.key === key ? singleCommitted : undefined) : entries.get(key);
+    if (!entry && !cancelOpening) return Promise.resolve(true);
+    let cancellation: Promise<void> | undefined;
     const result = Promise.resolve().then(async () => {
+      if (cancellation) await cancellation;
+      if (!entry || single && singleCommitted !== entry) return true;
       try {
         if (!await permitted(key)) return false;
         if (disposed) throw tabAbort();
@@ -244,24 +410,20 @@ export function bindDocuments(root: HTMLElement, options: {
         const adjacent = () => order.slice(index + 1).find(candidate => entries.get(candidate.key) === candidate && !candidate.closing) ??
           order.slice(0, index).reverse().find(candidate => entries.get(candidate.key) === candidate && !candidate.closing);
         const neighbor = adjacent();
-        const hadFocus = entry.wrapper.contains(document.activeElement) || entry.panel.contains(document.activeElement);
+        const hadFocus = entry.tab?.wrapper.contains(document.activeElement) || entry.panel.contains(document.activeElement);
         const wasSelected = pages.selected() === key || pages.requested() === key;
         entry.closing = true;
-        entry.button.disabled = true;
-        entry.close.disabled = true;
-        if (hadFocus && neighbor) neighbor.button.focus({ preventScroll: true });
+        if (entry.tab) { entry.tab.button.disabled = true; entry.tab.close.disabled = true; }
+        if (hadFocus && neighbor) neighbor.tab?.button.focus({ preventScroll: true });
         let failed = false;
         let failure: unknown;
-        try { await pages.remove(key); } catch (cause) { failed = true; failure = cause; }
+        if (singleCommitted === entry) singleCommitted = undefined;
+        try { await retire(entry); } catch (cause) { failed = true; failure = cause; }
         if (disposed) throw tabAbort();
-        entries.delete(key);
-        entry.wrapper.remove();
-        entry.panel.remove();
-        render();
         const next = adjacent();
-        if (hadFocus && !next) focusEmpty();
+        if (hadFocus && !next && document.activeElement === document.body) focusEmpty();
         if (wasSelected && pages.requested() === null && next) {
-          try { await select(next.key); } catch (cause) {
+          try { await select(next.key, undefined, "close"); } catch (cause) {
             if (!failed) { failed = true; failure = cause; }
           }
         }
@@ -270,55 +432,24 @@ export function bindDocuments(root: HTMLElement, options: {
       } catch (cause) { showError(true); throw cause; }
     });
     closing.set(key, result);
+    if (cancelOpening) {
+      cancellation = afterCancel(async () => {
+        if (singleCommitted) await pages.select(singleCommitted.key);
+      });
+    }
     void result.then(() => { closing.delete(key); }, () => { closing.delete(key); });
     return result;
   }
 
-  items.addEventListener("click", event => {
-    if (!(event.target instanceof Element)) return;
-    const button = event.target.closest<HTMLButtonElement>("[data-document-tab], [data-document-close]");
-    const entry = [...entries.values()].find(candidate => candidate.button === button || candidate.close === button);
-    if (!entry || button?.disabled) return;
-    if (button === entry.close) void close(entry.key).catch(() => {});
-    else { focused = entry.key; render(); void select(entry.key).catch(() => {}); }
-  }, { signal: controller.signal });
-  items.addEventListener("keydown", event => {
-    const entry = [...entries.values()].find(candidate => candidate.button === event.target);
-    if (!entry || entry.button.disabled) return;
-    const next = nextTab([...entries.values()], entry.button, event.key, orientation === "vertical");
-    if (next) {
-      event.preventDefault(); focused = next.key; render(); next.button.focus({ preventScroll: true });
-    } else if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault(); void select(entry.key).catch(() => {});
-    } else if (event.key === "Delete") {
-      event.preventDefault(); void close(entry.key).catch(() => {});
-    }
-  }, { signal: controller.signal });
-  items.addEventListener("focusin", event => {
-    const entry = [...entries.values()].find(candidate => candidate.button === event.target);
-    if (!entry || entry.button.disabled) return;
-    focused = entry.key; render();
-  }, { signal: controller.signal });
-  items.addEventListener("focusout", event => {
-    if (event.relatedTarget instanceof Node && items.contains(event.relatedTarget)) return;
-    focused = selected ?? entries.keys().next().value ?? null; render();
-  }, { signal: controller.signal });
-  boundRoots.add(root);
-  showError(false);
-  render();
-  return {
-    open(key, descriptor) {
-      if (disposed) return Promise.reject(documentError("DOCUMENT_DISPOSED", "This Documents binding has been disposed."));
-      if (typeof key !== "string" || !key.trim()) return Promise.reject(documentError("DOCUMENT_KEY", "Document keys must be nonempty strings."));
-      if (entries.has(key)) return select(key);
-      if (!descriptor || typeof descriptor.title !== "string" || !descriptor.title.trim() || typeof descriptor.page !== "function") {
-        return Promise.reject(documentError("DOCUMENT_OPTIONS", "A new document needs a title and page factory."));
-      }
+  function createEntry(key: string, descriptor: DocumentDescriptor<Metadata>, proposal: ProposedEntry<Metadata>,
+    opening?: SingleOpening<Metadata>): DocumentEntry<Metadata> {
+    const panel = panelSource.cloneNode(true) as HTMLElement;
+    let tab: DocumentTab | undefined;
+    if (tabSource) {
       const wrapper = tabSource.cloneNode(true) as HTMLElement;
       const button = wrapper.querySelector<HTMLButtonElement>("[data-document-tab]")!;
       const title = wrapper.querySelector<HTMLElement>("[data-document-title]")!;
-      const closeButton = wrapper.querySelector<HTMLButtonElement>("[data-document-close]")!;
-      const panel = panelSource.cloneNode(true) as HTMLElement;
+      const close = wrapper.querySelector<HTMLButtonElement>("[data-document-close]")!;
       button.id = uniqueId(document, "njs-document-tab");
       panel.id = uniqueId(document, "njs-document-panel");
       title.id = uniqueId(document, "njs-document-title");
@@ -326,29 +457,251 @@ export function bindDocuments(root: HTMLElement, options: {
       button.setAttribute("aria-labelledby", title.id);
       button.setAttribute("aria-controls", panel.id);
       panel.setAttribute("aria-labelledby", button.id);
-      closeButton.setAttribute("aria-describedby", title.id);
-      const entry = { key, wrapper, button, close: closeButton, panel, page: descriptor.page,
-        panelTabIndex: panel.getAttribute("tabindex"), closing: false };
-      entries.set(key, entry);
-      items.append(wrapper);
-      panels.append(panel);
-      render();
-      return select(key);
+      close.setAttribute("aria-describedby", title.id);
+      tab = { key, wrapper, button, title, close };
+    }
+    const titleNamesPanel = !tab && !(panel.getAttribute("aria-label")?.trim() || panel.getAttribute("aria-labelledby")?.trim());
+    if (titleNamesPanel) panel.setAttribute("aria-label", descriptor.title);
+    const prepare = descriptor.prepare;
+    const page = prepare ? (host: HTMLElement, context: DocumentContext<Metadata>) => {
+      let prepared: TabPage | undefined;
+      try {
+        const returned = prepare((definition, input) => {
+          if (prepared) throw documentError("DOCUMENT_PAGE", "Prepare one CVC page per document.", { key });
+          return prepared = mountInactivePage(host, definition, input);
+        }, host, context);
+        if (!prepared || returned !== prepared) {
+          throw documentError("DOCUMENT_PAGE", "Return the document page created by its prepare function.", { key });
+        }
+        return prepared;
+      } catch (cause) {
+        void prepared?.dispose().catch(() => {});
+        throw cause;
+      }
+    } : descriptor.page!;
+    const entry = { key, tab, panel, page, prepared: Boolean(prepare), panelTabIndex: panel.getAttribute("tabindex"),
+      titleNamesPanel, ...proposal, closing: false };
+    if (opening) opening.entry = entry;
+    entries.set(key, entry);
+    if (tab) items!.append(tab.wrapper);
+    panel.hidden = true;
+    panels.append(panel);
+    render();
+    return entry;
+  }
+
+  function scheduleRetirement(entry: DocumentEntry<Metadata>): Promise<void> {
+    const removed = candidateCleanup.then(() => retire(entry));
+    candidateCleanup = removed.catch(() => {});
+    return removed;
+  }
+
+  async function discardLostSingle(entry = singleCommitted): Promise<void> {
+    if (!entry || singleCommitted !== entry || pages.committed() === entry.key) return;
+    singleCommitted = undefined;
+    render();
+    try { await scheduleRetirement(entry); } catch { /* Preserve the transition failure. */ }
+  }
+
+  function abandon(opening: SingleOpening<Metadata> | undefined): Promise<void> {
+    opening?.abort.abort();
+    return opening?.entry ? scheduleRetirement(opening.entry) : candidateCleanup;
+  }
+
+  async function recoverAbandonedSingle(current: () => boolean): Promise<void> {
+    const entry = singleCommitted;
+    if (!entry || !current()) return;
+    if (pages.committed() === entry.key && pages.requested() !== entry.key) {
+      try { await pages.select(entry.key); } catch { /* Preserve the abandoned page's cleanup error. */ }
+    }
+    if (current() && pages.requested() === null) await discardLostSingle(entry);
+  }
+
+  async function afterCancel<T>(action: () => T | Promise<T>): Promise<T> {
+    const previous = singleOpening;
+    const committed = singleCommitted;
+    singleOpening = undefined;
+    const expected = ++singleRevision;
+    const current = () => !disposed && singleRevision === expected;
+    try { await abandon(previous); }
+    catch (cause) { await recoverAbandonedSingle(current); throw cause; }
+    if (!current()) throw tabAbort();
+    try { return await action(); } catch (cause) {
+      if (committed && current() && pages.requested() === null) await discardLostSingle(committed);
+      throw cause;
+    }
+  }
+
+  function openSingle(key: string, descriptor: DocumentDescriptor<Metadata>, proposal: ProposedEntry<Metadata>,
+    source: string | undefined): Promise<void> {
+    if (singleOpening?.key === key) return singleOpening.done!;
+    const previous = singleOpening;
+    const opening: SingleOpening<Metadata> = { key, abort: new AbortController() };
+    singleRevision++;
+    singleOpening = opening;
+    let removed: Promise<void>;
+    let restoreFocus: HTMLElement | undefined;
+    const current = () => !disposed && !opening.abort.signal.aborted && singleOpening === opening;
+    function live(): void {
+      if (!current()) throw tabAbort();
+    }
+    opening.done = Promise.resolve().then(async () => {
+      try { await removed; }
+      catch (cause) { await recoverAbandonedSingle(current); throw cause; }
+      live();
+      await discardLostSingle();
+      live();
+      const old = singleCommitted;
+      if (old) {
+        if (closing.has(old.key)) throw documentError("DOCUMENT_CLOSING", "This document is closing.", { key: old.key });
+        if (pages.requested() !== old.key || key === old.key) { await pages.select(old.key); live(); }
+        if (key === old.key) return;
+        const allowed = await permitted(old.key, opening.abort.signal);
+        live();
+        if (!allowed) throw documentError("DOCUMENT_VETO", "The current document refused replacement.", { key: old.key });
+      }
+      const { signal } = opening.abort;
+      await abortable(signal, () => checkTransition(old, proposal, "open", source, signal));
+      live();
+      const entry = createEntry(key, descriptor, proposal, opening);
+      live();
+      await pages.preload(key);
+      live();
+      const previousFocus = document.activeElement;
+      if (previousFocus instanceof HTMLElement && old?.panel.contains(previousFocus)) restoreFocus = previousFocus;
+      let retired: Promise<void> | undefined;
+      try {
+        await pages.select(key, undefined, { committed() {
+          live();
+          opening.entry = undefined;
+          singleCommitted = entry;
+          retired = old && scheduleRetirement(old);
+          announce(old, entry, "open", source);
+        } });
+        await retired;
+      } catch (cause) {
+        try { await retired; } catch { /* Preserve the transition failure. */ }
+        throw cause;
+      } finally {
+        if (current() && singleCommitted === entry && restoreFocus &&
+            (document.activeElement === document.body || old?.panel.contains(document.activeElement))) {
+          if (!entry.panel.hasAttribute("tabindex")) entry.panel.tabIndex = -1;
+          entry.panel.focus({ preventScroll: true });
+        }
+      }
+    }).catch(async cause => {
+      if (singleOpening === opening) await discardLostSingle();
+      if (singleOpening === opening && opening.entry) {
+        try { await scheduleRetirement(opening.entry); } catch { /* Keep the replacement failure. */ }
+      }
+      if (singleOpening === opening && restoreFocus && document.activeElement === document.body) {
+        if (restoreFocus.isConnected) restoreFocus.focus({ preventScroll: true });
+        else if (!singleCommitted) focusEmpty();
+      }
+      if (singleOpening === opening && !(cause instanceof DOMException && cause.name === "AbortError") &&
+          !(cause instanceof FrameworkError && cause.code === "DOCUMENT_VETO")) showError(true);
+      throw cause;
+    }).finally(() => { if (singleOpening === opening) singleOpening = undefined; });
+    removed = abandon(previous);
+    return opening.done;
+  }
+
+  items?.addEventListener("click", event => {
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest<HTMLButtonElement>("[data-document-tab], [data-document-close]");
+    const entry = tabs().find(candidate => candidate.button === button || candidate.close === button);
+    if (!entry || button?.disabled) return;
+    if (button === entry.close) void close(entry.key).catch(() => {});
+    else { focused = entry.key; render(); void select(entry.key, { source: "tab" }).catch(() => {}); }
+  }, { signal: controller.signal });
+  items?.addEventListener("keydown", event => {
+    const available = tabs();
+    const entry = available.find(candidate => candidate.button === event.target);
+    if (!entry || entry.button.disabled) return;
+    const next = nextTab(available, entry.button, event.key, orientation === "vertical");
+    if (next) {
+      event.preventDefault(); focused = next.key; render(); next.button.focus({ preventScroll: true });
+    } else if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault(); void select(entry.key, { source: "tab" }).catch(() => {});
+    } else if (event.key === "Delete") {
+      event.preventDefault(); void close(entry.key).catch(() => {});
+    }
+  }, { signal: controller.signal });
+  items?.addEventListener("focusin", event => {
+    const entry = tabs().find(candidate => candidate.button === event.target);
+    if (!entry || entry.button.disabled) return;
+    focused = entry.key; render();
+  }, { signal: controller.signal });
+  items?.addEventListener("focusout", event => {
+    if (event.relatedTarget instanceof Node && items.contains(event.relatedTarget)) return;
+    focused = selected ?? entries.keys().next().value ?? null; render();
+  }, { signal: controller.signal });
+  boundRoots.add(root);
+  showError(false);
+  render();
+  const handle: DocumentHandle<Metadata> = {
+    open(key, descriptor, navigation) {
+      if (disposed) return Promise.reject(documentError("DOCUMENT_DISPOSED", "This Documents binding has been disposed."));
+      if (typeof key !== "string" || !key.trim()) return Promise.reject(documentError("DOCUMENT_KEY", "Document keys must be nonempty strings."));
+      if (!single && entries.has(key) || single && singleCommitted?.key === key) return select(key, navigation);
+      const prepared = typeof descriptor?.prepare === "function";
+      const mounted = typeof descriptor?.page === "function";
+      if (!descriptor || typeof descriptor.title !== "string" || !descriptor.title.trim() || prepared === mounted || single && !prepared ||
+          descriptor.lifetime !== undefined && descriptor.lifetime !== "retain" && descriptor.lifetime !== "recreate") {
+        return Promise.reject(documentError("DOCUMENT_OPTIONS", "A document needs a title and one factory. Use prepare for SDI."));
+      }
+      let source: string | undefined, proposal: ProposedEntry<Metadata>;
+      try {
+        source = navigationSource(navigation);
+        proposal = { metadata: Object.freeze({ key, title: descriptor.title, data: descriptor.data }),
+          policy: capturePolicy(descriptor), recreate: descriptor.lifetime === "recreate" };
+      } catch (cause) { return Promise.reject(cause); }
+      if (single) return openSingle(key, descriptor, proposal, source);
+      createEntry(key, descriptor, proposal);
+      return select(key, { source }, "open");
+    },
+    metadata(key) { return committedEntry(key).metadata; },
+    update(key, patch) {
+      const entry = committedEntry(key);
+      if (!patch || (Object.getPrototypeOf(patch) !== Object.prototype && Object.getPrototypeOf(patch) !== null)) {
+        throw documentError("DOCUMENT_OPTIONS", "Pass a document title or metadata patch.", { key });
+      }
+      const { title = entry.metadata.title, data } = patch;
+      if (typeof title !== "string" || !title.trim()) {
+        throw documentError("DOCUMENT_OPTIONS", "A document title must be a nonempty string.", { key });
+      }
+      const next = Object.freeze({ key, title, data: Object.hasOwn(patch, "data") ? data : entry.metadata.data });
+      const titleChanged = title !== entry.metadata.title;
+      entry.metadata = next;
+      if (titleChanged && entry.tab) entry.tab.title.textContent = title;
+      else if (titleChanged && entry.titleNamesPanel) entry.panel.setAttribute("aria-label", title);
+      return next;
     },
     select,
-    selected: () => selected,
-    keys: () => [...entries.keys()],
+    selected: () => single ? singleCommitted?.key ?? null : selected,
+    keys: () => single ? (singleCommitted ? [singleCommitted.key] : []) : [...entries.keys()],
     close,
-    reload(key) {
-      try { requireEntry(key); } catch (cause) { return Promise.reject(cause); }
-      return pages.reload(key);
+    reload(key, navigation) {
+      let entry: DocumentEntry<Metadata>, source: string | undefined;
+      try { entry = committedEntry(key); source = navigationSource(navigation); } catch (cause) { return Promise.reject(cause); }
+      const resume = () => {
+        const loading = pages.reload(key, transition(entry, "reload", source));
+        if (!single) return loading;
+        return loading.catch(async cause => {
+          if (!singleOpening && pages.requested() === null) await discardLostSingle(entry);
+          throw cause;
+        });
+      };
+      return singleOpening ? afterCancel(resume) : resume();
     },
     dispose() {
       if (disposal) return disposal;
       disposed = true;
       controller.abort();
+      singleOpening?.abort.abort();
+      singleOpening = singleCommitted = undefined;
       disposal = pages.dispose().finally(() => {
-        for (const entry of entries.values()) { entry.wrapper.remove(); entry.panel.remove(); }
+        for (const entry of entries.values()) { entry.tab?.wrapper.remove(); entry.panel.remove(); }
         entries.clear(); closing.clear(); selected = focused = null;
         for (const undo of restore.reverse()) undo();
         boundRoots.delete(root);
@@ -356,4 +709,5 @@ export function bindDocuments(root: HTMLElement, options: {
       return disposal;
     }
   };
+  return handle;
 }

@@ -1116,7 +1116,60 @@ const definition = {
   }
 };
 
+async function checkSingleDocument() {
+  const host = document.createElement("section");
+  host.dataset.documents = "";
+  host.innerHTML = `<div data-document-panels><template data-document-panel-template><section></section></template></div>
+    <p data-document-empty>Choose a report</p><p data-document-error hidden role="alert">Error</p>`;
+  document.body.append(host);
+  const authored = host.innerHTML;
+  const committed = [], mounted = [];
+  let canLeave = false;
+  const shell = bindDocuments(host, { mode: "sdi", beforeClose: () => canLeave,
+    onActivate({ caller, document, reason, source }) {
+      if (caller.selected() !== document.key) throw Error("Documents observer ran before the commit");
+      committed.push(`${document.key}:${reason}:${source}`);
+    }
+  });
+  const open = (key, amount, source) => shell.open(key, { title: key, data: { amount },
+    prepare(mount, _host, { document }) {
+      return mount({
+        view: () => host.ownerDocument.createElement("article"),
+        controller({ root, input }) {
+          root.textContent = String(input);
+          mounted.push(input);
+          return {};
+        }
+      }, document.data.amount);
+    }
+  }, { source });
+  try {
+    await open("report", 7, "initial");
+    const first = host.querySelector("article");
+    const metadata = shell.update("report", { title: "Revised report", data: { amount: 9 } });
+    await open("report", 99, "duplicate");
+    const refused = await open("other", 5, "menu").then(() => "", error => error.code);
+    if (!Object.isFrozen(metadata) || shell.metadata("report").title !== "Revised report" ||
+        host.querySelector("article") !== first || first.textContent !== "7" || refused !== "DOCUMENT_VETO") {
+      throw Error("Installed Documents lost the current page or metadata");
+    }
+    await shell.reload("report", { source: "refresh" });
+    canLeave = true;
+    await open("other", 5, "menu");
+    if (mounted.join() !== "7,9,5" || committed.join() !== "report:open:initial,report:reload:refresh,other:open:menu" ||
+        shell.keys().join() !== "other" || host.querySelector("article").textContent !== "5" ||
+        host.querySelector('[role="tablist"],[role="tab"],[role="tabpanel"]')) {
+      throw Error("Installed Documents SDI commit or CVC reload failed");
+    }
+  } finally {
+    try { await shell.dispose(); }
+    finally { host.remove(); }
+  }
+  if (host.innerHTML !== authored) throw Error("Installed Documents did not restore authored SDI markup");
+}
+
 try {
+  await checkSingleDocument();
   const blockRoot = document.createElement("section");
   blockRoot.dataset.consumerBlocks = "";
   blockRoot.innerHTML = `<h2>Authored record blocks</h2><table><caption>Grouped assignments</caption>

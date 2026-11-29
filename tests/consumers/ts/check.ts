@@ -1,6 +1,6 @@
 import { FrameworkError } from "@bbalganjjm/natural_js";
 import { createHtmlInspector, mountPage } from "@bbalganjjm/natural_js/page";
-import type { PageAdvice, PageContext, PageDefinition } from "@bbalganjjm/natural_js/page";
+import type { PageAdvice, PageContext, PageDefinition, PageHandle } from "@bbalganjjm/natural_js/page";
 import { createRows } from "@bbalganjjm/natural_js/data";
 import type { RowId, RowSnapshot, RowState, Rows, RowStatus, RowsEvent, Snapshot } from "@bbalganjjm/natural_js/data";
 import { createCommunicator } from "@bbalganjjm/natural_js/comm";
@@ -914,4 +914,24 @@ export function connectEditableList(root: HTMLUListElement, master?: HTMLInputEl
   const defaults: Record<string, unknown> = list.defaults();
   const added: RowId = list.add({ line: { quantity, code: "B" } }, null);
   return { list, quantity, active, checked, checkState, defaults, added, prepared: list.rowForm(id)?.prepare(), rowValid: list.rowForm(id)?.validate().valid };
+}
+
+type ReportTab = "summary" | "activity";
+type ReportMetadata = { reportId: number; tab?: ReportTab };
+type ReportInput = { caller: DocumentHandle<ReportMetadata>; reportId: number };
+
+export async function connectSingleReport(root: HTMLElement, definition: PageDefinition<ReportInput, ReportTab>) {
+  const shell = bindDocuments<ReportMetadata>(root, { mode: "sdi", beforeActivate({ document, signal }) {
+    return !signal.aborted && (document.data?.reportId ?? 0) > 0;
+  }, onActivate({ caller, document, reason, source }) {
+    root.dataset.route = `${caller.selected()}:${document.key}:${reason}:${source}`;
+  } });
+  await shell.open("report", { title: "Report", data: { reportId: 7 }, prepare(mount, _host, { caller, document }) {
+    const reportId: number = document.data?.reportId ?? 0;
+    const page: PageHandle<ReportTab> = mount(definition, { caller, reportId });
+    page.onOutput(tab => caller.update(document.key, { data: { reportId, tab } }));
+    return page;
+  } }, { source: "menu" });
+  const selectedTab: ReportTab | undefined = shell.metadata("report").data?.tab;
+  return { shell, selectedTab };
 }

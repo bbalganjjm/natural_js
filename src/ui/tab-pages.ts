@@ -3,6 +3,11 @@ import type { PageHandle } from "../page/index.js";
 
 export type TabPage = Pick<PageHandle, "ready" | "activate" | "deactivate" | "dispose">;
 
+type Transition = {
+  before?(previous: string | null, signal: AbortSignal): void | Promise<void>;
+  committed?(previous: string | null): void;
+};
+
 export function isTabPage(value: TabPage | null | undefined): boolean {
   return !!value && typeof value.activate === "function" && typeof value.deactivate === "function" &&
     typeof value.dispose === "function" && typeof value.ready?.then === "function";
@@ -35,6 +40,7 @@ export function createTabPages(options: {
   let active: string | null = null;
   let inFlight: TabPage | null = null;
   let deactivating: TabPage | null = null;
+  let admission: AbortController | undefined;
   let disposed = false;
   let revision = 0;
   let tail = Promise.resolve();
@@ -45,6 +51,13 @@ export function createTabPages(options: {
     options.change(key, busy, focus);
   }
   function stale(expected: number): boolean { return disposed || expected !== revision; }
+  function start(key: string | null): number {
+    const expected = ++revision;
+    requested = key;
+    admission?.abort();
+    if (!stale(expected) && inFlight) void disposePage(inFlight);
+    return expected;
+  }
   function disposePage(page: TabPage): Promise<void> {
     const existing = disposing.get(page);
     if (existing) return existing;
@@ -90,6 +103,31 @@ export function createTabPages(options: {
   function live(expected: number, key?: string): void {
     if (stale(expected) || key !== undefined && !eligible(key)) throw tabAbort();
   }
+  async function admit(key: string, expected: number, before: NonNullable<Transition["before"]>): Promise<void> {
+    live(expected, key);
+    const owner = new AbortController(), { signal } = owner;
+    admission = owner;
+    let cancel: () => void = () => {};
+    const cancelled = new Promise<never>((_, reject) => {
+      cancel = () => reject(tabAbort());
+      signal.addEventListener("abort", cancel, { once: true });
+    });
+    try {
+      await Promise.race([Promise.resolve().then(() => { live(expected, key); return before(stable, signal); }), cancelled]);
+      live(expected, key);
+    } catch (cause) {
+      live(expected);
+      if (active !== stable || selected !== stable) {
+        await restore(stable, expected);
+        live(expected);
+        options.recovered(key, stable);
+      } else requested = stable;
+      throw cause;
+    } finally {
+      signal.removeEventListener("abort", cancel);
+      if (admission === owner) admission = undefined;
+    }
+  }
   function pending(key: string): Promise<PromiseSettledResult<void>[]> | undefined {
     const pages = pendingByKey.get(key);
     if (pages) return Promise.allSettled(pages);
@@ -130,10 +168,42 @@ export function createTabPages(options: {
     }
     active = null;
   }
-  async function transition(key: string, expected: number, afterActivate?: () => void): Promise<void> {
+  async function restore(previous: string | null, expected: number): Promise<void> {
+    const previousPage = previous === null || !eligible(previous)
+      ? undefined : cache.get(previous);
+    if (previousPage) {
+      const restoreKey = previous!;
+      change(restoreKey, true, true);
+      live(expected);
+      inFlight = previousPage;
+      try {
+        live(expected, restoreKey);
+        await previousPage.activate();
+        live(expected, restoreKey);
+        active = stable = restoreKey;
+      } catch {
+        try { await evict(restoreKey, previousPage); } catch { /* Preserve the failed target's error. */ }
+        live(expected);
+        stable = null;
+        change(null, false);
+      } finally {
+        if (inFlight === previousPage) inFlight = null;
+      }
+    } else {
+      stable = null;
+      change(null, false);
+      try { await releaseRecreated(previous); } catch { /* Preserve the failed target's error. */ }
+      live(expected);
+    }
+    requested = stable;
+    change(selected, false);
+  }
+  async function transition(key: string, expected: number, afterActivate?: () => void,
+    policy?: Transition, reportedPrevious?: string | null): Promise<void> {
     live(expected, key);
     const previous = stable;
     if (active === key && selected === key) return;
+    if (policy?.before) await admit(key, expected, policy.before);
     if (active !== null && active !== key) {
       options.moveFocus(selected, key);
       live(expected, key);
@@ -174,52 +244,32 @@ export function createTabPages(options: {
       }
       live(expected);
       const cancelled = !eligible(key);
-      const previousPage = previous === null || previous === key || !eligible(previous)
-        ? undefined : cache.get(previous);
-      if (previousPage) {
-        const restoreKey = previous!;
-        change(restoreKey, true, true);
-        live(expected);
-        inFlight = previousPage;
-        try {
-          live(expected, restoreKey);
-          await previousPage.activate();
-          live(expected, restoreKey);
-          active = stable = restoreKey;
-        } catch {
-          try { await evict(restoreKey, previousPage); } catch { /* Preserve the failed target's error. */ }
-          live(expected);
-          stable = null;
-          change(null, false);
-        } finally {
-          if (inFlight === previousPage) inFlight = null;
-        }
-      } else {
-        stable = null;
-        change(null, false);
-        if (previous !== key) {
-          try { await releaseRecreated(previous); } catch { /* Preserve the failed target's error. */ }
-          live(expected);
-        }
-      }
-      requested = stable;
-      change(selected, false);
+      await restore(previous === key ? null : previous, expected);
+      live(expected);
       options.error(!cancelled);
       options.recovered(key, stable);
       throw cancelled ? tabAbort() : cause;
+    }
+    try {
+      if (policy?.committed) {
+        live(expected, key);
+        policy.committed(reportedPrevious === undefined ? previous : reportedPrevious);
+      }
+    } catch (cause) {
+      if (previous !== key) try { await releaseRecreated(previous); } catch { /* Keep the postcommit error. */ }
+      throw cause;
     }
     if (previous !== key) await releaseRecreated(previous);
   }
 
   return {
     selected: () => selected,
+    committed: () => stable,
     requested: () => requested,
-    select(key: string, afterActivate?: () => void): Promise<void> {
+    select(key: string, afterActivate?: () => void, policy?: Transition): Promise<void> {
       if (disposed) return Promise.reject(tabAbort());
-      const expected = ++revision;
-      requested = key;
-      if (inFlight) void disposePage(inFlight);
-      return enqueue(() => transition(key, expected, afterActivate));
+      const expected = start(key);
+      return enqueue(() => transition(key, expected, afterActivate, policy));
     },
     async preload(key: string): Promise<void> {
       if (disposed) throw tabAbort();
@@ -242,9 +292,7 @@ export function createTabPages(options: {
     },
     clear(): Promise<void> {
       if (disposed) return Promise.reject(tabAbort());
-      const expected = ++revision;
-      requested = null;
-      if (inFlight) void disposePage(inFlight);
+      const expected = start(null);
       return enqueue(async () => {
         live(expected);
         await leave(expected);
@@ -258,14 +306,25 @@ export function createTabPages(options: {
     },
     remove(key: string): Promise<void> {
       if (disposed) return Promise.reject(tabAbort());
-      if (requested === key) { revision++; requested = null; }
+      if (requested === key) { revision++; requested = null; admission?.abort(); }
       return forget(key);
     },
-    reload(key: string): Promise<void> {
+    reload(key: string, policy?: Transition): Promise<void> {
       if (disposed) return Promise.reject(tabAbort());
-      const expected = ++revision;
-      requested = key;
-      if (inFlight) void disposePage(inFlight);
+      const expected = start(key);
+      if (policy) return enqueue(async () => {
+        live(expected, key);
+        const previous = stable;
+        if (policy.before) await admit(key, expected, policy.before);
+        try { await forget(key); } catch (cause) {
+          if (!stale(expected)) {
+            requested = stable;
+            options.error(true);
+          }
+          throw cause;
+        }
+        await transition(key, expected, undefined, { committed: policy.committed }, previous);
+      });
       const removed = forget(key);
       return enqueue(async () => {
         await removed;
@@ -278,6 +337,7 @@ export function createTabPages(options: {
       disposed = true;
       revision++;
       requested = null;
+      admission?.abort();
       if (inFlight) void disposePage(inFlight);
       if (deactivating) void disposePage(deactivating);
       disposal = tail.then(async () => {
