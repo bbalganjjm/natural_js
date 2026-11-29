@@ -7,6 +7,8 @@ import { bindGrid } from "@bbalganjjm/natural_js/ui";
 import type { GridColumn, GridHandle } from "@bbalganjjm/natural_js/ui";
 import { containWheel } from "./scroll-boundary.js";
 
+type SortDirection = "ascending" | "descending";
+
 type Employee = {
   name: string; email: string; phone: string; profile: { team: string };
   assignment: { shifts: { label: string; code: number }[]; chosen: number | null };
@@ -64,7 +66,7 @@ function controller({ root, own, signal, input }: PageContext<{ layout: string }
   }));
   let initial: readonly GridColumn[] = defaults;
   let grid: GridHandle<Employee> | null = null;
-  let descending = false;
+  let direction: SortDirection | undefined;
   let filtered = false;
   let paged = true;
   const columnEvents: ColumnScreen["columnEvents"] = [];
@@ -113,6 +115,11 @@ function controller({ root, own, signal, input }: PageContext<{ layout: string }
     refresh();
   }
 
+  function sortNames(current: GridHandle<Employee>, next: SortDirection): void {
+    const sign = next === "ascending" ? 1 : -1;
+    current.setSort((left, right) => sign * left.name.localeCompare(right.name), { column: nameHeader, direction: next });
+  }
+
   function bind(): void {
     if (grid) return;
     grid = bindGrid(table, {
@@ -131,7 +138,7 @@ function controller({ root, own, signal, input }: PageContext<{ layout: string }
       }
     });
     initial = grid.columns().map(column => ({ ...column }));
-    if (descending) grid.setSort((left, right) => right.name.localeCompare(left.name), { column: nameHeader, direction: "descending" });
+    if (direction) sortNames(grid, direction);
     if (filtered) grid.setFilter(row => row.profile.team === "Platform");
     refresh();
     status.textContent = "Grid bound with independent " + input.layout + " rows.";
@@ -168,8 +175,12 @@ function controller({ root, own, signal, input }: PageContext<{ layout: string }
       }
       case "reset": grid.setColumns(initial); break;
       case "invalid": grid.setColumns([...columns, columns[0]]); break;
-      case "sort": descending = !descending; grid.setSort((left, right) => (descending ? -1 : 1) * left.name.localeCompare(right.name),
-        { column: nameHeader, direction: descending ? "descending" : "ascending" }); break;
+      case "sort": {
+        const next = direction === "ascending" ? "descending" : "ascending";
+        sortNames(grid, next);
+        direction = next;
+        break;
+      }
       case "filter": filtered = !filtered; grid.setFilter(filtered ? row => row.profile.team === "Platform" : null); break;
       case "page": paged = !paged; grid.setPage(paged ? { page: 2, size: 3 } : null); break;
       case "validate": {

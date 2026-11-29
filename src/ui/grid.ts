@@ -476,7 +476,8 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
       throw gridError("GRID_CHECK", "A check-all control needs a checkbox and an explicit row scope.");
     }
     return { element, scope: scope as GridRowScope, checked: element.checked,
-      mixed: element.indeterminate, disabled: element.disabled };
+      mixed: element.indeterminate, disabled: element.disabled,
+      projected: { checked: element.checked, indeterminate: element.indeterminate } };
   });
   const filterKeys = new Set(columnFilters.keys());
   const filterElements = [...root.tHead?.querySelectorAll<HTMLElement>("[data-filter-column]") ?? []];
@@ -1216,9 +1217,10 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
     for (const [id, record] of records) syncRecordSelection(id, record, selectedIds, checkedIds);
     for (const header of headerChecks) {
       const state = selection.checkState(header.scope);
+      header.projected = state;
       header.element.checked = state.checked;
       header.element.indeterminate = state.indeterminate;
-        header.element.disabled = header.disabled || state.total === 0 || checkMode === "single" && state.total > 1;
+      header.element.disabled = header.disabled || state.total === 0 || checkMode === "single" && state.total > 1;
     }
   }
 
@@ -2232,21 +2234,27 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
   function onChange(event: Event): void {
     const target = event.target;
     if (target instanceof HTMLInputElement && !target.matches(":disabled")) {
-      const header = headerChecks.find(header => header.element === target);
-      if (header) {
-        try { selection.checkAll(target.checked, header.scope, event); }
-        finally { syncSelection(); }
+      const rowCheck = target.hasAttribute("data-check-row");
+      const check = headerChecks.find(header => header.element === target) ??
+        (rowCheck ? rowIds.get(target.closest("tr")!) : undefined);
+      if (check !== undefined) {
+        try {
+          if (typeof check === "number") selection.setRowChecked(check, target.checked, event);
+          else selection.checkAll(target.checked, check.scope, event);
+          if (!disposed) syncSelection();
+        } catch (cause) {
+          if (!disposed && root.contains(target)) {
+            if (typeof check === "number") target.checked = selection.membership(selection.checkedIds()).has(check);
+            else {
+              target.checked = check.projected.checked;
+              target.indeterminate = check.projected.indeterminate;
+            }
+          }
+          throw cause;
+        }
         return;
       }
-      if (target.hasAttribute("data-check-row")) {
-        const id = rowIds.get(target.closest("tr")!);
-        if (id === undefined) return;
-        const next = new Set(checkMode === "single" && target.checked ? [] : selection.checkedIds());
-        if (target.checked) next.add(id); else next.delete(id);
-        try { selection.setChecked([...next], event); }
-        finally { syncSelection(); }
-        return;
-      }
+      if (rowCheck) return;
     }
     if (target instanceof HTMLSelectElement) {
       if (disabled(target)) return;

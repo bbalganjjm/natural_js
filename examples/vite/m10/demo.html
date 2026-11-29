@@ -12,7 +12,7 @@
     <header>
       <p class="eyebrow">Natural-JS 2.x</p>
       <h1>Grid contract demo</h1>
-      <p>Try every implemented Grid option and method against the employee table. The row-block examples below share a separate store across two authored layouts. Select an active row before using store actions; Inspect works on its own row. The state below shows raw data, not formatted display text.</p>
+      <p>Try Grid options and methods in the employee table and the two row-block layouts. The row-block examples share a separate store. Select an active row before using store actions. Inspect works on its own row. The state panels show raw data.</p>
     </header>
 
     <div class="workspace">
@@ -44,6 +44,7 @@
               <option value="empty">No statuses</option>
             </select>
           </label>
+          <p>Included row statuses <code data-status-filter-value>Grid unbound.</code></p>
           <div class="button-row"><button type="button" data-action="empty-team-filter" data-needs-grid>Set empty Team value filter</button></div>
           <label>Page size
             <select data-size data-needs-grid>
@@ -208,6 +209,7 @@
 
         <fieldset>
           <legend>Atomic bulk paste</legend>
+          <label class="check-label"><input type="checkbox" data-native-paste data-needs-grid checked> Handle native paste in Grid fields</label>
           <label>Start field
             <select data-paste-field data-needs-grid>
               <option value="name">Employee</option><option value="email" selected>Email</option>
@@ -229,7 +231,8 @@ grace.paste@example.com	ignored phone	Support	4	false	Evening handoff	225</texta
           </label>
           <div class="button-row"><button type="button" data-action="paste" data-needs-grid>Paste at active row</button></div>
           <p>Select an active row on the visible page first. The sample starts at Email in the default column order and updates two rows. Shift uses its raw numeric code; Active accepts true or false. Double quotes preserve tabs and newlines inside a cell.</p>
-          <p>Paste follows the current visible row and column order. Phone is protected and still consumes its source position. Readonly and disabled fields behave the same way. Overflow or any cell that fails the selected policy rejects the entire paste. Value integrity only still checks parsers and native value representation. Run validation before saving. You can also paste plain text directly into a bound table field.</p>
+          <p>Paste follows the current visible row and column order. Phone is protected and still consumes its source position. Readonly and disabled fields behave the same way. Overflow or any cell that fails the selected policy rejects the entire paste. Value integrity only still checks parsers and native value representation. Run validation before saving.</p>
+          <p>Turn off native paste handling to leave clipboard events to the browser. Paste at active row continues to use the Grid API.</p>
           <output data-paste-status role="status">No paste attempted.</output>
         </fieldset>
 
@@ -412,8 +415,10 @@ grace.paste@example.com	ignored phone	Support	4	false	Evening handoff	225</texta
         <li data-row-template><span data-field="name"></span>: <span data-field="active"></span></li>
         <li data-empty hidden>No employees</li>
       </ul>
-      <p>Last onBindValue observation (projected value and source raw):</p>
+      <p>Latest onBindValue observation for each component</p>
       <pre data-value-observer tabindex="0"></pre>
+      <p>Grid source callbacks for Employment show the raw boolean and the text before and after the update.</p>
+      <pre data-source-observer tabindex="0"></pre>
     </section>
 
     <section class="future" data-block-demo aria-label="Authored row blocks and adjacent merges">
@@ -434,6 +439,7 @@ grace.paste@example.com	ignored phone	Support	4	false	Evening handoff	225</texta
       <p class="status"><output data-block-status role="status">Select a record in either layout.</output></p>
 
       <h3>Two rows per record</h3>
+      <p>Use Choose start date or press Alt+Down in Start date. Choosing a day updates the same record in both tables.</p>
       <div class="grid-scroll" role="region" aria-label="Two-row assignment layout" tabindex="0">
         <table data-block-grid="two">
           <caption>Assignments with notes beneath each name and shift</caption>
@@ -465,7 +471,8 @@ grace.paste@example.com	ignored phone	Support	4	false	Evening handoff	225</texta
                 <label class="check-label"><input type="checkbox" data-field="channels" value="email" required> Email</label>
                 <label class="check-label"><input type="checkbox" data-field="channels" value="chat"> Chat</label>
               </fieldset>
-              <label>Start date <input type="date" data-field="date" required></label>
+              <label>Start date <input type="date" data-field="date" data-date-input required></label>
+              <button type="button" data-date-open="date" aria-haspopup="dialog">Choose start date</button>
               <label>Daily hours <input type="range" data-field="hours" min="1" max="12" step="1"></label>
               <output data-error-for="name"></output></td></tr>
           </tbody>
@@ -518,6 +525,29 @@ grace.paste@example.com	ignored phone	Support	4	false	Evening handoff	225</texta
       <p><a href="./columns.html">Compare column behavior in two independent CVC layouts</a>.</p>
     </section>
   </main>
+  <dialog data-block-date-dialog aria-label="Choose an assignment start date">
+    <section data-datepicker>
+      <h2 data-date-title>Calendar</h2>
+      <button type="button" data-date-prev>Previous month</button>
+      <button type="button" data-date-next>Next month</button>
+      <table data-date-grid>
+        <thead><tr>
+          <th scope="col">Sun</th><th scope="col">Mon</th><th scope="col">Tue</th><th scope="col">Wed</th>
+          <th scope="col">Thu</th><th scope="col">Fri</th><th scope="col">Sat</th>
+        </tr></thead>
+        <tbody><tr data-date-week-template>
+          <td><button type="button" data-date-day></button></td>
+          <td><button type="button" data-date-day></button></td>
+          <td><button type="button" data-date-day></button></td>
+          <td><button type="button" data-date-day></button></td>
+          <td><button type="button" data-date-day></button></td>
+          <td><button type="button" data-date-day></button></td>
+          <td><button type="button" data-date-day></button></td>
+        </tr></tbody>
+      </table>
+    </section>
+    <button type="button" data-date-cancel>Cancel date</button>
+  </dialog>
   <dialog class="employee-detail-dialog" data-detail-dialog aria-label="Employee details popup"><div data-page-host></div></dialog>
   <template data-detail-template>
     <section class="employee-detail-page" aria-label="Employee details">

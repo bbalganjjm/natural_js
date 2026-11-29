@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
+import { AxeBuilder } from "@axe-core/playwright";
 import type { Rows } from "../../src/data/index.js";
 import type { GridBindResult, GridHandle } from "../../src/ui/index.js";
 import type { RowBinding } from "../../src/ui/grid-hooks.js";
@@ -310,6 +310,28 @@ test("ordinary data mutations cancel queued work without emitting full bind comp
   });
   for (const result of results) { expect(result.error, result.kind).toBe("AbortError"); expect(result.suppressed, result.kind).toBe(true);
     expect(result.ids, result.kind).toEqual(result.expected); expect(result.unique, result.kind).toBe(result.ids.length); }
+});
+
+test("moving an admitted RowId to the unloaded tail reveals it once as binding continues", async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const h = window.progressiveFixture;
+    h.reset(8, { progressive: { size: 3 }, validateOn: "manual" });
+    await h.grid.whenBound();
+    const initial = h.ids(), moved = h.rows.get(2)!, oldRecord = h.block(2), editor = h.field<HTMLInputElement>(1, "profile.name")!;
+    editor.focus(); editor.value = "Pending edit"; editor.dispatchEvent(new Event("input", { bubbles: true }));
+    h.rows.move(2, 8);
+    const afterMove = h.ids(), oldReleased = oldRecord.every(row => !row.isConnected), suppressed = h.binds.length === 1;
+    const next = await h.grid.renderMore(), middle = h.ids();
+    const last = await h.grid.renderMore(), final = h.ids();
+    return { initial, afterMove, oldReleased, suppressed, middle, last: last.last, next: next.last, final,
+      position: h.rows.entries().map(row => row.id), snapshot: h.rows.get(2) === moved,
+      physical: h.block(2).length, completion: h.binds.map(bind => [bind.available, bind.first, bind.last]),
+      draft: [document.activeElement === editor, editor.value, h.rows.get(1)!.value.profile.name] };
+  });
+  expect(result).toEqual({ initial: [1, 2, 3], afterMove: [1, 3, 4], oldReleased: true, suppressed: true,
+    middle: [1, 3, 4, 5, 6, 7], next: false, last: true, final: [1, 3, 4, 5, 6, 7, 2, 8],
+    position: [1, 3, 4, 5, 6, 7, 2, 8], snapshot: true, physical: 2,
+    completion: [[3, true, false], [6, false, false], [8, false, true]], draft: [true, "Pending edit", "Record 1"] });
 });
 
 test("append during an unfinished prefix preserves old tail records without duplicate binding", async ({ page }) => {
@@ -705,16 +727,16 @@ test("5,000-row viewport admission never constructs offscreen records or rebinds
 
 test("positive viewport delay schedules materialized records rather than thousands of offscreen IDs", async ({ page }) => {
   const result = await page.evaluate(async () => {
-    const h = window.progressiveFixture, originalTimer = window.setTimeout; let calls = 0;
-    window.setTimeout = ((handler: TimerHandler, timeout?: number, ...args: unknown[]) => {
+    const h = window.progressiveFixture, browser: Window = window, originalTimer = browser.setTimeout; let calls = 0;
+    browser.setTimeout = (handler, timeout, ...args) => {
       if (timeout === 1) calls++;
-      return originalTimer.call(window, handler, timeout, ...args);
-    }) as typeof window.setTimeout;
+      return originalTimer.call(browser, handler, timeout, ...args);
+    };
     try {
       h.reset(5000, { progressive: { size: 5000, delay: 1 }, viewport: { root: h.root, estimate: 100, overscan: 2 } });
       const result = await h.grid.whenBound();
       return { result, calls, after: h.after.length, clones: h.clones };
-    } finally { window.setTimeout = originalTimer; }
+    } finally { browser.setTimeout = originalTimer; }
   });
   expect(result.result).toMatchObject({ available: 5000, first: true, last: true });
   expect(result.after).toBeGreaterThan(0); expect(result.after).toBeLessThan(40);

@@ -231,7 +231,9 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
         (scope !== "visible" && scope !== "filtered" && scope !== "store") || ownedMasters.has(element)) {
       throw listError("LIST_CHECK", "Each All control needs an available checkbox outside the template and an explicit row scope.");
     }
-    return { element, scope: scope as GridRowScope, checked: element.checked, mixed: element.indeterminate, disabled: element.disabled };
+    return { element, scope: scope as GridRowScope, checked: element.checked,
+      mixed: element.indeterminate, disabled: element.disabled,
+      projected: { checked: element.checked, indeterminate: element.indeterminate } };
   });
   if (new Set(masters.map(master => master.element)).size !== masters.length) {
     throw listError("LIST_CHECK", "An All checkbox cannot be bound more than once.");
@@ -910,9 +912,11 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
           input.disabled = authoredCheckDisabled[index] || !checkable;
         }
       }
-      if (includeMasters) for (const { element, scope, disabled: originallyDisabled } of masters) {
+      if (includeMasters) for (const master of masters) {
+        const { element, scope, disabled: originallyDisabled } = master;
         const state = selection.checkState(scope);
         current();
+        master.projected = state;
         element.checked = state.checked;
         element.indeterminate = state.indeterminate;
         element.disabled = originallyDisabled || !state.total || checkMode === "single" && state.total > 1;
@@ -1388,16 +1392,24 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
     if (master && event.currentTarget !== input) return;
     const record = master ? undefined : eventRecord(input);
     if (!master && !record?.checks.includes(input)) return;
-    selectionWritable();
     try {
-      if (!available(input)) return;
-      if (master) selection.checkAll(input.checked, master.scope, event);
-      else {
-        const ids = new Set(checkMode === "single" && input.checked ? [] : selection.checkedIds());
-        if (input.checked) ids.add(record!.id); else ids.delete(record!.id);
-        selection.setChecked([...ids], event);
+      selectionWritable();
+      if (available(input)) {
+        if (master) selection.checkAll(input.checked, master.scope, event);
+        else selection.setRowChecked(record!.id, input.checked, event);
       }
-    } finally { if (!disposed) syncSelection(); }
+      if (!disposed) syncSelection();
+    } catch (cause) {
+      if (!disposed) {
+        if (master) {
+          input.checked = master.projected.checked;
+          input.indeterminate = master.projected.indeterminate;
+        } else if (eventRecord(input) === record) {
+          input.checked = selection.membership(selection.checkedIds()).has(record!.id);
+        }
+      }
+      throw cause;
+    }
   }
 
   let unsubscribe = () => {};

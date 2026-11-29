@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
+import { AxeBuilder } from "@axe-core/playwright";
 import type { Rows } from "../../src/data/index.js";
 import type { GridHandle } from "../../src/ui/index.js";
 import type { bindGrid } from "../../src/ui/grid.js";
@@ -289,6 +289,64 @@ test("last-row reveal stays above a sticky footer after height and managed colum
       footer: h.table.tFoot!.rows[0].cells[0].colSpan };
   });
   expect(result).toMatchObject({ count: "504", footer: 2 }); expect(result.delta).toBeLessThan(2); expect(result.mounted).toBeLessThan(80);
+});
+
+test("pinned columns and authored vertical bands keep the virtual tail visible through height and column changes", async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const h = window.geometry, id = h.rows.entries().at(-1)!.id;
+    h.rebind({ columns: [{ key: "person", width: 240, pinned: true }, { key: "score", width: 140, pinned: true }, { key: "choice", width: 620 }] });
+    h.grid.select(id); h.grid.reveal(id, { block: "end" }); await h.settle();
+    const field = h.field(id)!;
+    field.focus({ preventScroll: true }); field.value = "Pinned draft"; field.setSelectionRange(2, 6);
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+
+    async function measureAcrossScroll() {
+      const row = h.field(id)!.closest("tr")!, head = h.table.tHead!.rows, foot = h.table.tFoot!.rows;
+      const cells = [head[1], row, foot[1]].map(tr => [...tr.cells]);
+      const positions = () => cells.map(track => track.map(cell => cell.getBoundingClientRect().left));
+      h.root.scrollLeft = 0; await h.settle();
+      const before = positions();
+      h.root.scrollLeft = 180; await h.settle();
+      const x = h.root.scrollLeft, top = h.root.getBoundingClientRect().top + h.root.clientTop;
+      const header = head[0].cells[0].getBoundingClientRect(), upperFooter = foot[0].cells[0].getBoundingClientRect();
+      const lowerFooter = foot[1].cells[0].getBoundingClientRect();
+      return { x, y: h.root.scrollTop, keys: cells.map(track => track.map(cell => cell.dataset.column)),
+        pins: cells.map(track => track.map(cell => cell.getAttribute("data-pinned-column"))),
+        shifts: positions().map((track, index) => track.map((left, column) => left - before[index][column] + (column === 2 ? x : 0))),
+        bandEdges: [header.top - top, head[1].cells[0].getBoundingClientRect().top - header.bottom,
+          lowerFooter.top - upperFooter.bottom, lowerFooter.bottom - top - h.root.clientHeight,
+          row.getBoundingClientRect().bottom - upperFooter.top],
+        width: row.cells[0].getBoundingClientRect().width, mounted: h.mounted().length };
+    }
+
+    const initial = await measureAcrossScroll();
+    h.handle.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+    const [person, score, choice] = h.grid.columns();
+    h.grid.setColumns([{ ...score, width: 270 }, person, choice]); await h.settle();
+    h.root.scrollLeft = 180; h.root.scrollTop -= 160; await h.settle();
+    const beforeReveal = { x: h.root.scrollLeft, y: h.root.scrollTop };
+    h.grid.reveal(id, { block: "end" }); await h.settle();
+    const reveal = { x: h.root.scrollLeft - beforeReveal.x, y: h.root.scrollTop - beforeReveal.y };
+    const changed = await measureAcrossScroll();
+    const active = { same: h.field(id) === field, focus: document.activeElement === field, caret: [field.selectionStart, field.selectionEnd],
+      draft: field.value, id: h.grid.selected(), raw: h.rows.get(id)!.value.name, writes: h.rows.changes().length,
+      logicalRows: h.table.getAttribute("aria-rowcount"), height: h.root.getBoundingClientRect().height };
+    h.grid.dispose(); await h.settle();
+    const restored = h.root.outerHTML === h.originalRoot && h.table.outerHTML === h.originalTable && h.handle.outerHTML === h.originalHandle;
+    return { initial, changed, reveal, active, restored };
+  });
+  expect(result.initial.keys).toEqual(Array(3).fill(["person", "score", "choice"]));
+  expect(result.changed.keys).toEqual(Array(3).fill(["score", "person", "choice"]));
+  expect(result.changed.width).toBeGreaterThan(result.initial.width);
+  expect(Math.abs(result.reveal.x)).toBeLessThan(1); expect(result.reveal.y).toBeGreaterThan(100);
+  for (const sample of [result.initial, result.changed]) {
+    expect(sample.x).toBeGreaterThan(100); expect(sample.y).toBeGreaterThan(100);
+    expect(sample.pins).toEqual(Array(3).fill(["true", "true", null])); expect(sample.mounted).toBeLessThan(80);
+    for (const error of [...sample.shifts.flat(), ...sample.bandEdges]) expect(Math.abs(error)).toBeLessThan(2);
+  }
+  expect(result.active).toEqual({ same: true, focus: true, caret: [2, 6], draft: "Pinned draft", id: 500,
+    raw: "Employee 500", writes: 0, logicalRows: "504", height: 410 });
+  expect(result.restored).toBe(true);
 });
 
 test("explicit alignment survives remeasurement of a cached row after virtual remount", async ({ page }) => {

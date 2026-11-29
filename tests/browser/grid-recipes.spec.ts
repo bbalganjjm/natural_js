@@ -136,6 +136,42 @@ test("application membership append and replacement preserve independent sets an
     afterReplace: { active: null, batch: [], checked: [], oldMissing: true, newIdentity: true, oldSnapshot: "Record 1" } });
 });
 
+test("a new search explicitly resets sort filters and first page without replacing the Grid owner", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    const h = window.gridRecipes;
+    h.rebind({ initialPage: { page: 1, size: 2 }, filters: { note: { value: row => row.team } } });
+    const grid = h.grid, header = h.table.tHead!.querySelector<HTMLTableCellElement>('th[data-column="person"]')!;
+    const counts = (scope: "visible" | "filtered") => grid.rowIds(scope).map(id => h.rows.get(id)!.value.count);
+    grid.setSort((a, b) => b.count - a.count, { column: header, direction: "descending" });
+    grid.setFilter(row => row.count <= 8);
+    grid.setColumnFilter("note", ["Even"]);
+    grid.setPage({ page: 2, size: 2 });
+    grid.select(2); grid.setChecked([4]);
+    const before = { filtered: counts("filtered"), visible: counts("visible"), sort: header.getAttribute("aria-sort") };
+    const next = [30, 11, 20].map((count, index) => ({ ...h.rows.get(1)!.value, count, name: `New ${count}`, team: index % 2 ? "Even" : "Odd" }));
+    const search = document.createElement("button");
+    search.type = "button"; search.textContent = "New search"; h.root.before(search);
+    search.addEventListener("click", () => {
+      grid.setSort(null);
+      grid.setFilter(null);
+      grid.setColumnFilter("note", null);
+      grid.setPage({ page: 1, size: 2 });
+      h.rows.replace(next);
+    }, { once: true });
+    search.focus(); search.click();
+    const after = { filtered: counts("filtered"), visible: counts("visible"), sort: header.getAttribute("aria-sort"),
+      column: grid.columnFilter("note"), choices: grid.filterChoices("note").map(choice => [choice.value, choice.count]),
+      page: grid.page(), selected: grid.selectedIds(), checked: grid.checkedIds(), oldRowRemoved: h.rows.get(2) === undefined,
+      owner: grid === h.grid && header === h.table.tHead!.querySelector('th[data-column="person"]'),
+      focused: document.activeElement === search };
+    search.remove();
+    return { before, after };
+  });
+  expect(result).toEqual({ before: { filtered: [8, 6, 4, 2], visible: [4, 2], sort: "descending" },
+    after: { filtered: [30, 11, 20], visible: [30, 11], sort: null, column: null, choices: [["Odd", 2], ["Even", 1]],
+      page: { page: 1, size: 2, total: 3, pages: 2 }, selected: [], checked: [], oldRowRemoved: true, owner: true, focused: true } });
+});
+
 test("native listeners registered after Grid observe drafts commits validation failures and latest custom-event snapshots", async ({ page }) => {
   const result = await page.evaluate(() => {
     const h = window.gridRecipes, original = h.rows.get(1)!;
@@ -235,6 +271,38 @@ test("authored templates headers and native column topology support controlled d
     restored: true, displayed: "Odd", editedRestored: true });
 });
 
+test("legacy numeric visibility resolves authored keys before a modern group reorder", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    const h = window.gridRecipes, [first, second] = h.rows.entries();
+    const authored = h.grid.columns(), legacyKeys = authored.map(column => column.key);
+    const header = h.table.querySelector<HTMLTableCellElement>('thead [data-columns="settings note"]')!;
+    const input = h.field(first.id, "count");
+    const stored = h.rows.entries();
+    h.grid.select(first.id); h.grid.setChecked([second.id]);
+    input.value = "Pending count";
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    h.grid.setColumns([authored[0], { ...authored[2], width: 220 }, authored[1]]);
+    const visibility = (indices: number | readonly number[], hidden: boolean) => {
+      const keys = new Set((typeof indices === "number" ? [indices] : indices).map(index => legacyKeys[index]));
+      h.grid.setColumns(h.grid.columns().map(column => keys.has(column.key) ? { ...column, hidden } : column));
+    };
+    visibility(1, true);
+    const single = { span: header.colSpan, hidden: h.grid.columns().filter(column => column.hidden).map(column => column.key),
+      noteRemains: h.field(first.id, "profile.note").isConnected };
+    visibility([1, 2], true);
+    const twoHidden = !header.isConnected && !input.isConnected;
+    visibility([1, 2], false);
+    return { legacyKeys, single, twoHidden, reattached: header.isConnected && header.colSpan === 2,
+      columns: h.grid.columns().map(column => ({ key: column.key, width: column.width, hidden: !!column.hidden })),
+      draft: h.field(first.id, "count") === input && input.value === "Pending count" && input.getAttribute("aria-invalid") === "true",
+      state: h.rows.entries() === stored && h.grid.selected() === first.id && h.grid.checkedIds()[0] === second.id };
+  });
+  expect(result).toEqual({ legacyKeys: ["person", "settings", "note"], single: { span: 1, hidden: ["settings"], noteRemains: true },
+    twoHidden: true, reattached: true,
+    columns: [{ key: "person", width: undefined, hidden: false }, { key: "note", width: 220, hidden: false },
+      { key: "settings", width: undefined, hidden: false }], draft: true, state: true });
+});
+
 test("authored native defaults compose row creation without inheriting current edits or mutable output", async ({ page }) => {
   const result = await page.evaluate(() => {
     const h = window.gridRecipes;
@@ -252,4 +320,104 @@ test("authored native defaults compose row creation without inheriting current e
   expect(result).toEqual({ value: { name: "Authored person", count: 7, active: true, choice: "a", profile: { note: "Authored note" }, team: "Application team" },
     status: "insert", first: true, selected: true, old: "Existing edit", rendered: "Authored person",
     nextDefaults: { name: "Authored person", count: 7, active: true, choice: "a", profile: { note: "Authored note" } } });
+});
+
+test("an authored Form inside a Grid row adopts late fields and keeps its draft across viewport mounts", async ({ page }) => {
+  const state = await page.evaluateHandle(async ({ gridUrl, formUrl }) => {
+    const { bindGrid } = await import(gridUrl) as typeof import("../../src/ui/grid.js");
+    const { bindForm } = await import(formUrl) as typeof import("../../src/ui/form.js");
+    const h = window.gridRecipes;
+    h.stopObserving();
+    h.grid.dispose();
+    const slot = document.createElement("div");
+    slot.dataset.extraSlot = "";
+    h.table.querySelector('tbody[data-row-template] td[data-column="note"]')!.append(slot);
+    const authored = h.table.outerHTML;
+    const [first, second] = h.rows.entries();
+    const profile = { ...first.value.profile, extra: "Stored extra" };
+    h.rows.set(first.id, "profile", profile);
+    const editor = document.createElement("div");
+    const grid = bindGrid(h.table, {
+      rows: h.rows, viewport: { root: h.root, estimate: 96, overscan: 1 },
+      onRowBind({ row, elements, own }) {
+        if (row.id !== first.id) return;
+        const target = elements[0].querySelector<HTMLElement>("[data-extra-slot]")!;
+        if (editor.parentElement !== target) target.append(editor);
+        own(() => { if (editor.parentElement === target && !h.table.contains(target)) editor.remove(); });
+      }
+    });
+    grid.setChecked([second.id]);
+    const form = bindForm(editor, { rows: h.rows });
+    form.bind(first.id);
+    const originalSlot = editor.parentElement;
+    const other = h.table.querySelectorAll<HTMLInputElement>('tbody input[data-field="name"]')[1];
+    const raw = () => Reflect.get(h.rows.get(first.id)!.value.profile, "extra");
+    const changes: unknown[] = [];
+    const stop = h.rows.subscribe(event => { if (event.changed) changes.push(raw()); });
+    return {
+      addField() {
+        editor.innerHTML = `<label>Extra <input data-field="profile.extra" required></label><output data-error-for="profile.extra"></output>`;
+        form.rescan();
+        form.refresh(["profile.extra"]);
+        return other === document.activeElement;
+      },
+      current() {
+        return { raw: raw(), changes, other: other.isConnected && other.value === "" &&
+          other.getAttribute("aria-invalid") === "true" && h.rows.get(second.id) === second,
+          checked: grid.checkedIds()[0] === second.id && grid.checkedIds().length === 1 };
+      },
+      save() {
+        const base = grid.validate(first.id), extra = form.validate();
+        const input = editor.querySelector("input")!, output = editor.querySelector("output")!;
+        const issue = extra.issues.find(item => item.field === "profile.extra");
+        return { base: base.valid, extra: extra.valid, error: issue?.rowId === first.id && issue.element === input &&
+          input.getAttribute("aria-describedby")?.split(/\s+/).includes(output.id) && output.textContent !== "",
+          payload: base.valid && extra.valid ? { extra: raw() } : null };
+      },
+      async offscreen() {
+        h.root.focus();
+        grid.reveal(h.rows.entries().at(-1)!.id);
+        await h.settle();
+        return editor.parentElement === null && !originalSlot?.isConnected;
+      },
+      async remount() {
+        const field = editor.querySelector("input");
+        grid.reveal(first.id);
+        await h.settle();
+        return h.table.contains(editor) && editor.parentElement !== originalSlot && editor.querySelector("input") === field;
+      },
+      close() {
+        const input = editor.querySelector("input")!;
+        form.dispose();
+        editor.remove();
+        grid.dispose();
+        input.value = "After disposal";
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        stop();
+        return { raw: raw(), changes, restored: h.table.outerHTML === authored && !input.isConnected &&
+          input.getAttribute("aria-describedby") === null && input.getAttribute("aria-invalid") === null };
+      }
+    };
+  }, { gridUrl: modules.grid, formUrl: source("../../src/ui/form.ts") });
+
+  const other = page.locator('tbody input[data-field="name"]').nth(1);
+  await other.fill("");
+  await other.press("Tab");
+  await other.focus();
+  await expect(other).toHaveAttribute("aria-invalid", "true");
+  expect(await state.evaluate(h => h.addField())).toBe(true);
+  const late = page.getByRole("textbox", { name: "Extra", exact: true });
+  await expect(late).toHaveValue("Stored extra");
+  await late.fill("Accepted edit");
+  expect(await state.evaluate(h => h.current())).toEqual({ raw: "Accepted edit", changes: ["Accepted edit"], other: true, checked: true });
+  await late.fill("");
+  expect(await state.evaluate(h => h.save())).toEqual({ base: true, extra: false, error: true, payload: null });
+  expect(await state.evaluate(h => h.offscreen())).toBe(true);
+  expect(await state.evaluate(h => h.save())).toMatchObject({ base: true, extra: false, payload: null });
+  expect(await state.evaluate(h => h.remount())).toBe(true);
+  await expect(late).toHaveValue("");
+  await expect(late).toHaveAttribute("aria-invalid", "true");
+  await late.fill("Repaired edit");
+  expect(await state.evaluate(h => h.save())).toMatchObject({ base: true, extra: true, payload: { extra: "Repaired edit" } });
+  expect(await state.evaluate(h => h.close())).toEqual({ raw: "Repaired edit", changes: ["Accepted edit", "Repaired edit"], restored: true });
 });

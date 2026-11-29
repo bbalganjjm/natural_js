@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
+import { AxeBuilder } from "@axe-core/playwright";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/m10/demo.html");
@@ -279,6 +279,7 @@ test("status views expose protected deletions, Undo, clean append and authored e
   await page.locator('[data-action="set-salary"]').click();
   await page.locator("[data-status-filter]").selectOption("modified");
   await expect(rows).toHaveCount(1);
+  await expect(page.locator("[data-status-filter-value]")).toHaveText('["insert","update","delete"]');
   await expect(rows.first()).toHaveAttribute("data-row-status", "update");
   await expect(rows.first().locator("[data-demo-row-status]")).toHaveText("Status: update");
   await rows.first().locator('[data-row-action="undo"]').click();
@@ -309,9 +310,30 @@ test("status views expose protected deletions, Undo, clean append and authored e
     .toMatchObject({ event: "append", total: 8, filtered: 8, visible: 8, mounted: 8 });
   await page.locator("[data-status-filter]").selectOption("empty");
   await expect(rows).toHaveCount(0);
+  await expect(page.locator("[data-status-filter-value]")).toHaveText("[]");
   await expect(page.locator("[data-grid] [data-empty]")).toContainText("No employees match");
   await page.locator("[data-status-filter]").selectOption("live");
   await expect(rows).toHaveCount(8);
+});
+
+test("the Grid source callbacks show raw employment before and after display binding", async ({ page }) => {
+  const active = page.locator('[data-grid] tbody [data-field="active"]').first();
+  await active.uncheck();
+  const observed = page.locator("[data-source-observer]");
+  await expect(observed).toContainText('"raw": false');
+  expect(JSON.parse(await observed.innerText())).toEqual({
+    key: "active", rowId: 1, phase: "val", raw: false, before: "Active", after: "Inactive"
+  });
+  const values = page.locator("[data-value-observer]");
+  expect(JSON.parse(await values.innerText())).toMatchObject({
+    TABLE: { field: "active", rowId: 1, phase: "val", value: "Inactive", raw: false }
+  });
+  await page.getByRole("checkbox", { name: "Show readable employment labels" }).uncheck();
+  await page.getByRole("button", { name: "Refresh shared value policy" }).click();
+  await expect(page.locator('[data-value-grid] [data-field="active"]').first()).toHaveText("false");
+  const latest = JSON.parse(await values.innerText());
+  expect(Object.keys(latest).sort()).toEqual(["FORM", "TABLE", "UL"]);
+  expect(latest.TABLE).toMatchObject({ field: "active", value: latest.TABLE.raw });
 });
 
 test("authored defaults feed a typed application factory and Undo removes only its inserted employee", async ({ page }) => {
@@ -614,6 +636,52 @@ test("bulk paste reports atomic rejection and applies typed cells with protected
   await expect(rows.first().locator('[data-field="salary"]')).toHaveValue("220");
   await expect(rows.nth(1).locator('[data-field="salary"]')).toHaveValue("250");
   await expect(page.locator("[data-paste-status]")).toContainText("Paste accepted");
+
+  await page.locator("[data-paste-validation]").selectOption("integrity");
+  await page.locator('[data-action="select-first"]').click();
+  await page.locator("[data-paste-field]").selectOption("salary");
+  await page.locator("[data-paste-text]").fill("50");
+  await page.locator('[data-action="paste"]').click();
+  await expect(page.locator("[data-paste-status]")).toHaveText("Paste applied. Validate changed rows before saving.");
+  await expect(rows.first().locator('[data-field="salary"]')).toHaveValue("50");
+  await expect(page.locator("[data-issues]")).toHaveText("No issues.");
+  await page.getByRole("button", { name: "Validate changed", exact: true }).click();
+  expect(JSON.parse(await page.locator("[data-issues]").innerText())).toMatchObject([{ rowId: 1, field: "salary" }]);
+});
+
+test("native Grid paste can turn off independently of the explicit paste action", async ({ page }) => {
+  const setting = page.getByRole("checkbox", { name: "Handle native paste in Grid fields" });
+  const salary = page.locator('[data-grid] tbody tr:not([data-row-template]) [data-field="salary"]').first();
+  const clipboardPaste = (text: string) => salary.evaluate((field, value) => {
+    const event = new ClipboardEvent("paste", { bubbles: true, cancelable: true });
+    const clipboardData = new DataTransfer(); clipboardData.setData("text/plain", value);
+    // Firefox discards clipboardData supplied to an untrusted ClipboardEvent constructor.
+    Object.defineProperty(event, "clipboardData", { value: clipboardData });
+    const recorded: [clipboard: boolean, prevented: boolean][] = [];
+    field.closest("table")!.addEventListener("paste", seen => {
+      recorded.push([seen instanceof ClipboardEvent, seen.defaultPrevented]);
+    }, { once: true });
+    field.dispatchEvent(event);
+    return recorded;
+  }, text);
+
+  await expect(setting).toBeChecked();
+  await setting.uncheck();
+  expect(await clipboardPaste("220")).toEqual([[true, false]]);
+  await expect(salary).toHaveValue("150");
+  await expect(page.locator("[data-changes]")).toHaveText("[]");
+  await page.locator('[data-action="select-first"]').click();
+  await page.locator("[data-paste-field]").selectOption("salary");
+  await page.locator("[data-paste-text]").fill("225");
+  await page.locator('[data-action="paste"]').click();
+  await expect(page.locator("[data-paste-status]")).toContainText("Paste accepted");
+  await expect(salary).toHaveValue("225");
+  await expect(page.locator("[data-event]")).toHaveText("setMany RowIds 1, changed true");
+
+  await setting.check();
+  await expect(salary).toHaveValue("225");
+  expect(await clipboardPaste("250")).toEqual([[true, true]]);
+  await expect(salary).toHaveValue("250");
 });
 
 test("viewport mode bounds a 5,000-row dataset and reveals a row without selecting it", async ({ page }) => {
@@ -756,6 +824,15 @@ test("authored row blocks share grouped controls, typed multiple choices and nat
   await two.locator('[data-field="date"]').first().fill("2026-11-01");
   await two.locator('[data-field="date"]').first().blur();
   await expect(three.locator('[data-field="date"]').first()).toHaveValue("2026-11-01");
+  const dateOpener = two.getByRole("button", { name: "Choose start date" }).nth(1);
+  const dateDialog = page.getByRole("dialog", { name: "Choose an assignment start date" });
+  await dateOpener.click();
+  await expect(dateDialog.locator('[data-date-value="2026-10-20"]')).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  await expect(dateDialog).toBeHidden();
+  await expect(dateOpener).toBeFocused();
+  await expect(three.locator('[data-field="date"]').nth(1)).toHaveValue("2026-10-21");
   await three.locator('[data-field="hours"]').first().focus();
   await page.keyboard.press("ArrowLeft");
   await expect(two.locator('[data-field="hours"]').first()).toHaveValue("7");
@@ -764,6 +841,7 @@ test("authored row blocks share grouped controls, typed multiple choices and nat
     mode: "office", channels: ["chat"], assignment: { selected: [1, 2] }, date: "2026-11-01", hours: 7
   });
   expect(state.records[1].value.mode).toBe("office");
+  expect(state.records[1].value.date).toBe("2026-10-21");
   await expect(two.locator('[data-field="team"] strong').first()).toHaveText("Platform");
   const image = two.locator('img[data-field="avatar"]').first();
   await expect(image).toHaveAttribute("src", /^data:image\/svg\+xml,/);

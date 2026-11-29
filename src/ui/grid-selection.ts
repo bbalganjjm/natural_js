@@ -23,6 +23,12 @@ export interface RowSelectionOptions<T extends object> {
   onCheckChange?: (change: GridIdsChange) => void;
 }
 
+function drainRejectedResult(value: unknown): void {
+  if (value !== null && (typeof value === "object" || typeof value === "function")) {
+    void Promise.resolve(value).catch(() => {});
+  }
+}
+
 export function createRowSelection<T extends object>(api: "bindGrid" | "bindList", rows: Rows<T>,
   options: RowSelectionOptions<T>, view: {
   visible: () => readonly RowId[];
@@ -80,6 +86,7 @@ export function createRowSelection<T extends object>(api: "bindGrid" | "bindList
     if (!predicate) return true;
     const allowed = predicate(row);
     if (typeof allowed !== "boolean") {
+      drainRejectedResult(allowed);
       fail(code(kind), `A ${component} row eligibility callback must return a boolean.`, { id });
     }
     return allowed;
@@ -128,8 +135,10 @@ export function createRowSelection<T extends object>(api: "bindGrid" | "bindList
   function allowed<TChange>(hook: ((change: TChange) => boolean | void) | undefined,
     change: TChange, unchanged: () => void, kind: Kind): boolean {
     const result = hook?.(change);
+    const invalid = result !== undefined && typeof result !== "boolean";
+    if (invalid) drainRejectedResult(result);
     unchanged();
-    if (result !== undefined && typeof result !== "boolean") {
+    if (invalid) {
       fail(code(kind), `A ${component} before-change callback must return a boolean or undefined.`);
     }
     return result !== false;
@@ -196,6 +205,12 @@ export function createRowSelection<T extends object>(api: "bindGrid" | "bindList
     eligible,
     setSelected,
     setChecked,
+    setRowChecked(id: RowId, checked: boolean, event: Event): void {
+      const ids = new Set(checkMode === "single" && checked ? [] : checks);
+      if (checked) ids.add(id);
+      else ids.delete(id);
+      setChecked([...ids], event);
+    },
     select(id: RowId | null, event: Event | null = null): boolean {
       const unchanged = checkpoint("selection");
       if (id !== null) checkedIds([id], "selection");

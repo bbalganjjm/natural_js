@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
+import { AxeBuilder } from "@axe-core/playwright";
 
 declare global {
   interface Window {
@@ -154,6 +154,109 @@ test("Team preview, Apply and Enter, app All and None expose the exact current c
   await search.press("Enter");
   await expect(search).toHaveValue("");
   await expect(page.locator(mainRows)).toHaveCount(6);
+});
+
+test("two authored label sets drive the same Grid filters, chooser and detail popup", async ({ page }) => {
+  const labels = {
+    sort: ['aria-label="%"', "Sort by employee name", "Order employee names"],
+    search: ['>% <input type="search" data-filter-search="team"', "Search choices", "Find team values"],
+    values: ['>% <select multiple size="2" data-filter-column="team"', "Distinct teams", "Available team values"],
+    apply: ['data-apply-filter="team" data-needs-grid>%</button>', "Apply", "Use matching teams"],
+    all: ['data-action="all-team-values" data-needs-grid>%</button>', "All", "Include all teams"],
+    none: ['data-action="no-team-values" data-needs-grid>%</button>', "None", "Exclude all teams"],
+    reset: ['data-clear-filter="team" data-needs-grid>%</button>', "Reset", "Reset team filter"],
+    filterCount: ['>%: <output data-filter-count', "Selected choices", "Included team values"],
+    empty: ['<output role="status">%</output>', "No employees match the current status and filters.", "The register has no matching records."],
+    chooser: ['data-action="show-columns" data-needs-grid>%</button>', "Choose columns", "Open field chooser"],
+    summary: ["<summary>%</summary>", "Choose visible data columns", "Fields shown in the register"],
+    allColumns: ["data-column-all data-needs-grid checked> %</label>", "All data columns", "Every record field"],
+    column: ['data-visible-column="email" data-needs-grid checked> %</label>', "Email", "Work address"],
+    columnCount: ['>%: <output data-column-count', "Visible data columns", "Fields currently shown"],
+    more: ['data-row-action="detail-popup">%</button>', "Popup details", "Open record card"],
+    dialog: ['data-detail-dialog aria-label="%"', "Employee details popup", "Record card"],
+    previous: ["data-detail-previous>%</button>", "Previous employee", "Earlier record"],
+    next: ["data-detail-next>%</button>", "Next employee", "Later record"],
+    close: ["data-detail-close>%</button>", "Close details", "Close record card"]
+  } as const;
+
+  for (const version of [1, 2] as const) {
+    if (version === 2) {
+      await page.route(/\/m10\/demo\.html\?labels=alternate$/, async route => {
+        const response = await route.fetch();
+        let body = await response.text();
+        for (const [anchor, original, alternate] of Object.values(labels)) {
+          const markup = anchor.replace("%", original);
+          expect(body).toContain(markup);
+          body = body.replaceAll(markup, anchor.replace("%", alternate));
+        }
+        body = body.replaceAll('<output data-detail-state aria-live="polite">', '<output data-detail-state aria-live="polite" aria-label="Record position">')
+          .replaceAll('<output data-detail-error role="status">', '<output data-detail-error role="status" aria-label="Record validation">');
+        await route.fulfill({ response, body });
+      });
+      await page.goto("/m10/demo.html?labels=alternate");
+    }
+    const named = (key: keyof typeof labels) => ({ name: labels[key][version], exact: true });
+    const grid = page.locator("[data-grid]"), header = grid.locator('thead th[data-column="team"]');
+    const rows = page.locator(mainRows), search = header.getByRole("searchbox", named("search"));
+    const choices = header.getByRole("listbox", named("values"));
+    const filterCount = header.getByText(labels.filterCount[version], { exact: false }).filter({ has: page.locator("[data-filter-count]") });
+    await expect(rows).toHaveCount(6);
+    await expect(choices.getByRole("option")).toHaveText(["Platform (3)", "Support (3)"]);
+    await search.fill("plat");
+    await header.getByRole("button", named("apply")).press("Enter");
+    await expect(rows).toHaveCount(3);
+    await expect(filterCount.locator("[data-filter-count]")).toHaveText("1 / 2");
+    expect(await choices.locator("option:checked").getAttribute("value")).toBe("Platform");
+    await header.getByRole("button", named("reset")).press("Enter");
+    await expect(rows).toHaveCount(6);
+    await expect(search).toHaveValue("plat");
+    await header.getByRole("button", named("none")).press("Enter");
+    await expect(rows).toHaveCount(0);
+    await expect(grid.locator("tfoot").getByRole("status")).toHaveText(labels.empty[version]);
+    await header.getByRole("button", named("all")).press("Enter");
+    await expect(rows).toHaveCount(6);
+    await expect(search).toHaveValue("");
+    await expect(filterCount.locator("[data-filter-count]")).toHaveText("2 / 2");
+
+    const chooser = page.locator("[data-column-chooser]"), summary = chooser.locator("summary");
+    await expect(summary).toHaveText(labels.summary[version]);
+    await summary.click();
+    await grid.getByRole("button", named("chooser")).press("Enter");
+    await expect(summary).toBeFocused();
+    const columnCount = chooser.getByText(labels.columnCount[version], { exact: false }).filter({ has: page.locator("[data-column-count]") });
+    await chooser.getByRole("checkbox", named("column")).uncheck();
+    await expect(columnCount.locator("[data-column-count]")).toHaveText("7 / 8");
+    const allColumns = chooser.getByRole("checkbox", named("allColumns"));
+    await allColumns.check();
+    await allColumns.uncheck();
+    await expect(columnCount.locator("[data-column-count]")).toHaveText("0 / 8");
+
+    const more = rows.first().getByRole("button", named("more"));
+    await more.press("Enter");
+    const dialog = page.getByRole("dialog", named("dialog"));
+    const position = version === 2 ? dialog.getByRole("status", { name: "Record position" }) : dialog.locator("[data-detail-state]");
+    const error = version === 2 ? dialog.getByRole("status", { name: "Record validation" }) : dialog.locator("[data-detail-error]");
+    const previous = dialog.getByRole("button", named("previous")), next = dialog.getByRole("button", named("next"));
+    await expect(previous).toBeDisabled();
+    await expect(position).toContainText("RowId 1:");
+    const salary = dialog.locator('[data-field="salary"]');
+    await salary.fill("50");
+    await next.press("Enter");
+    await expect(position).toContainText("RowId 1:");
+    await expect(error).toHaveText("Salary must be at least 100.");
+    await salary.fill("180");
+    await next.press("Enter");
+    await expect(position).toContainText("RowId 2:");
+    await previous.press("Enter");
+    await expect(position).toContainText("RowId 1:");
+    await dialog.getByRole("button", named("close")).press("Enter");
+    await expect(dialog).toBeHidden();
+    await expect(more).toBeFocused();
+    await allColumns.check();
+    await grid.getByRole("button", named("sort")).press("Enter");
+    await expect(grid.locator('thead th[data-column="name"]')).toHaveAttribute("aria-sort", "ascending");
+    await expect(grid.locator("thead")).toHaveCount(1);
+  }
 });
 
 test("another typed column filter retains enabled selected zero-count Team choices", async ({ page }) => {

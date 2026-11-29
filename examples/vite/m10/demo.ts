@@ -64,6 +64,7 @@ const viewportState = find<HTMLOutputElement>("[data-viewport-state]");
 const sort = find<HTMLSelectElement>("[data-sort]");
 const filter = find<HTMLSelectElement>("[data-filter]");
 const statusFilter = find<HTMLSelectElement>("[data-status-filter]");
+const statusFilterValue = find<HTMLElement>("[data-status-filter-value]");
 const statusViews: Record<string, readonly RowStatus[]> = {
   live: ["clean", "insert", "update"], modified: ["insert", "update", "delete"],
   deleted: ["delete"], all: ["clean", "insert", "update", "delete"], empty: []
@@ -119,6 +120,7 @@ const actionCallback = find<HTMLOutputElement>("[data-action-callback]");
 const postEdit = find<HTMLOutputElement>("[data-post-edit]");
 const eventOutput = find<HTMLOutputElement>("[data-event]");
 const salaryInput = find<HTMLInputElement>("[data-new-salary]");
+const nativePaste = find<HTMLInputElement>("[data-native-paste]");
 const pasteValidation = find<HTMLSelectElement>("[data-paste-validation]");
 const pasteText = find<HTMLTextAreaElement>("[data-paste-text]");
 const pasteField = find<HTMLSelectElement>("[data-paste-field]");
@@ -265,6 +267,7 @@ function refresh(): void {
   const snapshotId = inspectedId ?? id;
   const inspected = snapshotId === null ? null : rows.get(snapshotId) ?? null;
   const page = grid?.page() ?? null;
+  statusFilterValue.textContent = grid ? JSON.stringify(grid.statusFilter()) : "Grid unbound.";
   selection.textContent = row ? `Selected RowId ${id}: ${row.value.name}` : "No row selected";
   snapshot.textContent = inspected ? JSON.stringify(inspected, null, 2) : "Select a row.";
   originalOutput.textContent = snapshotId === null ? "Select or inspect a loaded row." : JSON.stringify(rows.original(snapshotId) ?? null, null, 2);
@@ -528,7 +531,7 @@ function bind(): void {
     viewport: viewportChoice.checked ? { root: scrollRoot, estimate: 150, overscan: 3 } : undefined,
     heightResize: { root: scrollRoot, handle: find<HTMLButtonElement>("[data-resize-height]"), min: 160, max: 800 },
     initialPage,
-    paste: true,
+    paste: nativePaste.checked,
     pasteValidation: pastePolicy,
     onPaste(result) {
       showValidation(result);
@@ -922,10 +925,10 @@ for (const control of [selectionMode, toggleSelection, selectOnRowClick, disable
     refresh();
   });
 }
-for (const control of [checkMode, validateOn, autoValidate, revealInvalid, lastInvalid, pasteValidation]) {
+for (const control of [checkMode, validateOn, autoValidate, revealInvalid, lastInvalid, nativePaste, pasteValidation]) {
   control.addEventListener("change", () => {
     if (grid) { disposeGrid(); bind(); }
-    status.textContent = "Check or validation policy changed; selection, checks and uncommitted edits were cleared. Committed Rows changes remain.";
+    status.textContent = "Grid policy changed. Selection, checks and uncommitted edits were cleared. Committed Rows changes remain.";
     refresh();
   });
 }
@@ -991,6 +994,7 @@ const blockValues: readonly BlockRecord[] = Array.from({ length: 4 }, (_, index)
 });
 const blockRows = createRows(blockValues);
 const blockRoot = find<HTMLElement>("[data-block-demo]");
+const blockDateDialog = find<HTMLDialogElement>("[data-block-date-dialog]");
 const blockStatus = find<HTMLOutputElement>("[data-block-status]");
 const blockState = find<HTMLElement>("[data-block-state]");
 const blockDepartment = find<HTMLInputElement>("[data-block-department]");
@@ -1009,6 +1013,7 @@ function refreshBlocks(): void {
 const blockGrids = [...blockRoot.querySelectorAll<HTMLTableElement>("[data-block-grid]")].map(element => bindGrid(element, {
   rows: blockRows,
   columns: [{ key: "record", pinned: true }, { key: "department" }, { key: "team" }, { key: "person" }, { key: "shift" }],
+  dateEditor: element.dataset.blockGrid === "two" ? { dialog: blockDateDialog } : undefined,
   paste: true,
   parse: { hours: Number },
   render: {
@@ -1054,16 +1059,30 @@ refreshBlocks();
 
 const valueLabels = find<HTMLInputElement>("[data-value-labels]");
 const valueObserver = find<HTMLElement>("[data-value-observer]");
+const valueObservations: Record<string, unknown> = {};
+const sourceObserver = find<HTMLElement>("[data-source-observer]");
+let beforeSourceText: string | null = null;
 const sharedValueOptions = {
   beforeBindValue: (value: unknown, context: ValueBindContext) => valueLabels.checked ? employmentValue(value, context) : undefined,
   onBindValue(value: unknown, context: ValueBindContext) {
-    valueObserver.textContent = JSON.stringify({ component: context.element.closest("form, table, ul")?.tagName,
-      field: context.field, rowId: context.rowId, phase: context.phase, value, raw: context.values[context.field] }, null, 2);
+    const component = context.element.closest("form, table, ul")?.tagName;
+    if (!component) return;
+    valueObservations[component] = {
+      field: context.field, rowId: context.rowId, phase: context.phase, value, raw: context.values[context.field]
+    };
+    valueObserver.textContent = JSON.stringify(valueObservations, null, 2);
   }
 };
 const valueForm = bindForm(find<HTMLFormElement>("[data-value-form]"), { rows, ...sharedValueOptions });
 const valueGrid = bindGrid(find<HTMLTableElement>("[data-value-grid]"), {
-  rows, ...sharedValueOptions, initialPage: { page: 1, size: 2 }
+  rows, ...sharedValueOptions, initialPage: { page: 1, size: 2 },
+  beforeSourceBind(_raw, { key, elements }) {
+    if (key === "active") beforeSourceText = elements[0]?.textContent ?? null;
+  },
+  onSourceBind(raw, { key, row, phase, elements }) {
+    if (key === "active") sourceObserver.textContent = JSON.stringify({ key, rowId: row.id, phase, raw,
+      before: beforeSourceText, after: elements[0]?.textContent ?? null }, null, 2);
+  }
 });
 const valueList = bindList(find<HTMLUListElement>("[data-value-list]"), { rows, ...sharedValueOptions });
 valueList.setPage({ page: 1, size: 2 });

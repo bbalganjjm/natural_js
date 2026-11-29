@@ -80,6 +80,36 @@ for (const layout of ["ledger", "notebook"]) {
   });
 }
 
+test("authored two-state name sort alternates ascending and descending with a stable native header", async ({ page }) => {
+  await page.goto("/m10/columns.html");
+  const screen = page.locator('[data-column-layout="ledger"]');
+  const sibling = page.locator('[data-column-layout="notebook"]');
+  const sort = screen.getByRole("button", { name: "Sort by name", exact: true });
+  const header = screen.locator('thead th[data-column="name"]');
+  const names = screen.locator('tbody [data-field="name"]');
+  const ascending = ["Ledger 01", "Ledger 02", "Ledger 03"];
+  const descending = ["Ledger 08", "Ledger 07", "Ledger 06"];
+  await expect(sort).toBeEnabled();
+  await expect(header).toHaveAttribute("aria-sort", "none");
+  for (const [key, direction, order] of [
+    ["Enter", "ascending", ascending], ["Space", "descending", descending], ["Enter", "ascending", ascending]
+  ] as const) {
+    await sort.press(key);
+    await expect(header).toHaveAttribute("aria-sort", direction);
+    await expect(names).toHaveText(order);
+    await expect(sort).toBeFocused();
+  }
+  await expect(sibling.locator('thead th[data-column="name"]')).toHaveAttribute("aria-sort", "none");
+  await screen.locator('[data-column-action="dispose"]').click();
+  await expect(header).toHaveAttribute("aria-sort", "none");
+  await screen.locator('[data-column-action="rebind"]').click();
+  await expect(header).toHaveAttribute("aria-sort", "ascending");
+  await expect(names).toHaveText(ascending);
+  await sort.press("Space");
+  await expect(header).toHaveAttribute("aria-sort", "descending");
+  await expect(names).toHaveText(descending);
+});
+
 test("authored pointer resize preview updates the next pinned column and Escape restores its position", async ({ page }) => {
   await page.goto("/m10/columns.html");
   const screen = page.locator('[data-column-layout="ledger"]');

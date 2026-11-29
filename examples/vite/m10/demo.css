@@ -24,6 +24,7 @@ fieldset textarea { width: 100%; resize: vertical; }
 .button-row { display: flex; flex-wrap: wrap; gap: .4rem; margin: .35rem 0; }
 .button-row button { flex: 1 1 auto; }
 fieldset p { margin: .5rem 0 0; }
+[data-status-filter-value] { overflow-wrap: anywhere; }
 .column-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem; margin-top: .5rem; }
 .column-choices label, details > .check-label { display: flex; gap: .35rem; align-items: center; }
 [data-column-chooser] { margin-bottom: .75rem; }
@@ -39,6 +40,9 @@ button[data-resize-height] { width: 100%; margin-top: .35rem; cursor: ns-resize;
 .employee-details { margin: 1rem 0; }
 .employee-detail-dialog { width: min(38rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); overflow-y: auto; border: 1px solid #718398; border-radius: .5rem; padding: 1rem; }
 .employee-detail-dialog::backdrop { background: #17253a80; }
+[data-block-date-dialog] { width: min(30rem, calc(100% - 1rem)); max-height: calc(100dvh - 1rem); overflow: auto; }
+[data-block-date-dialog] :is(th, td) { padding: .2rem; text-align: center; }
+[data-block-date-dialog] [data-date-day] { width: 100%; min-block-size: 2rem; padding: .1rem; }
 .employee-detail-page { min-width: 0; }
 .employee-detail-page > label { display: grid; gap: .25rem; }
 .employee-detail-page output { overflow-wrap: anywhere; }

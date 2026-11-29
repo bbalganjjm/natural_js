@@ -20,15 +20,18 @@ const modules = { ui: source("../../src/ui/index.ts"), data: source("../../src/d
 test.beforeEach(async ({ page }) => {
   await page.routeWebSocket(/127\.0\.0\.1:4173/, socket => socket.close()); await page.goto("/");
   await page.evaluate(async modules => {
-    const [{ bindGrid, bindList }, { createRows }] = await Promise.all([import(modules.ui), import(modules.data)]);
+    const [{ bindGrid, bindList }, { createRows }] = await Promise.all([
+      import(modules.ui) as Promise<typeof import("../../src/ui/index.js")>,
+      import(modules.data) as Promise<typeof import("../../src/data/index.js")>
+    ]);
     window.selectionCapture = { api: { bindGrid, bindList, createRows }, open(kind, options = {}) {
       const root = document.createElement(kind === "Grid" ? "table" : "ul"); root.setAttribute("aria-label", "Captured " + kind);
       root.innerHTML = kind === "Grid" ? '<caption>Captured selection</caption><thead><tr><th scope="col">Name</th><th scope="col"><label>All rows <input type="checkbox" data-check-all="visible"></label></th></tr></thead><tbody><tr data-row-template><th scope="row"><button type="button" data-select-row><span data-field="name"></span></button></th><td><label>Check <input type="checkbox" data-check-row></label></td></tr></tbody>'
         : '<li data-row-template><button type="button" data-select-row><span data-field="name"></span></button></li>';
       document.body.append(root); const rows = createRows<Item>([{ name: "Ada", selectable: true, checkable: true }, { name: "Grace", selectable: true, checkable: true }, { name: "Blocked", selectable: false, checkable: false }]);
       const configuration = Object.create(options); Object.defineProperty(configuration, "rows", { value: rows });
-      const grid = kind === "Grid" ? bindGrid(root as HTMLTableElement, configuration) : undefined;
-      const list = kind === "List" ? bindList(root as HTMLUListElement, configuration) : undefined;
+      const grid = kind === "Grid" ? bindGrid<Item>(root as HTMLTableElement, configuration) : undefined;
+      const list = kind === "List" ? bindList<Item>(root as HTMLUListElement, configuration) : undefined;
       return { root, rows, grid, list, destroy() { grid?.dispose(); list?.dispose(); rows.dispose(); root.remove(); } };
     } };
   }, modules);
@@ -109,6 +112,101 @@ test("Grid captured absence cannot activate later callbacks and invalid captured
   expect(result.absent).toMatchObject({ late: 0, active: null, selected: [2], checked: [] }); expect(Object.values(result.absent.reads)).toEqual(Array(8).fill(1));
   for (const failure of result.failures) { expect(failure.code).toMatch(/^GRID_(SELECTION|CHECK|CHECK_MODE)$/); expect(failure.unchanged).toBe(true); }
   expect(result.rejected).toEqual({ selected: null, after: 0 }); expect(result.accepted).toEqual({ selected: 1, after: 1 });
+});
+
+test("invalid rejected selection and check policies report only the synchronous error", async ({ page }) => {
+  const output = await page.evaluate(async () => {
+    const policies = {
+      canSelect: "active", beforeSelect: "active", beforeSelectionChange: "selected",
+      canCheck: "checked", beforeCheckChange: "checked"
+    } as const;
+    const unhandled: unknown[] = [], states: unknown[] = [];
+    const onRejected = (event: PromiseRejectionEvent) => { unhandled.push(event.reason); event.preventDefault(); };
+    window.addEventListener("unhandledrejection", onRejected);
+    try {
+      for (const kind of ["Grid", "List"] as const) for (const [hook, action] of Object.entries(policies)) {
+        let bad = false;
+        const owner = window.selectionCapture.open(kind, {
+          multiple: true, [hook]: () => bad ? Promise.reject(Error(kind + " " + hook)) : true
+        });
+        const handle = owner.grid ?? owner.list!;
+        const apply = (id: number) => {
+          if (action === "active") handle.select(id);
+          else if (action === "selected") handle.setSelected([id]);
+          else handle.setChecked([id]);
+        };
+        const state = () => action === "active" ? [handle.selected()] :
+          action === "selected" ? handle.selectedIds() : handle.checkedIds();
+        try {
+          apply(1);
+          bad = true;
+          let code: unknown;
+          try { apply(2); } catch (cause) { code = (cause as { code?: string }).code; }
+          const current = state();
+          bad = false;
+          apply(2);
+          states.push({ kind, hook, code, current, recovered: state() });
+        } finally { bad = false; owner.destroy(); }
+      }
+      await new Promise(resolve => setTimeout(resolve, 20));
+      return { states, unhandled: unhandled.length };
+    } finally { window.removeEventListener("unhandledrejection", onRejected); }
+  });
+  const states = ["Grid", "List"].flatMap(kind =>
+    ["canSelect", "beforeSelect", "beforeSelectionChange", "canCheck", "beforeCheckChange"].map(hook => ({
+      kind, hook, code: kind.toUpperCase() + (hook.includes("Check") ? "_CHECK" : "_SELECTION"),
+      current: [1], recovered: [2]
+    })));
+  expect(output).toEqual({ states, unhandled: 0 });
+});
+
+test("native row and master checks restore their projection when eligibility rejects", async ({ page }) => {
+  for (const kind of ["Grid", "List"] as const) {
+    const state = await page.evaluateHandle(kind => {
+      const { bindGrid, bindList, createRows } = window.selectionCapture.api;
+      const host = document.createElement("section"), label = '<label>All records <input type="checkbox" data-check-all="visible"></label>';
+      const check = '<label>Check record <input type="checkbox" data-check-row></label>';
+      host.innerHTML = kind === "Grid"
+        ? `<table><caption>Records</caption><thead><tr><th scope="col">${label}</th></tr></thead><tbody><tr data-row-template><td>${check}</td></tr></tbody></table>`
+        : `${label}<ul aria-label="Records"><li data-row-template>${check}</li></ul>`;
+      host.dataset.checkPolicy = kind;
+      document.body.append(host);
+      const rows = createRows([{ name: "One" }, { name: "Two" }]);
+      const errors: string[] = []; let failing = false, pending = 0, unhandled = 0;
+      const resource = new AbortController();
+      window.addEventListener("error", event => { errors.push(event.error?.code ?? event.message); event.preventDefault(); }, { signal: resource.signal });
+      window.addEventListener("unhandledrejection", event => { unhandled++; event.preventDefault(); }, { signal: resource.signal });
+      const options = { rows, canCheck(row: RowSnapshot<{ name: string }>) {
+        if (failing && row.id === 2) { pending++; return Promise.reject(Error("Unexpected asynchronous policy")) as unknown as boolean; }
+        return true;
+      } };
+      const grid = host.querySelector("table"), master = host.querySelector<HTMLInputElement>("[data-check-all]")!;
+      const handle = grid ? bindGrid(grid, options) : bindList(host.querySelector("ul")!, { ...options, checkAllControls: [master] });
+      handle.setChecked([1]); failing = true;
+      return {
+        snapshot: () => ({ errors, pending, unhandled, checked: handle.checkedIds() }),
+        recover() { failing = false; },
+        dispose() { resource.abort(); handle.dispose(); rows.dispose(); host.remove(); }
+      };
+    }, kind);
+    const host = page.locator(`[data-check-policy="${kind}"]`);
+    const second = host.getByRole("checkbox", { name: "Check record" }).nth(1);
+    const master = host.getByRole("checkbox", { name: "All records" });
+    await expect(master).toHaveJSProperty("indeterminate", true);
+    await second.press("Space");
+    expect.soft(await second.isChecked()).toBe(false);
+    await master.press("Space");
+    const code = kind.toUpperCase() + "_CHECK";
+    expect.soft(await state.evaluate(h => h.snapshot())).toEqual({ errors: [code, code], pending: 2, unhandled: 0, checked: [1] });
+    expect.soft(await master.isChecked()).toBe(false);
+    expect.soft(await master.evaluate(input => (input as HTMLInputElement).indeterminate)).toBe(true);
+    await state.evaluate(h => h.recover());
+    await master.press("Space");
+    await expect(second).toBeChecked();
+    await expect(master).toBeChecked();
+    expect((await state.evaluate(h => h.snapshot())).checked).toEqual([1, 2]);
+    await state.evaluate(h => h.dispose());
+  }
 });
 
 test("List captures onSelect getter once for native model and pruning transitions with explicit forwarding and bound receivers", async ({ page }) => {
