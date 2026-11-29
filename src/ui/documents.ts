@@ -3,13 +3,16 @@ import { FrameworkError } from "../internal/framework-error.js";
 import type { PageDefinition, PageHandle } from "../page/index.js";
 import { mountInactivePage } from "../page/runtime.js";
 import { restoreAttributes, uniqueId } from "./dom-state.js";
-import { createTabPages, nextTab, panelHasFocusTarget, tabAbort } from "./tab-pages.js";
+import { createTabPages, isTabPage, nextTab, panelHasFocusTarget, tabAbort } from "./tab-pages.js";
 import type { TabPage } from "./tab-pages.js";
 import { bindTabScroll } from "./tab-scroll.js";
+import { createDocumentRequests } from "./document-requests.js";
+import type { DocumentRequest, DocumentRequestOptions, DocumentRequestProgress } from "./document-requests.js";
 
 type PrepareDocument = <Input, Output>(definition: PageDefinition<Input, Output>, input?: Input) => PageHandle<Output>;
 type DocumentMetadata<Metadata> = Readonly<{ key: string; title: string; data: Readonly<Metadata> | undefined }>;
 type DocumentContext<Metadata> = Readonly<{ caller: DocumentHandle<Metadata>; document: DocumentMetadata<Metadata> }>;
+type DocumentPageContext<Metadata> = DocumentContext<Metadata> & Readonly<{ request: DocumentRequest }>;
 type Navigation = { source?: string };
 type Reason = "open" | "select" | "reload" | "close";
 type Phase<Metadata> = DocumentContext<Metadata> & Readonly<{
@@ -29,8 +32,8 @@ type Policy<Metadata> = {
 type DocumentUpdate<Metadata> = { title?: string; data?: Metadata };
 type ProposedEntry<Metadata> = { metadata: DocumentMetadata<Metadata>; policy: Policy<Metadata>; recreate: boolean };
 type DocumentDescriptor<Metadata> = { title: string; data?: Metadata; lifetime?: "retain" | "recreate" } & Policy<Metadata> & (
-  { page(host: HTMLElement, context: DocumentContext<Metadata>): TabPage; prepare?: never } |
-  { prepare(mount: PrepareDocument, host: HTMLElement, context: DocumentContext<Metadata>): TabPage; page?: never }
+  { page(host: HTMLElement, context: DocumentPageContext<Metadata>): TabPage; prepare?: never } |
+  { prepare(mount: PrepareDocument, host: HTMLElement, context: DocumentPageContext<Metadata>): TabPage; page?: never }
 );
 
 export interface DocumentHandle<Metadata = unknown> {
@@ -45,6 +48,9 @@ export interface DocumentHandle<Metadata = unknown> {
   stateful(key: string): boolean;
   evictState(key: string): Promise<boolean>;
   reload(key: string, navigation?: Navigation): Promise<void>;
+  request: DocumentRequest;
+  requestState(): DocumentRequestProgress;
+  resetRequestProgress(): void;
   dispose(): Promise<void>;
 }
 
@@ -69,7 +75,7 @@ interface DocumentEntry<Metadata> {
   readonly menu?: DocumentMenuItem;
   readonly panel: HTMLElement;
   readonly panelTabIndex: string | null;
-  readonly page: (host: HTMLElement, context: DocumentContext<Metadata>) => TabPage;
+  readonly page: (host: HTMLElement, context: DocumentPageContext<Metadata>) => TabPage;
   readonly prepared: boolean;
   readonly titleNamesPanel: boolean;
   readonly policy: Policy<Metadata>;
@@ -110,6 +116,7 @@ export function bindDocuments<Metadata = unknown>(root: HTMLElement, options: Po
   addLast?: boolean;
   beforeClose?: (key: string) => boolean | Promise<boolean>;
   errorText?: string;
+  requestProgress?: DocumentRequestOptions;
 } = {}): DocumentHandle<Metadata> {
   if (!(root instanceof HTMLElement) || !root.matches("[data-documents]") || !root.isConnected) {
     throw documentError("DOCUMENT_ROOT", "Documents need a connected authored [data-documents] root.");
@@ -244,6 +251,7 @@ export function bindDocuments<Metadata = unknown>(root: HTMLElement, options: Po
     throw documentError("DOCUMENT_MARKUP", "Use an empty tabpanel in MDI or an empty section or region in SDI.");
   }
 
+  const requests = createDocumentRequests(root, options.requestProgress);
   const restore = [restoreAttributes(root, ["tabindex"])];
   const scroll = list && items ? bindTabScroll(root, list, [], items) : undefined;
   if (scroll) restore.push(scroll.dispose);
@@ -326,7 +334,20 @@ export function bindDocuments<Metadata = unknown>(root: HTMLElement, options: Po
   const pages = createTabPages({
     create(key) {
       const entry = entries.get(key)!;
-      return entry.page(entry.panel, { caller: handle, document: entry.metadata });
+      const lifetime = new AbortController();
+      try {
+        const page = entry.page(entry.panel, Object.freeze({ caller: handle, document: entry.metadata, request: requests.bind(key, lifetime.signal) }));
+        if (!isTabPage(page)) { lifetime.abort(); return page; }
+        return {
+          ready: page.ready,
+          activate: () => page.activate(),
+          deactivate: () => page.deactivate(),
+          dispose() { lifetime.abort(); return page.dispose(); }
+        };
+      } catch (cause) {
+        lifetime.abort();
+        throw cause;
+      }
     },
     initializeOnly: key => entries.get(key)?.prepared === true,
     recreate: key => entries.get(key)?.recreate === true && !single,
@@ -613,7 +634,7 @@ export function bindDocuments<Metadata = unknown>(root: HTMLElement, options: Po
     const titleNamesPanel = !tab && !(panel.getAttribute("aria-label")?.trim() || panel.getAttribute("aria-labelledby")?.trim());
     if (titleNamesPanel) panel.setAttribute("aria-label", descriptor.title);
     const prepare = descriptor.prepare;
-    const page = prepare ? (host: HTMLElement, context: DocumentContext<Metadata>) => {
+    const page = prepare ? (host: HTMLElement, context: DocumentPageContext<Metadata>) => {
       let prepared: TabPage | undefined;
       try {
         const returned = prepare((definition, input) => {
@@ -910,19 +931,25 @@ export function bindDocuments<Metadata = unknown>(root: HTMLElement, options: Po
       };
       return singleOpening ? afterCancel(resume) : resume();
     },
+    request: requests.request,
+    requestState: requests.state,
+    resetRequestProgress: requests.reset,
     dispose() {
       if (disposal) return disposal;
+      let adopt!: (operation: Promise<void>) => void;
+      disposal = new Promise<void>(resolve => { adopt = resolve; });
       disposed = true;
+      requests.dispose();
       controller.abort();
       singleOpening?.abort.abort();
       singleOpening = singleCommitted = undefined;
-      disposal = pages.dispose().finally(() => {
+      adopt(pages.dispose().finally(() => {
         dismissMenu();
         for (const entry of entries.values()) { entry.tab?.wrapper.remove(); entry.menu?.wrapper.remove(); entry.panel.remove(); }
         entries.clear(); closing.clear(); pendingOpens.clear(); selected = focused = null;
         for (const undo of restore.reverse()) undo();
         boundRoots.delete(root);
-      });
+      }));
       return disposal;
     }
   };

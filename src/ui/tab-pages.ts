@@ -70,11 +70,13 @@ export function createTabPages(options: {
   function disposePage(page: TabPage): Promise<void> {
     const existing = disposing.get(page);
     if (existing) return existing;
-    let result: Promise<void>;
-    try { result = Promise.resolve(page.dispose()); } catch (cause) { result = Promise.reject(cause); }
+    let finish!: (operation: Promise<void>) => void;
+    let fail!: (cause: unknown) => void;
+    const result = new Promise<void>((resolve, reject) => { finish = resolve; fail = reject; });
     disposing.set(page, result);
     pendingDisposals.add(result);
     void result.then(() => { pendingDisposals.delete(result); }, () => { pendingDisposals.delete(result); });
+    try { finish(page.dispose()); } catch (cause) { fail(cause); }
     return result;
   }
   function evict(key: string, page: TabPage): Promise<void> {

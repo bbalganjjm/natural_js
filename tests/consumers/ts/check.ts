@@ -942,3 +942,28 @@ export async function closeOtherDocuments(shell: DocumentHandle): Promise<readon
   const refused: readonly string[] = result.refused;
   return [...closed, ...refused];
 }
+
+export async function connectDocumentRequests(root: HTMLElement) {
+  const comm = createCommunicator({ send: async () => new Response("12") });
+  const shell = bindDocuments<{ limit: number }>(root, { mode: "sdi", requestProgress: {
+    exclude({ key, url }) { return key === null && url.endsWith("/health"); },
+    onChange(progress, event) {
+      root.dataset.pending = String(progress.pending);
+      if (event.phase === "error") {
+        const cause: unknown = event.cause;
+        if (cause instanceof Error) root.dataset.failure = cause.message;
+      }
+    }
+  } });
+  await shell.open("report", { title: "Report", data: { limit: 20 }, prepare(mount, _host, { document, request }) {
+    return mount({ view: () => root.ownerDocument.createElement("article"), controller({ root, signal }) {
+      return { async init() {
+        const value: number = await request(comm, { url: "https://requests.test/report", signal,
+          decode: async response => Number(await response.text()) });
+        root.textContent = String(Math.min(document.data?.limit ?? 0, value));
+      } };
+    } });
+  } });
+  const health: Promise<string> = shell.request(comm, { url: "https://requests.test/health", decode: response => response.text() });
+  return { shell, health };
+}

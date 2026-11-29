@@ -1205,7 +1205,46 @@ async function checkDocumentMenu() {
   }
 }
 
+async function checkDocumentRequests() {
+  const host = document.createElement("section");
+  host.dataset.documents = "";
+  host.innerHTML = `<div data-document-panels><template data-document-panel-template><section></section></template></div>
+    <p data-document-empty>Choose a report</p><p data-document-error hidden role="alert">Error</p>
+    <progress data-document-progress aria-label="Report requests" max="7" value="2" hidden></progress>`;
+  document.body.append(host);
+  const observed = [];
+  const shell = bindDocuments(host, { mode: "sdi", requestProgress: {
+    exclude: ({ url }) => url.endsWith("/health"),
+    onChange(state, event) {
+      if (event.phase !== "reset") observed.push(`${event.phase}:${event.key}:${state.pending}`);
+    }
+  } });
+  const comm = createCommunicator({ baseURL: new URL("https://requests.test/"),
+    send: async () => new Response("12") });
+  try {
+    await shell.open("report", { title: "Report", prepare(mount, _host, { request }) {
+      return mount({ view: () => document.createElement("article"), controller({ root }) {
+        return { async init() {
+          const value = await request(comm, { url: "/report", decode: async response => Number(await response.text()) });
+          root.textContent = String(value + 1);
+        } };
+      } });
+    } });
+    const health = await shell.request(comm, { url: "/health", decode: response => response.text() });
+    const progress = host.querySelector("progress");
+    if (health !== "12" || host.querySelector("article").textContent !== "13" ||
+        observed.join() !== "start:report:1,success:report:0" || shell.requestState().completed !== 1 ||
+        !progress.hidden || progress.max !== 7 || progress.value !== 2) {
+      throw Error("Installed Documents request progress failed");
+    }
+  } finally {
+    await shell.dispose();
+    host.remove();
+  }
+}
+
 try {
+  await checkDocumentRequests();
   await checkDocumentMenu();
   await checkSingleDocument();
   const blockRoot = document.createElement("section");
