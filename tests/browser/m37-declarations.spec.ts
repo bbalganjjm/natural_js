@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
+import type { RowId } from "../../src/data/index.js";
+import type { PageDefinition } from "../../src/page/index.js";
 
 const codes = [
   { group: "page-size", label: "Two", value: 2 },
@@ -8,6 +11,9 @@ const codes = [
   { group: "unrelated", label: "Unrelated", value: 1 }
 ];
 const initial = { query: "", selectedEmployee: "E-102", maxPageSize: 5 };
+const source = (path: string) => `/@fs/${fileURLToPath(new URL(path, import.meta.url)).replaceAll("\\", "/")}`;
+const modules = { comm: source("../../src/comm/index.ts"), data: source("../../src/data/index.ts"),
+  page: source("../../src/page/index.ts"), ui: source("../../src/ui/index.ts") };
 
 for (const layout of ["side", "stack"] as const) {
   test(layout + " assembles actual async declarations from one code batch and separate initial data", async ({ page }) => {
@@ -196,4 +202,191 @@ test("explicit null initial selection and an empty result complete declaration a
   await expect(screen.locator("tbody tr")).toHaveCount(0);
   await expect(screen.locator('[data-role="selected"]')).toHaveText("No employee selected");
   await expect(screen.locator('[data-role="list"] [data-empty]')).toBeVisible();
+});
+
+test("an authored remote file Popup keeps native event arguments, current RowId and dismissal policy in its CVC scope", async ({ page }) => {
+  const requests: string[] = [];
+  await page.route("**/file/manager.view", route => {
+    requests.push(new URL(route.request().url()).pathname);
+    return route.fulfill({ contentType: "text/html", body: `<section aria-label="File manager content">
+      <p data-file-context></p><button type="button" data-file-choice="report.txt">Choose report.txt</button></section>` });
+  });
+  await page.goto("/");
+  const state = await page.evaluateHandle(async paths => {
+    const { createRows } = await import(paths.data) as typeof import("../../src/data/index.js");
+    const { mountPage } = await import(paths.page) as typeof import("../../src/page/index.js");
+    const { bindButton, bindGrid, bindPopup } = await import(paths.ui) as typeof import("../../src/ui/index.js");
+    type Record = { name: string; locked: boolean; file: string | null };
+    type FileTarget = { id: RowId; folder: string; limit: number };
+    const notices: unknown[][] = [];
+    const definition: PageDefinition<string> = {
+      view() {
+        const root = document.createElement("article");
+        root.innerHTML = `<table><caption>Documents</caption><thead><tr><th scope="col">Name</th><th scope="col">Files</th><th scope="col">Attachment</th></tr></thead>
+          <tbody><tr data-row-template><th scope="row" data-field="name"></th><td><button type="button" data-row-action="files"
+            data-opts='{"disable":true}'><span>Manage files</span></button></td><td data-field="file"></td></tr></tbody></table>
+          <dialog aria-label="File manager" style="position:fixed; inset:20px 0 auto; margin:0 auto"><div data-page-host></div></dialog>`;
+        return root;
+      },
+      controller({ root, input: folder, own, signal }) {
+        root.dataset.fileScope = folder;
+        const rows = createRows<Record>([{ name: "Locked", locked: true, file: null }, { name: "Report", locked: false, file: null }]);
+        own(rows.dispose);
+        const fileView = new URL("/file/manager.view", document.baseURI);
+        const manager = bindPopup<undefined, string, FileTarget>(root.querySelector("dialog")!, {
+          view: fileView,
+          controller({ root, signal, output }) {
+            const choice = root.querySelector<HTMLButtonElement>("[data-file-choice]")!;
+            choice.addEventListener("click", () => output(choice.dataset.fileChoice!), { signal });
+            return { init() { notices.push(["init", folder]); }, dispose() { notices.push(["dispose", folder]); } };
+          }
+        }, { escape: false,
+          onLoad() { notices.push(["load", folder]); },
+          onOpen({ root, data }) {
+            if (!data) throw Error("Missing file manager input.");
+            root.querySelector("[data-file-context]")!.textContent = `${data.folder}: row ${data.id}, limit ${data.limit}`;
+            notices.push(["open", data.folder, data.id, data.limit]);
+          }
+        });
+        own(manager.dispose);
+        const appArgs = [folder, 2] as const;
+        function fileOptions(this: HTMLButtonElement, event: Event, folder: string, limit: number, renderedIndex: number) {
+          notices.push(["action", folder, limit, renderedIndex, root.contains(this), event.type,
+            event.isTrusted, event.target instanceof Element ? event.target.tagName : null]);
+          return { folder, limit };
+        }
+        const grid = bindGrid(root.querySelector("table")!, { rows,
+          onRowBind({ row, elements, own }) {
+            const action = elements[0].querySelector<HTMLButtonElement>("[data-row-action=files]")!;
+            const authored: { disable?: unknown } = JSON.parse(action.dataset.opts!);
+            if (typeof authored.disable !== "boolean") throw Error("Expected a boolean disable option.");
+            const button = bindButton(action, { disabled: row.value.locked ? authored.disable : false });
+            own(button.dispose);
+          },
+          onRowAction({ element, event, id }) {
+            const renderedIndex = element.closest("tr")!.sectionRowIndex;
+            const options = fileOptions.call(element, event, ...appArgs, renderedIndex);
+            // A pointer click may leave the opener unfocused. Set the focus to restore before opening.
+            element.focus({ preventScroll: true });
+            const opening = manager.open({ data: { ...options, id }, opener: element });
+            void opening.result.then(file => {
+              if (!signal.aborted && file !== undefined) rows.set(id, "file", file);
+            }, cause => { if (!signal.aborted) reportError(cause); });
+          }
+        });
+        own(grid.dispose);
+        grid.setSort((left, right) => right.name.localeCompare(left.name));
+        return {};
+      }
+    };
+    const owners = ["Project", "Archive"].map(folder => mountPage(document.body.appendChild(document.createElement("section")), definition, folder));
+    await Promise.all(owners.map(owner => owner.ready));
+    return { notices: () => notices, async retire() {
+      const button = owners[0].root!.querySelector<HTMLButtonElement>("[data-row-action=files]:enabled")!;
+      await owners[0].dispose();
+      button.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      return !button.isConnected;
+    }, async dispose() { await owners[1].dispose(); } };
+  }, modules);
+
+  const project = page.locator('[data-file-scope="Project"]'), archive = page.locator('[data-file-scope="Archive"]');
+  const row = (owner: typeof project, name: string) => owner.getByRole("row").filter({ hasText: name });
+  const choose = page.getByRole("button", { name: "Choose report.txt" });
+  await expect(project.locator("tbody tr").first()).toContainText("Report");
+  await expect(row(project, "Locked").getByRole("button")).toBeDisabled();
+  expect(requests).toEqual([]);
+  const opener = row(project, "Report").getByRole("button");
+  await row(project, "Report").getByText("Manage files").click();
+  const dialog = project.getByRole("dialog", { name: "File manager" });
+  await expect(dialog.locator("[data-file-context]")).toHaveText("Project: row 2, limit 2");
+  await choose.focus();
+  await page.keyboard.press("Escape");
+  await page.mouse.click(4, 4);
+  await expect(dialog).toBeVisible();
+  expect(Math.round((await dialog.boundingBox())!.y)).toBe(20);
+  await choose.press("Enter");
+  await expect(row(project, "Report")).toContainText("report.txt");
+  await expect(opener).toBeFocused();
+  await expect(row(archive, "Report")).not.toContainText("report.txt");
+  expect(await state.evaluate(owner => owner.retire())).toBe(true);
+  await row(archive, "Report").getByText("Manage files").click();
+  await expect(archive.locator("[data-file-context]")).toHaveText("Archive: row 2, limit 2");
+  await choose.click();
+  await expect(row(archive, "Report")).toContainText("report.txt");
+  await state.evaluate(owner => owner.dispose());
+  expect(requests).toEqual(["/file/manager.view", "/file/manager.view"]);
+  expect(await state.evaluate(owner => owner.notices())).toEqual(["Project", "Archive"].flatMap(folder => [
+    ["action", folder, 2, 0, true, "click", true, "SPAN"], ["init", folder], ["open", folder, 2, 2],
+    ["load", folder], ["dispose", folder]
+  ]));
+});
+
+test("the sample age declaration keeps the first row per age and binds ordered raw Select values", async ({ page }) => {
+  let requests = 0;
+  await page.route("**/sample/getSampleList.json", route => {
+    requests++;
+    return route.fulfill({ json: [
+      { id: "E-30", age: "30" }, { id: "E-22-first", age: 22 }, { id: "E-22-later", age: 22 },
+      { id: "E-08", age: "8" }, { id: "E-100", age: "100" }
+    ] });
+  });
+  await page.goto("/");
+  const state = await page.evaluateHandle(async paths => {
+    const { createCommunicator } = await import(paths.comm) as typeof import("../../src/comm/index.js");
+    const { mountPage } = await import(paths.page) as typeof import("../../src/page/index.js");
+    const { bindSelect } = await import(paths.ui) as typeof import("../../src/ui/index.js");
+    type Layout = "horizontal" | "vertical";
+    type Age = number | string;
+    type AgeRow = { id: string; age: Age };
+    const selections = new Map<Layout, () => unknown>();
+    const retained = new Map<Layout, string[]>();
+    const edits: unknown[][] = [];
+    const comm = createCommunicator({ baseURL: new URL("/", document.baseURI) });
+    const definition: PageDefinition<Layout> = {
+      view() {
+        const root = document.createElement("section");
+        root.innerHTML = `<label>Age <select><option value="">Choose an age</option></select></label>`;
+        return root;
+      },
+      controller({ root, input, signal, own }) {
+        root.dataset.ageLayout = input;
+        return { async init() {
+          // The original sample uses age as both the choice label and raw value.
+          const records = await comm.request<AgeRow[]>({ url: "sample/getSampleList.json", signal });
+          const byAge = new Map<Age, AgeRow>();
+          for (const row of records) if (!byAge.has(row.age)) byAge.set(row.age, row);
+          const ordered = [...byAge.values()].sort((a, b) => Number(a.age) - Number(b.age));
+          retained.set(input, ordered.map(row => row.id));
+          const select = root.querySelector("select")!;
+          const selection = bindSelect(select, { choices: ordered.map(({ age }) => ({ label: String(age), value: age })),
+            value: input === "vertical" ? 22 : null,
+            onChange(value, event) { edits.push([input, value, event.type, event.target === select]); }
+          });
+          selections.set(input, selection.value);
+          own(selection.dispose);
+        } };
+      }
+    };
+    const layouts = ["horizontal", "vertical"] as const;
+    const owners = layouts.map(input => mountPage(document.body.appendChild(document.createElement("section")), definition, input));
+    await Promise.all(owners.map(owner => owner.ready));
+    return { snapshot: () => ({ retained: layouts.map(input => retained.get(input)),
+      selected: layouts.map(input => selections.get(input)?.()), edits }),
+      async dispose() { await Promise.all(owners.map(owner => owner.dispose())); }
+    };
+  }, modules);
+  const horizontal = page.locator('[data-age-layout="horizontal"]').getByLabel("Age");
+  const vertical = page.locator('[data-age-layout="vertical"]').getByLabel("Age");
+  for (const select of [horizontal, vertical]) {
+    await expect(select.getByRole("option")).toHaveText(["Choose an age", "8", "22", "30", "100"]);
+  }
+  const retained = Array.from({ length: 2 }, () => ["E-08", "E-22-first", "E-30", "E-100"]);
+  expect(await state.evaluate(owner => owner.snapshot())).toEqual({ retained, selected: [null, 22], edits: [] });
+  await horizontal.selectOption({ label: "22" });
+  await vertical.selectOption({ label: "8" });
+  expect(await state.evaluate(owner => owner.snapshot())).toEqual({ retained, selected: [22, "8"],
+    edits: [["horizontal", 22, "change", true], ["vertical", "8", "change", true]] });
+  await state.evaluate(owner => owner.dispose());
+  await expect(page.locator("[data-age-layout]")).toHaveCount(0);
+  expect(requests).toBe(2);
 });

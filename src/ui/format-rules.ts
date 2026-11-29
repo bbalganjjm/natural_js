@@ -152,7 +152,7 @@ function formatPhone(value: string): string {
 function pad(value: string, length: number, fill: string, left: boolean): string {
   if (value.length >= length) return value;
   const missing = length - value.length;
-  const padding = fill.repeat(Math.ceil(missing / fill.length)).slice(0, missing);
+  const padding = fill.repeat(Math.ceil(missing / fill.length));
   return left ? padding + value : value + padding;
 }
 

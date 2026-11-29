@@ -12,6 +12,8 @@ declare global {
 }
 const source = (file: string) => "http://127.0.0.1:4173/@fs/" + fileURLToPath(new URL(file, import.meta.url)).replaceAll("\\", "/");
 const modules = { comm: source("../../src/comm/index.ts"), xhr: source("../../examples/vite/m4/employee-xhr.ts") };
+const reportModified = "Tue, 01 Dec 2020 00:00:00 GMT";
+const reportTag = '"employee-report-v1"';
 let server: Server, endpoint: string;
 const seen: string[] = [];
 const held = new Set<() => void>();
@@ -42,6 +44,30 @@ test.beforeAll(async () => {
         response.setHeader("ETag", '"employee-v1"');
         if (request.headers["if-none-match"] === '"employee-v1"') { response.statusCode = 304; response.end(); return; }
       }
+      if (url.pathname === "/d05-report") {
+        const validator = request.headers["if-modified-since"];
+        const tag = request.headers["if-none-match"];
+        response.setHeader("Last-Modified", reportModified);
+        response.setHeader("ETag", reportTag);
+        response.setHeader("X-Fixture", [validator, tag].filter(Boolean).join(" | ") || "unconditional");
+        if (tag ? tag === reportTag : validator === reportModified) { response.statusCode = 304; response.end(); return; }
+        const output = url.searchParams.get("output");
+        response.setHeader("Content-Type", output === "unknown" ? "application/octet-stream"
+          : output === "text" || output === "conflict" ? "text/plain; charset=utf-8" : "Application/JSON; charset=utf-8");
+        if (output === "conflict") { response.statusCode = 409; response.end("Record is stale"); return; }
+        response.end("report\n" + (output === "malformed" ? "{" : output === "text" ? "김" : '{"name":"김"}'));
+        return;
+      }
+      if (url.pathname === "/d05-session") {
+        const outcome = url.searchParams.get("outcome");
+        response.statusCode = outcome === "expired" ? 401 : outcome === "forbidden" ? 403 : 200;
+        response.setHeader("Content-Type", "application/json");
+        response.setHeader("X-Fixture", request.headers["x-requested-with"] ?? "missing");
+        if (outcome === "malformed") { response.end("{"); return; }
+        response.end(JSON.stringify(outcome === "wrapped" ? { result: { name: "Ada" } }
+          : outcome === "bare" ? { name: "Bea" } : { error: outcome }));
+        return;
+      }
       if (url.pathname === "/xml" || url.pathname === "/xml-bad") {
         response.setHeader("Content-Type", "text/plain"); response.end(url.pathname === "/xml" ? "<people><name>김</name></people>" : "<people>"); return;
       }
@@ -50,6 +76,7 @@ test.beforeAll(async () => {
         response.end('<section>Kim</section><script>globalThis.employeeProtocolExecuted = true</script>'); return;
       }
       if (url.pathname === "/latin") { response.setHeader("Content-Type", "text/plain;charset=windows-1252"); response.end(Buffer.from([99, 97, 102, 233])); return; }
+      if (url.pathname === "/list.json" && request.method === "HEAD") { response.setHeader("X-Fixture", url.search); response.end(); return; }
       if (url.pathname === "/empty" || url.pathname === "/empty205" || request.method === "HEAD") { response.statusCode = url.pathname === "/empty" ? 204 : url.pathname === "/empty205" ? 205 : 200; response.setHeader("X-Fixture", "head"); response.end(); return; }
       if (url.pathname.startsWith("/status/")) response.statusCode = Number(url.pathname.slice(8));
       if (url.pathname === "/download") {
@@ -126,6 +153,85 @@ test("native request recipes preserve query JSON repeated keys headers and expli
     native: { body: "literal & text", base64: "bGl0ZXJhbCAmIHRleHQ=", type } });
 });
 
+test("an app reads legacy query flags and values from the actual request URL", async ({ page }) => {
+  const query = "?duplicate=first&bare&empty=&literal=A+B&encoded=A%2BB&space=A%20B&%6Bey=%EA%B9%80&equals=a=b&=ignored&duplicate=last";
+  const result = await page.evaluate(async ({ base, query }) => {
+    history.replaceState(null, "", "?duplicate=address&addressOnly=yes");
+    let params: Record<string, string | true> = {};
+    const comm = window.employeeProtocols.create({ prepare(request) {
+      const entries: [string, string | true][] = [];
+      for (const part of new URL(request.url).search.slice(1).split("&")) {
+        const [name, value] = part.split("=");
+        if (name) entries.push([name, decodeURIComponent(String(value)) || true]);
+      }
+      params = Object.fromEntries(entries);
+      return request;
+    } });
+    const echo = await comm.request<Echo>({ url: base + "/echo" + query });
+    const projected = params, single = params.duplicate, missing = params.addressOnly;
+    await comm.request({ url: base + "/echo" });
+    const malformed = await comm.request({ url: base + "/echo?bad=%GG" }).then(() => null, cause => {
+      const error = cause as { code?: string; cause?: Error };
+      return { code: error.code, cause: error.cause?.name };
+    });
+    return { projected, single, missing, withoutQuery: params, wire: echo.query, malformed };
+  }, { base: endpoint, query });
+  expect(result).toEqual({ projected: { duplicate: "last", bare: "undefined", empty: true, literal: "A+B",
+    encoded: "A+B", space: "A B", "%6Bey": "김", equals: "a" }, single: "last", missing: undefined, withoutQuery: {}, wire: query,
+    malformed: { code: "REQUEST_PREPARE", cause: "URIError" } });
+});
+
+test("an app replaces the cache nonce on GET and HEAD while preserving the list query and POST URL", async ({ page }) => {
+  const result = await page.evaluate(async base => {
+    const comm = window.employeeProtocols.create();
+    const endpoint = new URL("/list.json?q=%7B%22a%22:1%7D&_=stale&team=dev", base);
+    let nonce = 0;
+    const replies = [];
+    for (const method of ["GET", "HEAD", "GET", "POST"]) {
+      const url = new URL(endpoint);
+      if (method === "GET" || method === "HEAD") {
+        url.searchParams.delete("_");
+        url.searchParams.append("_", String(++nonce));
+      }
+      const wire = method === "HEAD"
+        ? await comm.request({ url, method, decode: response => response.headers.get("X-Fixture")! })
+        : (await comm.request<Echo>({ url, method })).query;
+      const params = new URLSearchParams(wire);
+      replies.push({ method, wire, query: JSON.parse(params.get("q")!), nonce: params.getAll("_"), team: params.get("team") });
+    }
+    return replies;
+  }, endpoint);
+  expect(result).toEqual([
+    { method: "GET", wire: "?q=%7B%22a%22%3A1%7D&team=dev&_=1", query: { a: 1 }, nonce: ["1"], team: "dev" },
+    { method: "HEAD", wire: "?q=%7B%22a%22%3A1%7D&team=dev&_=2", query: { a: 1 }, nonce: ["2"], team: "dev" },
+    { method: "GET", wire: "?q=%7B%22a%22%3A1%7D&team=dev&_=3", query: { a: 1 }, nonce: ["3"], team: "dev" },
+    { method: "POST", wire: "?q=%7B%22a%22:1%7D&_=stale&team=dev", query: { a: 1 }, nonce: ["stale"], team: "dev" }
+  ]);
+});
+
+test("an app sends the documented save body and chooses named form fields or unchanged bytes", async ({ page }) => {
+  const result = await page.evaluate(async base => {
+    const url = new URL("/save.json", base), method = "POST";
+    const comm = window.employeeProtocols.create();
+    const legacy = await comm.request<Echo>({ url, method, body: new URLSearchParams({ id: "1" }) });
+    const json = await comm.request<Echo>({ url, method, json: { id: 1 } });
+    const repeated = await comm.request<Echo>({ url, method, body: new URLSearchParams([["id", "1"], ["tag", "one"], ["tag", "A B"]]) });
+    const bracketed = await comm.request<Echo>({ url, method, body: new URLSearchParams([["id", "1"], ["tag[]", "one"], ["tag[]", "A B"]]) });
+    const explicitBody = window.employeeProtocols.create({ prepare(request) {
+      request.headers.set("Content-Type", "application/x-www-form-urlencoded");
+      return request;
+    } });
+    const raw = await explicitBody.request<Echo>({ url, method, body: "id=1&tag=one&tag=A%20B" });
+    return [legacy, json, repeated, bracketed, raw].map(echo => [echo.method, echo.headers["content-type"], echo.body]);
+  }, endpoint);
+  const form = "application/x-www-form-urlencoded;charset=UTF-8";
+  expect(result).toEqual([
+    ["POST", form, "id=1"], ["POST", "application/json", '{"id":1}'],
+    ["POST", form, "id=1&tag=one&tag=A+B"], ["POST", form, "id=1&tag%5B%5D=one&tag%5B%5D=A+B"],
+    ["POST", "application/x-www-form-urlencoded", "id=1&tag=one&tag=A%20B"]
+  ]);
+});
+
 test("default fetch and opt-in XHR preserve generated multipart headers and file bytes", async ({ page }) => {
   const result = await page.evaluate(async base => {
     const h = window.employeeProtocols, results = [];
@@ -187,6 +293,226 @@ test("explicit endpoint cache handles 304 before HTTP validation and exposes sel
   }, endpoint);
   expect(result).toEqual({ statuses: [200, 304], etag: '"employee-v1"', same: true,
     failure: { code: "REQUEST_HTTP", detail: { status: 409, statusText: "Conflict" } }, recovered: { fallback: true } });
+});
+
+test("an endpoint sends its Last-Modified validator and delivers the original bodyless 304", async ({ page }) => {
+  const url = endpoint + "/d05-report";
+  const result = await page.evaluate(async url => {
+    let modified: string | null = null;
+    let tag: string | null = null, sendTag = false;
+    let received: Response | undefined;
+    const comm = window.employeeProtocols.create({
+      prepare(request) {
+        const headers = new Headers(request.headers);
+        if (modified) headers.set("If-Modified-Since", modified);
+        if (sendTag && tag) headers.set("If-None-Match", tag);
+        return new Request(request, { headers, cache: "no-store" });
+      },
+      after(response) { received = response; return response; }
+    });
+    async function load() {
+      try {
+        const value = await comm.request({ url, decode: response => response.text() });
+        modified = received?.headers.get("Last-Modified") ?? null;
+        tag = received?.headers.get("ETag") ?? null;
+        return { kind: "data", value };
+      } catch (cause) {
+        const error = cause as { code?: string; detail?: { status?: number } };
+        if (error.code !== "REQUEST_HTTP" || error.detail?.status !== 304 || received?.status !== 304) throw cause;
+        return { kind: "not-modified" };
+      }
+    }
+    const first = await load();
+    const firstEcho = received?.headers.get("X-Fixture");
+    const second = await load();
+    const dateOnly = { status: received?.status, bytes: (await received?.arrayBuffer())?.byteLength,
+      nativeURL: received?.url, echoedValidators: received?.headers.get("X-Fixture") };
+    sendTag = true;
+    const third = await load();
+    const both = { status: received?.status, bytes: (await received?.arrayBuffer())?.byteLength,
+      nativeURL: received?.url, echoedValidators: received?.headers.get("X-Fixture") };
+    return { first, firstEcho, second, third, modified, tag, dateOnly, both };
+  }, url);
+  expect(result).toEqual({ first: { kind: "data", value: 'report\n{"name":"김"}' }, firstEcho: "unconditional",
+    second: { kind: "not-modified" }, third: { kind: "not-modified" }, modified: reportModified, tag: reportTag,
+    dateOnly: { status: 304, bytes: 0, nativeURL: url, echoedValidators: reportModified },
+    both: { status: 304, bytes: 0, nativeURL: url, echoedValidators: `${reportModified} | ${reportTag}` } });
+});
+
+test("an endpoint filters and decodes known media before delivering its settled status hook", async ({ page }) => {
+  const url = endpoint + "/d05-report";
+  const result = await page.evaluate(async base => {
+    type Outcome = { outcome: "success"; value: unknown } | { outcome: "failure"; code?: string; cause: string | null };
+    async function load(output: string) {
+      let received: Response | undefined;
+      const trace: string[] = [];
+      const comm = window.employeeProtocols.create({ after(response) { received = response; trace.push("after"); return response; } });
+      let settled: Outcome;
+      try {
+        const value = await comm.request({ url: `${base}?output=${output}`, async decode(response) {
+          if (response !== received) throw new Error("Expected original Response");
+          const media = response.headers.get("Content-Type")?.split(";", 1)[0].trim().toLowerCase();
+          if (media !== "application/json" && media !== "text/plain") throw new TypeError("Unknown report media type");
+          const raw = await response.clone().text();
+          trace.push("filter");
+          if (!raw.startsWith("report\n")) throw new SyntaxError("Missing report preamble");
+          const filtered = raw.slice("report\n".length);
+          trace.push(media === "application/json" ? "json" : "text");
+          return media === "application/json" ? JSON.parse(filtered) as unknown : filtered;
+        } });
+        settled = { outcome: "success", value };
+        trace.push("success");
+      } catch (cause) {
+        const error = cause as { code?: string; cause?: Error };
+        settled = { outcome: "failure", code: error.code, cause: error.cause?.name ?? null };
+        trace.push("error");
+      }
+      type Reporter = { trace: string[]; observed?: { status: number; settled: Outcome } };
+      const reporter: Reporter = { trace };
+      function reportStatus(this: Reporter, response: Response, settled: Outcome) {
+        this.trace.push("status:" + response.status);
+        this.observed = { status: response.status, settled };
+      }
+      const statusHooks = new Map([[200, reportStatus], [409, reportStatus]]);
+      try { if (received) statusHooks.get(received.status)?.call(reporter, received, settled); }
+      finally { trace.push("complete"); }
+      const bodyUsed = received?.bodyUsed;
+      return { trace, observed: reporter.observed, bodyUsed, originalText: await received?.text(), originalURL: received?.url };
+    }
+    return Promise.all(["json", "text", "malformed", "conflict", "unknown"].map(load));
+  }, url);
+
+  expect(result).toEqual([
+    { trace: ["after", "filter", "json", "success", "status:200", "complete"],
+      observed: { status: 200, settled: { outcome: "success", value: { name: "김" } } }, bodyUsed: false,
+      originalText: 'report\n{"name":"김"}', originalURL: url + "?output=json" },
+    { trace: ["after", "filter", "text", "success", "status:200", "complete"],
+      observed: { status: 200, settled: { outcome: "success", value: "김" } }, bodyUsed: false,
+      originalText: "report\n김", originalURL: url + "?output=text" },
+    { trace: ["after", "filter", "json", "error", "status:200", "complete"],
+      observed: { status: 200, settled: { outcome: "failure", code: "REQUEST_DECODE", cause: "SyntaxError" } }, bodyUsed: false,
+      originalText: "report\n{", originalURL: url + "?output=malformed" },
+    { trace: ["after", "error", "status:409", "complete"],
+      observed: { status: 409, settled: { outcome: "failure", code: "REQUEST_HTTP", cause: null } }, bodyUsed: false,
+      originalText: "Record is stale", originalURL: url + "?output=conflict" },
+    { trace: ["after", "error", "status:200", "complete"],
+      observed: { status: 200, settled: { outcome: "failure", code: "REQUEST_DECODE", cause: "TypeError" } }, bodyUsed: false,
+      originalText: 'report\n{"name":"김"}', originalURL: url + "?output=unknown" }
+  ]);
+});
+
+test("ordered application filters leave raw data awaitable and distinguish consumer exceptions from HTTP and decode failures", async ({ page }) => {
+  const started = seen.length;
+  const result = await page.evaluate(async base => {
+    type Employee = { result: { name: string } };
+    type Failure = { phase: "request" | "consumer"; response?: Response; cause: unknown; receiver: boolean };
+    const label = (cause: unknown) => (cause as { code?: string }).code ?? (cause as Error).message;
+    async function load(kind: "success" | "consumer" | "http" | "decode") {
+      const outcome = kind === "http" ? "forbidden" : kind === "decode" ? "malformed" : "wrapped";
+      const url = `${base}?outcome=${outcome}`, trace: string[] = [];
+      const consumerCause = new Error("Employee observer failed");
+      let received: Response | undefined, decodeCause: unknown, failure: Failure | undefined;
+      const owner = {
+        deliver(value: string) {
+          trace.push("success");
+          if (kind === "consumer") throw consumerCause;
+          return value;
+        },
+        fail(phase: Failure["phase"], cause: unknown, response?: Response): never {
+          trace.push("error:" + phase);
+          failure = { phase, response, cause, receiver: this === owner };
+          throw cause;
+        }
+      };
+      const comm = window.employeeProtocols.create({ after(response) { received = response; trace.push("after"); return response; } });
+      const raw = comm.request({ url, async decode(response) {
+        trace.push("decode");
+        try { return await response.json() as Employee; }
+        catch (cause) { decodeCause = cause; throw cause; }
+      } });
+      function auditName(value: string): string | undefined { trace.push("2:omega:" + value); return undefined; }
+      const observed = raw.then(employee => {
+        trace.push("1:unwrap"); const name = employee.result.name;
+        trace.push("2:alpha"); const upperName = name.toUpperCase();
+        const audited = auditName(upperName) ?? upperName;
+        trace.push("unranked:label"); const output = `Employee ${audited}`;
+        try { return owner.deliver(output); }
+        catch (cause) { return owner.fail("consumer", cause, received); }
+      }, cause => owner.fail("request", cause, received)).finally(() => { trace.push("complete"); });
+      const [original, callback] = await Promise.allSettled([raw, observed]);
+      const problem = failure && callback.status === "rejected" ? {
+        phase: failure.phase, code: label(failure.cause), status: failure.response?.status,
+        sameResponse: failure.response === received && failure.response?.url === url,
+        receiver: failure.receiver, sameCause: failure.cause === callback.reason &&
+          (failure.phase === "consumer" ? failure.cause === consumerCause : original.status === "rejected" && failure.cause === original.reason),
+        originalDecodeCause: kind === "decode" ? decodeCause !== undefined && (failure.cause as { cause?: unknown }).cause === decodeCause : null
+      } : null;
+      const lateSameRaw = original.status === "fulfilled" ? await raw.then(value => value) === original.value : null;
+      return { raw: original.status === "fulfilled" ? original.value : label(original.reason),
+        observed: callback.status === "fulfilled" ? callback.value : label(callback.reason), trace, problem, lateSameRaw };
+    }
+    return Promise.all([load("success"), load("consumer"), load("http"), load("decode")]);
+  }, endpoint + "/d05-session");
+  const employee = { result: { name: "Ada" } };
+  const applied = ["after", "decode", "1:unwrap", "2:alpha", "2:omega:ADA", "unranked:label", "success"];
+  const shared = { sameResponse: true, receiver: true, sameCause: true };
+  expect(result).toEqual([
+    { raw: employee, observed: "Employee ADA", trace: [...applied, "complete"], problem: null, lateSameRaw: true },
+    { raw: employee, observed: "Employee observer failed", trace: [...applied, "error:consumer", "complete"], lateSameRaw: true,
+      problem: { ...shared, phase: "consumer", code: "Employee observer failed", status: 200, originalDecodeCause: null } },
+    { raw: "REQUEST_HTTP", observed: "REQUEST_HTTP", trace: ["after", "error:request", "complete"], lateSameRaw: null,
+      problem: { ...shared, phase: "request", code: "REQUEST_HTTP", status: 403, originalDecodeCause: null } },
+    { raw: "REQUEST_DECODE", observed: "REQUEST_DECODE", trace: ["after", "decode", "error:request", "complete"], lateSameRaw: null,
+      problem: { ...shared, phase: "request", code: "REQUEST_DECODE", status: 200, originalDecodeCause: true } }
+  ]);
+  expect(seen.slice(started).filter(request => request === "GET:/d05-session")).toHaveLength(4);
+});
+
+test("a session policy sends its header, unwraps JSON and routes only HTTP 401 to login", async ({ page }) => {
+  await page.route("**/login", route => route.fulfill({ contentType: "text/html", body: "<h1>Sign in</h1>" }));
+  await page.evaluate(url => {
+    const initialPath = location.pathname;
+    let login = false;
+    async function load(outcome: string) {
+      let received: Response | undefined;
+      const events: string[] = [];
+      const comm = window.employeeProtocols.create({
+        prepare(request) { request.headers.set("X-Requested-With", "XMLHttpRequest"); return request; },
+        after(response) { received = response; return response; }
+      });
+      let result: unknown;
+      try {
+        const value = await comm.request({ url: `${url}?outcome=${outcome}`, async decode(response) {
+          events.push("decode");
+          const data: unknown = await response.json();
+          return data && typeof data === "object" && "result" in data && data.result !== undefined ? data.result : data;
+        } });
+        events.push("success");
+        result = { value };
+      } catch (cause) {
+        const error = cause as { code?: string; detail?: { status?: number } };
+        if (error.code === "REQUEST_HTTP" && error.detail?.status === 401) {
+          login = true;
+          events.push("login");
+        } else events.push("error");
+        result = { code: error.code, status: error.detail?.status };
+      } finally { events.push("complete"); }
+      return { result, status: received?.status, header: received?.headers.get("X-Fixture"), events };
+    }
+    void Promise.all(["wrapped", "bare", "expired", "forbidden"].map(load)).then(requests => {
+      sessionStorage.setItem("session-policy-witness", JSON.stringify({ initialPath, requests }));
+      if (login) location.assign("/login");
+    });
+  }, endpoint + "/d05-session");
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page).toHaveURL(/\/login$/);
+  const result = await page.evaluate(() => JSON.parse(sessionStorage.getItem("session-policy-witness")!));
+  expect(result).toEqual({ initialPath: "/", requests: [
+    { result: { value: { name: "Ada" } }, status: 200, header: "XMLHttpRequest", events: ["decode", "success", "complete"] },
+    { result: { value: { name: "Bea" } }, status: 200, header: "XMLHttpRequest", events: ["decode", "success", "complete"] },
+    { result: { code: "REQUEST_HTTP", status: 401 }, status: 401, header: "XMLHttpRequest", events: ["login", "complete"] },
+    { result: { code: "REQUEST_HTTP", status: 403 }, status: 403, header: "XMLHttpRequest", events: ["error", "complete"] }
+  ] });
 });
 
 test("explicit text XML charset and empty decoders keep errors and native values distinct", async ({ page }) => {

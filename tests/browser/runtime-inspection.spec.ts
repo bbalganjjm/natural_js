@@ -129,6 +129,76 @@ test("custom inspection preserves findings, severity thresholds, captured config
   });
 });
 
+test("an application localizes inspection findings and reports while preserving source coordinates", async ({ page }) => {
+  const path = "/m81/inspection.html?view=employee";
+  const html = ["<article>", "<script>", 'N(".employee");',
+    '$(".amount", view).val("3");', "</script>", "</article>"].join("\r\n");
+  await page.route(/\/m81\/inspection\.html\?view=employee$/, route => route.fulfill({ contentType: "text/html", body: html }));
+  const consoleReports: [string, string][] = [];
+  page.on("console", message => {
+    if (message.text().includes(path)) consoleReports.push([message.type(), message.text()]);
+  });
+  const { url, reports, findings, source, outcome, unchanged, clean } = await page.evaluate(async ({ pageModule, path, html }) => {
+    const { createHtmlInspector: create, mountPage: mount }: {
+      createHtmlInspector: typeof createHtmlInspector; mountPage: typeof mountPage;
+    } = await import(pageModule);
+    const message = {
+      en: { "unscoped-query": "Keep the selector in this view.", "direct-value-write": "Update the bound value." },
+      ko: { "unscoped-query": "이 화면 안에서 요소를 찾으세요.", "direct-value-write": "바인딩된 값을 수정하세요." }
+    };
+    const levels = { Critical: "error", Blocker: "error", Major: "warn", Minor: "log" } as const;
+    let locale: keyof typeof message = "en";
+    const reports: [string, string][] = [];
+    type Finding = Awaited<ReturnType<ReturnType<typeof createHtmlInspector>>>[number];
+    function translate(finding: Finding) {
+      const catalog: Readonly<Record<string, string>> = message[locale];
+      return { ...finding, message: catalog[finding.rule] ?? finding.message };
+    }
+    const inspect = create({ onFinding(raw) {
+      const finding = translate(raw);
+      const level = levels[finding.severity];
+      const text = `[${finding.severity}] ${finding.url} - ${finding.line} : ${finding.text}\n${finding.message}`;
+      reports.push([level, text]);
+      console[level](text);
+    } });
+    const url = new URL(path, location.href);
+    const direct = await inspect({ html, url });
+    locale = "ko";
+    const findings = direct.map(translate);
+    const host = document.createElement("main");
+    document.body.append(host);
+    let controllers = 0, source: { url: string; exact: boolean } | undefined;
+    const view = mount(host, {
+      view: url,
+      async inspectHtml(input) {
+        source = { url: input.url, exact: input.html === html };
+        await inspect(input);
+      },
+      controller() { controllers++; return {}; }
+    });
+    try {
+      const outcome = await view.ready.then(() => "ready", cause => (cause as { code: string }).code);
+      const clean = controllers === 0 && host.childElementCount === 0;
+      return { url: url.href, reports, findings, source, outcome, clean, unchanged: Object.isFrozen(direct[0]) &&
+        direct[0].message === "Scope the selector to the current page root." &&
+        direct[1].message === "Write the field through its bound component or Rows." };
+    } finally { await view.dispose(); host.remove(); }
+  }, { pageModule: modules.page, path, html });
+  expect(source).toEqual({ url, exact: true });
+  expect({ outcome, unchanged, clean }).toEqual({ outcome: "PAGE_HTML", unchanged: true, clean: true });
+  const scoped = `[Critical] ${url} - 3 : N(".employee");\n`;
+  const value = `[Major] ${url} - 4 : $(".amount", view).val("3");\n`;
+  expect(findings).toEqual([
+    { rule: "unscoped-query", severity: "Critical", url, line: 3, text: 'N(".employee");', message: "이 화면 안에서 요소를 찾으세요." },
+    { rule: "direct-value-write", severity: "Major", url, line: 4, text: '$(".amount", view).val("3");', message: "바인딩된 값을 수정하세요." }
+  ]);
+  expect(reports).toEqual([
+    ["error", scoped + "Keep the selector in this view."], ["warn", value + "Update the bound value."],
+    ["error", scoped + "이 화면 안에서 요소를 찾으세요."], ["warn", value + "바인딩된 값을 수정하세요."]
+  ]);
+  await expect.poll(() => consoleReports).toEqual(reports.map(([level, text]) => [level === "warn" ? "warning" : level, text]));
+});
+
 test("URL views inspect decoded response before controllers and preserve the inert Page HTML boundary", async ({ page }) => {
   await page.route("**/m38/inspect.html?view=*", route => {
     const mode = new URL(route.request().url()).searchParams.get("view");
