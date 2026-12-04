@@ -8,7 +8,7 @@ import { rowOptionAvailable } from "./row-options.js";
 import type { RowId } from "../data/index.js";
 import type { SourceBindContext, ValueBindContext } from "./index.js";
 
-export type ValueCallback = "beforeBindValue" | "onBindValue";
+type ValueCallback = "beforeBindValue" | "onBindValue";
 export interface ValueProjection {
   id: RowId;
   raw: unknown;

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
+import { AxeBuilder } from "@axe-core/playwright";
 
 for (const layout of ["side", "stack"] as const) {
   test(`${layout} connects Tree and DatePicker to independent CVC Forms`, async ({ page }) => {
@@ -50,6 +50,16 @@ for (const layout of ["side", "stack"] as const) {
     await first.getByRole("button", { name: "Validate for save" }).click();
     await expect(first.locator("[data-result]")).toHaveText("Valid changes ready to save");
     await opener.click();
+    const year = dialog.getByRole("combobox", { name: "Year" });
+    await expect(year).toHaveValue("2026");
+    await year.selectOption("2027");
+    await expect(dialog.locator('[data-date-value="2027-10-13"]')).toBeVisible();
+    await expect(first.locator('input[data-field="date"]')).toHaveValue("2026-10-13");
+    await page.keyboard.press("Escape");
+    await expect(dialog).not.toBeVisible();
+    await expect(opener).toBeFocused();
+    await opener.click();
+    await expect(year).toHaveValue("2026");
     await expect(dialog.locator('[data-date-value="2026-10-13"]')).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(dialog).not.toBeVisible();

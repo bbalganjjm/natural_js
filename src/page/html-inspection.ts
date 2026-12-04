@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { FrameworkError } from "../internal/framework-error.js";
 
-export type HtmlInspectionSource = Readonly<{ html: string; url?: string | URL; signal?: AbortSignal }>;
+type HtmlInspectionSource = Readonly<{ html: string; url?: string | URL; signal?: AbortSignal }>;
 type Severity = "Blocker" | "Critical" | "Major" | "Minor";
 type Finding = Readonly<{
   rule: string;

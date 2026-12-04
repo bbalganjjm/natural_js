@@ -43,7 +43,7 @@ export function textLengthControl(element: Control): element is HTMLInputElement
     ["text", "search", "tel", "url", "email", "password"].includes((element as HTMLInputElement).type);
 }
 
-export function inputValue(element: HTMLElement): unknown {
+function inputValue(element: HTMLElement): unknown {
   if (!control(element)) return element.localName === "img" ? element.getAttribute("src") ?? "" : element.textContent ?? "";
   if (element.localName === "input") {
     const input = element as HTMLInputElement;

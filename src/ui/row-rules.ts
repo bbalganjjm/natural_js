@@ -7,13 +7,13 @@ import type { RuleCall, RuleDeclarations, RuleRunner } from "./rules.js";
 type Checkpoint = (cause?: unknown) => void;
 type Text = readonly (string | null)[];
 export interface RowRuleSource { readonly format: Text; readonly validate: Text; }
-export interface RowRuleTarget {
+interface RowRuleTarget {
   readonly index: number;
   readonly name?: string;
   format?: readonly RuleCall<FormatRule>[];
   validate: readonly RuleCall<ValidateRule>[];
 }
-export interface RowRuleRecord { readonly id: RowId; ruleSources: readonly RowRuleSource[]; }
+interface RowRuleRecord { readonly id: RowId; ruleSources: readonly RowRuleSource[]; }
 interface Calls { readonly format: readonly RuleCall<FormatRule>[]; readonly validate: readonly RuleCall<ValidateRule>[]; }
 interface Accepted { readonly source: RowRuleSource; readonly calls: Calls; }
 interface Override {
