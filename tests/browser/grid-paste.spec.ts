@@ -316,6 +316,33 @@ test("opt-in native paste replaces whole fields, reports results and honors earl
     stored: "Whole field", name: "<b>Safe name</b>", injected: 0, reports: 2 });
 });
 
+test("native paste leaves late Form controls with their owner and still accepts a bound cell", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  const result = await page.evaluate(async formUrl => {
+    const { bindForm } = await import(formUrl) as typeof import("../../src/ui/form.js");
+    const h = window.pasteFixture;
+    const editor = document.createElement("div");
+    editor.innerHTML = '<label>Name <input data-field="name"></label><label>Code <input data-field="profile.code"></label>';
+    h.rebind({ onRowBind({ row, elements }) {
+      if (row.id === 1) elements[0].querySelector('[data-column="notes"]')!.append(editor);
+    } });
+    const form = bindForm(editor, { rows: h.rows });
+    form.bind(1);
+    const data = new DataTransfer();
+    data.setData("text/plain", "Pasted");
+    const paste = (target: Element) => !target.dispatchEvent(h.pasteEvent(data));
+    const before = h.rows.entries();
+    const nested = [...editor.querySelectorAll("input")].map(paste);
+    const preserved = h.rows.entries() === before;
+    const cell = paste(h.field(0, "name").closest("th")!);
+    form.dispose();
+    return { nested, preserved, cell, name: h.rows.get(1)!.value.name, reports: h.results.length };
+  }, modules.form);
+  expect(result).toEqual({ nested: [false, false], preserved: true, cell: true, name: "Pasted", reports: 1 });
+  expect(errors).toEqual([]);
+});
+
 test("disabled native ownership stays untouched and disposal restores authored markup and listeners", async ({ page }) => {
   const result = await page.evaluate(() => {
     const h = window.pasteFixture;
@@ -509,6 +536,42 @@ test("a parser returning a non-JSON value fails before changing the store or cur
   });
   expect(result).toEqual({ after: { code: "ROW_VALUE", same: true, input: "Current draft", events: 0 },
     committed: "Current draft" });
+});
+
+test("a rejected parser promise marks a Grid edit invalid and rejects the whole paste", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  const result = await page.evaluate(async () => {
+    const h = window.pasteFixture;
+    const unhandled: string[] = [];
+    window.addEventListener("unhandledrejection", event => {
+      event.preventDefault();
+      unhandled.push(String(event.reason));
+    });
+    h.rebind({ pasteValidation: "integrity", parse: {
+      "profile.low": Number, "profile.high": Number,
+      notes: value => value === "Async" ? Promise.reject(new Error("Parser rejected.")) : value
+    } });
+    const entries = h.rows.entries(), input = h.field<HTMLTextAreaElement>(0, "notes");
+    input.value = "Async";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    const invalid = input.getAttribute("aria-invalid");
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    const edited = h.grid.validate(1);
+    const pasted = h.grid.paste("Would change another row\nAsync", { id: 1, field: "notes" });
+    const beforeRecovery = { unchanged: h.rows.entries() === entries, draft: input.value, events: h.events.length };
+    input.value = "Corrected";
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    await new Promise<void>(resolve => setTimeout(resolve, 0));
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    return { invalid, editIssue: edited.issues[0]?.rule, pasteValid: pasted.valid,
+      pasteIssues: pasted.issues.map(({ rowId, field, rule }) => ({ rowId, field, rule })), beforeRecovery,
+      recovered: h.rows.get(1)!.value.notes, unhandled };
+  });
+  expect(result).toEqual({ invalid: "true", editIssue: "parse", pasteValid: false,
+    pasteIssues: [{ rowId: 2, field: "notes", rule: "parse" }],
+    beforeRecovery: { unchanged: true, draft: "Async", events: 0 }, recovered: "Corrected", unhandled: [] });
+  expect(errors).toEqual([]);
 });
 
 test("one batch updates shared Form, List and Tree while preserving unrelated drafts and keyed nodes", async ({ page }) => {

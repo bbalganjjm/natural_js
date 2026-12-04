@@ -266,6 +266,7 @@ export function createGridViewport(
   spacers.push(first);
 
   return {
+    root,
     set(next: readonly RowId[], preserveAnchor = true): void {
       if (disposed) return;
       if (!preserveAnchor) {

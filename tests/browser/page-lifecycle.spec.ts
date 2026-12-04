@@ -4,7 +4,10 @@ import { expect, test } from "@playwright/test";
 import type { PageContext, PageHandle } from "../../src/page/index.js";
 
 const source = (relative: string) => `/@fs/${fileURLToPath(new URL(relative, import.meta.url)).replaceAll("\\", "/")}`;
-const modules = { pageModule: source("../../src/page/index.ts"), popupModule: source("../../src/ui/popup.ts"), documentsModule: source("../../src/ui/documents.ts") };
+const modules = { pageModule: source("../../src/page/index.ts"), popupModule: source("../../src/ui/popup.ts"),
+  documentsModule: source("../../src/ui/documents.ts"), tabsModule: source("../../src/ui/tabs.ts") };
+const tabsMarkup = '<div role="tablist" aria-label="Tabs"><button type="button" role="tab" data-tab="a">A</button></div>' +
+  '<section role="tabpanel" data-panel="a" hidden></section><p data-tab-error role="alert" hidden></p>';
 const documentsMarkup = '<div role="tablist" aria-label="Documents"><template data-document-tab-template><div role="presentation">' +
   '<button type="button" role="tab" data-document-tab><span data-document-title></span></button>' +
   '<button type="button" data-document-close aria-label="Close document">×</button></div></template></div>' +
@@ -117,6 +120,135 @@ test("rapid reload keeps only the latest instance and stale outputs cannot reach
   expect(result).toEqual({ firstAborted: true, secondReady: true, made: 2, cleaned: 2, outputs: ["initial", "fresh"], inputs: ["original input", "original input"] });
 });
 
+test("initializing page can dispose then throw without an unhandled cancellation", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(async ({ pageModule }) => {
+    const { mountPage } = await import(pageModule);
+    const host = document.createElement("div"); document.body.append(host);
+    const unhandled: string[] = [];
+    const observe = (event: PromiseRejectionEvent) => { unhandled.push(event.reason.name); event.preventDefault(); };
+    window.addEventListener("unhandledrejection", observe);
+    try {
+      let disposal!: Promise<void>, releases = 0;
+      const handle: PageHandle = mountPage(host, {
+        view: () => document.createElement("article"),
+        controller: () => ({
+          init() { disposal = handle.dispose(); throw new Error("Initialization failed after cancellation"); },
+          dispose() { releases++; }
+        })
+      });
+      const ready = await handle.ready.then(() => "ready", (cause: Error) => cause.name);
+      await disposal;
+      await new Promise(resolve => setTimeout(resolve, 0));
+      return { ready, unhandled, releases, empty: !host.firstElementChild && handle.root === null };
+    } finally { window.removeEventListener("unhandledrejection", observe); host.remove(); }
+  }, modules);
+  expect(result).toEqual({ ready: "AbortError", unhandled: [], releases: 1, empty: true });
+});
+
+test("ID-free CVC views skip document ID scans while authored collisions are rejected", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(async ({ pageModule }) => {
+    const { mountPage } = await import(pageModule);
+    const host = document.createElement("div"), peer = document.createElement("div");
+    peer.id = "m132-peer"; document.body.append(host, peer);
+    let scans = 0;
+    const select = document.querySelectorAll.bind(document);
+    Object.defineProperty(document, "querySelectorAll", { configurable: true, value(selector: string) {
+      if (selector === "[id]") scans++;
+      return select(selector);
+    } });
+    try {
+      const empty: PageHandle = mountPage(host, { view: () => document.createElement("article"), controller: () => ({}) });
+      await empty.ready; await empty.dispose();
+      const withoutIds = scans;
+      const collision: PageHandle = mountPage(host, {
+        view: () => Object.assign(document.createElement("article"), { id: peer.id }), controller: () => ({})
+      });
+      const outcome = await collision.ready.then(() => "ready", (cause: { code: string }) => cause.code);
+      await collision.dispose();
+      return { withoutIds, withIds: scans - withoutIds, outcome };
+    } finally { Reflect.deleteProperty(document, "querySelectorAll"); host.remove(); peer.remove(); }
+  }, modules);
+  expect(result).toEqual({ withoutIds: 0, withIds: 1, outcome: "DUPLICATE_ID" });
+});
+
+for (const kind of ["Tabs", "Documents"]) {
+  test(`${kind} disposal preserves an initializing page cleanup rejection`, async ({ page }) => {
+    await page.goto("/");
+    const result = await page.evaluate(async ({ kind, markup, pageModule, tabsModule, documentsModule }) => {
+      const { mountPage } = await import(pageModule);
+      const root = document.createElement("section");
+      root.setAttribute(kind === "Tabs" ? "data-tabs" : "data-documents", "");
+      root.innerHTML = markup; document.body.append(root);
+      const authored = root.outerHTML, failure = new Error("Controller cleanup failed");
+      let enter!: () => void, released = 0;
+      let owner: { dispose(): Promise<void> }, reentrant: Promise<void> | undefined;
+      const entered = new Promise<void>(resolve => { enter = resolve; });
+      const create = (host: HTMLElement) => mountPage(host, {
+        view: () => document.createElement("article"),
+        controller(context: PageContext) {
+          context.signal.addEventListener("abort", () => { reentrant = owner.dispose(); }, { once: true });
+          return {
+            init() { enter(); return new Promise<void>(() => {}); },
+            dispose() { released++; throw failure; }
+          };
+        }
+      });
+      let open: Promise<void>;
+      if (kind === "Tabs") {
+        const { bindTabs } = await import(tabsModule);
+        const tabs = bindTabs(root, { initial: "a", pages: { a: create } });
+        owner = tabs; open = tabs.ready;
+      } else {
+        const { bindDocuments } = await import(documentsModule);
+        const documents = bindDocuments(root);
+        owner = documents; open = documents.open("a", { title: "A", page: create });
+      }
+      const opening = open.then(() => "ready", (cause: Error) => cause.name);
+      await entered;
+      const disposal = owner.dispose();
+      const same = disposal === owner.dispose() && disposal === reentrant;
+      const reason = await disposal.then(() => null, (cause: { code: string; cause: unknown }) => cause);
+      const result = { open: await opening, same, released, restored: root.outerHTML === authored,
+        failure: reason?.code === "PAGE_DISPOSE" && reason.cause === failure };
+      root.remove(); return result;
+    }, { ...modules, kind, markup: kind === "Tabs" ? tabsMarkup : documentsMarkup });
+    expect(result).toEqual({ open: "AbortError", same: true, released: 1, restored: true, failure: true });
+  });
+
+  test(`${kind} keyboard can enter a panel without a usable descendant tab stop`, async ({ page }) => {
+    await page.goto("/");
+    await page.evaluate(async ({ kind, markup, pageModule, tabsModule, documentsModule }) => {
+      const { mountPage } = await import(pageModule);
+      const root = document.createElement("section");
+      root.setAttribute(kind === "Tabs" ? "data-tabs" : "data-documents", "");
+      root.setAttribute("data-m132-panel-test", ""); root.innerHTML = markup; document.body.append(root);
+      const create = (host: HTMLElement) => mountPage(host, {
+        view: () => {
+          const article = document.createElement("article");
+          article.innerHTML = '<p>Text in the panel.</p><button disabled tabindex="0">Unavailable</button>' +
+            '<button style="visibility:hidden">Hidden</button><input type="hidden" tabindex="0">';
+          return article;
+        }, controller: () => ({})
+      });
+      if (kind === "Tabs") {
+        const { bindTabs } = await import(tabsModule);
+        await bindTabs(root, { initial: "a", pages: { a: create } }).ready;
+      } else {
+        const { bindDocuments } = await import(documentsModule);
+        await bindDocuments(root).open("a", { title: "A", page: create });
+      }
+    }, { ...modules, kind, markup: kind === "Tabs" ? tabsMarkup : documentsMarkup });
+    const root = page.locator("[data-m132-panel-test]");
+    const panel = root.getByRole("tabpanel");
+    await expect(panel).toHaveAttribute("tabindex", "0");
+    await root.locator(kind === "Tabs" ? "[data-tab]" : "[data-document-close]").focus();
+    await page.keyboard.press("Tab");
+    await expect(panel).toBeFocused();
+  });
+}
+
 for (const kind of ["null", "undefined"]) {
   test(`${kind} first cleanup failure survives later rejections and concurrent reentrant disposal observes one result`, async ({ page }) => {
     await page.goto("/");
@@ -144,7 +276,7 @@ for (const kind of ["null", "undefined"]) {
       const { mountPage } = await import(pageModule), host = document.createElement("div"); document.body.append(host);
       const original = kind === "null" ? null : undefined, order: string[] = []; let enter!: () => void;
       const entered = new Promise<void>(resolve => { enter = resolve; });
-      const handle = mountPage(host, { view: () => document.createElement("article"), controller(context: PageContext) {
+      const handle: PageHandle = mountPage(host, { view: () => document.createElement("article"), controller(context: PageContext) {
         context.own(async () => { order.push("later"); throw new Error("Later failure"); }); context.own(() => { order.push("first"); throw original; });
         return { init() { enter(); return new Promise<void>(() => {}); }, dispose() { order.push("dispose"); } };
       } });
@@ -163,7 +295,7 @@ for (const kind of ["null", "undefined"]) {
       const { mountPage } = await import(pageModule), host = document.createElement("div"); document.body.append(host);
       const original = kind === "null" ? null : undefined; let enter!: () => void, factories = 0;
       const entered = new Promise<void>(resolve => { enter = resolve; });
-      const handle = mountPage(host, { view: () => document.createElement("article"), controller(context: PageContext) {
+      const handle: PageHandle = mountPage(host, { view: () => document.createElement("article"), controller(context: PageContext) {
         const first = ++factories === 1; if (first) context.own(() => { throw original; });
         return { init() { if (first) { enter(); return new Promise<void>(() => {}); } } };
       } });
@@ -180,7 +312,7 @@ for (const kind of ["null", "undefined"]) {
     const result = await page.evaluate(async ({ pageModule, kind }) => {
       const { mountPage } = await import(pageModule), host = document.createElement("div"); document.body.append(host);
       const original = kind === "null" ? null : undefined, initial = new Error("Initialization failed"), order: string[] = [];
-      const handle = mountPage(host, { view: () => document.createElement("article"), controller(context: PageContext) {
+      const handle: PageHandle = mountPage(host, { view: () => document.createElement("article"), controller(context: PageContext) {
         context.own(async () => { order.push("later"); throw new Error("Later failure"); }); context.own(() => { order.push("first"); throw original; });
         return { init() { throw initial; }, dispose() { order.push("dispose"); } };
       } });

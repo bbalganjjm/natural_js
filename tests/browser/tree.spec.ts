@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { fileURLToPath } from "node:url";
 import { writeFile } from "node:fs/promises";
-import AxeBuilder from "@axe-core/playwright";
+import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 const source = (path: string) =>
@@ -141,6 +141,37 @@ test("Tree keyboard separates focus and selection and collapses focused descenda
   expect(await page.locator('#keyboard-tree [role="treeitem"][tabindex="0"]').count()).toBe(1);
   await page.keyboard.press(" ");
   expect(await page.locator('#keyboard-tree [aria-selected="true"] > [data-tree-label]').textContent()).toBe("Alpha");
+});
+
+test("Tree Home and End reveal the focused item inside a scroll container", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async ({ tree, data }) => {
+    const { bindTree } = await import(tree);
+    const { createRows } = await import(data);
+    const viewport = document.createElement("div");
+    viewport.id = "tree-viewport";
+    viewport.style.cssText = "height: 80px; width: 20rem; overflow: auto";
+    const root = document.createElement("ul");
+    root.setAttribute("aria-label", "Scrollable tree");
+    root.innerHTML = '<li data-row-template><span data-tree-label data-field="name"></span><ul data-tree-children></ul></li>';
+    document.body.prepend(viewport);
+    viewport.append(root);
+    const rows = createRows(Array.from({ length: 30 }, (_, index) => ({ name: `Item ${index + 1}` })));
+    bindTree(root, { rows, key: (row: { name: string }) => row.name, parent: () => null });
+    root.querySelector<HTMLElement>('[role="treeitem"]')!.focus();
+  }, modules);
+  const focused = () => page.locator("#tree-viewport").evaluate(viewport => {
+    const item = document.activeElement!, bounds = item.getBoundingClientRect(), port = viewport.getBoundingClientRect();
+    return { label: item.textContent, scroll: viewport.scrollTop, visible: bounds.top >= port.top && bounds.bottom <= port.bottom };
+  });
+  await page.keyboard.press("End");
+  const end = await focused();
+  expect(end).toMatchObject({ label: "Item 30", visible: true });
+  expect(end.scroll).toBeGreaterThan(0);
+  await page.keyboard.press("Home");
+  const home = await focused();
+  expect(home).toMatchObject({ label: "Item 1", visible: true });
+  expect(home.scroll).toBeLessThan(end.scroll);
 });
 
 test("Tree validates markup and hierarchy and rolls back failed initial binding", async ({ page }) => {

@@ -67,13 +67,13 @@ function normalize(cause: unknown, code: string): Error {
 
 async function untilAbort<Value>(signal: AbortSignal, action: () => Value | Promise<Value>): Promise<Value> {
   if (signal.aborted) throw aborted();
-  let onAbort: () => void = () => {};
-  const cancelled = new Promise<never>((_, reject) => {
-    onAbort = () => reject(aborted());
-    signal.addEventListener("abort", onAbort, { once: true });
-  });
+  let onAbort!: () => void;
   try {
-    return await Promise.race([Promise.resolve(action()), cancelled]);
+    return await new Promise<Value>((resolve, reject) => {
+      onAbort = () => reject(aborted());
+      signal.addEventListener("abort", onAbort, { once: true });
+      void Promise.resolve(action()).then(resolve, reject);
+    });
   } finally {
     signal.removeEventListener("abort", onAbort);
   }
@@ -116,6 +116,7 @@ function checkIds(root: HTMLElement, target: Document): void {
     }
     seen.add(element.id);
   }
+  if (!seen.size) return;
   for (const element of target.querySelectorAll<HTMLElement>("[id]")) {
     if (root.contains(element)) continue;
     if (seen.has(element.id)) {

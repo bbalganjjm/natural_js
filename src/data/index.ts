@@ -177,12 +177,13 @@ export function createRows<T extends object>(initial: readonly T[] = []): Rows<T
   }
 
   function applyFields(row: StoredRow<T>, values: FrozenRow): boolean {
-    const fields = Object.keys(values).filter(field => !sameJson(row.current[field], values[field]));
+    const fields = Object.keys(values).filter(field =>
+      !Object.hasOwn(row.current, field) || !sameJson(row.current[field], values[field]));
     if (!fields.length) return false;
     row.current = Object.freeze({ ...row.current, ...values });
     if (row.original) {
       for (const field of fields) {
-        if (sameJson(row.original[field], values[field])) row.dirty.delete(field);
+        if (Object.hasOwn(row.original, field) && sameJson(row.original[field], values[field])) row.dirty.delete(field);
         else row.dirty.add(field);
       }
       row.status = row.checkpoint === "insert" ? "insert" : row.dirty.size ? "update" : row.checkpoint ?? "clean";

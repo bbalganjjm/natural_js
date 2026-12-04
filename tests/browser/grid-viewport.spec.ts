@@ -135,6 +135,63 @@ test("Home End and adjacent keyboard navigation reveal logical neighbors", async
   expect(await page.locator(mounted).count()).toBeLessThan(80);
 });
 
+test("virtual arrow navigation skips unavailable row selectors before changing focus and selection", async ({ page }) => {
+  await page.evaluate(() => window.viewportFixture.rebind({ onRowBind({ row, elements }) {
+    if (row.id === 2) elements[0].querySelector<HTMLButtonElement>("[data-select-row]")!.hidden = true;
+  } }));
+  const first = page.locator(mounted).first().locator("[data-select-row]");
+  const focusedRow = () => page.evaluate(() => document.activeElement?.closest("tr")?.getAttribute("aria-rowindex"));
+  await first.focus();
+  await page.keyboard.press("ArrowDown");
+  expect(await focusedRow()).toBe("4");
+  await page.keyboard.press("ArrowUp");
+  expect(await focusedRow()).toBe("2");
+  await page.keyboard.press("Shift+ArrowDown");
+  expect(await focusedRow()).toBe("4");
+  expect(await page.evaluate(() => window.viewportFixture.grid.selected())).toBe(3);
+});
+
+test("virtual Shift veto preserves mounted rows and focus without restoring a replaced view", async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const h = window.viewportFixture, errors: string[] = [];
+    window.addEventListener("error", event => { event.preventDefault(); errors.push(event.message); });
+    const outcomes = [];
+    for (const mode of ["veto", "page", "dispose"]) {
+      let candidate = 0, released = 0;
+      h.rebind({
+        onRowBind({ row, own }) { if (row.id === 5000) own(() => { released++; }); },
+        beforeSelect({ id }) {
+          candidate = id!;
+          if (mode === "page") h.grid.setPage({ page: 2, size: 100 });
+          if (mode === "dispose") h.grid.dispose();
+          return false;
+        }
+      });
+      await h.settle();
+      const rows = h.mounted();
+      const button = rows[0].querySelector<HTMLButtonElement>("[data-select-row]")!;
+      button.focus({ preventScroll: true });
+      const scroll = h.root.scrollTop;
+      button.dispatchEvent(new KeyboardEvent("keydown", { key: "End", shiftKey: true, cancelable: true, bubbles: true }));
+      await h.settle();
+      const current = h.mounted();
+      if (mode === "veto") outcomes.push({ candidate, released, focus: document.activeElement === button,
+        scroll: h.root.scrollTop === scroll, nodes: current.length === rows.length && current.every((row, index) => row === rows[index]),
+        selected: h.grid.selected(), memberCount: h.grid.selectedIds().length });
+      if (mode === "page") outcomes.push({ candidate, released, page: h.grid.page()?.page, first: h.grid.rowIds("visible")[0],
+        focusOnPage: current.some(row => row === document.activeElement?.closest("tr")) });
+      if (mode === "dispose") outcomes.push({ candidate, released, restored: h.table.outerHTML === h.original });
+    }
+    return { outcomes, errors };
+  });
+  expect(result.outcomes).toEqual([
+    { candidate: 5000, released: 1, focus: true, scroll: true, nodes: true, selected: null, memberCount: 0 },
+    { candidate: 5000, released: 1, page: 2, first: 101, focusOnPage: true },
+    { candidate: 5000, released: 1, restored: true }
+  ]);
+  expect(result.errors).toEqual([expect.stringMatching(/Grid state changed/), expect.stringMatching(/Grid has been disposed/)]);
+});
+
 test("Tab and Shift Tab cross a mounted boundary without skipping logical rows", async ({ page }) => {
   await page.locator(mounted).first().locator("select").focus();
   await page.evaluate(async () => {
@@ -401,6 +458,32 @@ test("formatter failures restore logical state DOM ARIA and scroll after queued 
     expect(result.positions).toEqual(result.previousPositions);
   }
   expect(errors).toEqual([]);
+});
+
+test("reusing Grid options keeps each viewport owner and restores the first table ARIA", async ({ page }) => {
+  const result = await page.evaluate(async gridUrl => {
+    const { bindGrid } = await import(gridUrl) as typeof import("../../src/ui/grid.js");
+    const h = window.viewportFixture;
+    h.grid.dispose();
+    h.table.setAttribute("aria-rowcount", "21");
+    h.table.tBodies[0].insertAdjacentHTML("afterbegin", '<tr aria-rowindex="18"><td colspan="3" data-columns="person score choice">Intro</td></tr>');
+    const authored = h.table.outerHTML;
+    const second = h.table.cloneNode(true) as HTMLTableElement;
+    document.body.append(second);
+    const options: Options = { rows: h.rows, viewport: { root: h.root, estimate: 48 },
+      parse: { "profile.score": Number }, initialPage: { page: 1, size: 100 } };
+    const firstGrid = bindGrid(h.table, options);
+    options.viewport = undefined;
+    const secondGrid = bindGrid(second, options);
+    firstGrid.reveal(100);
+    await h.settle();
+    const revealed = h.mounted().some(row => row.getAttribute("aria-rowindex") === "102");
+    const firstCount = h.table.getAttribute("aria-rowcount"), secondCount = second.getAttribute("aria-rowcount");
+    firstGrid.dispose();
+    secondGrid.dispose();
+    return { revealed, firstCount, secondCount, restored: h.table.outerHTML === authored && second.outerHTML === authored };
+  }, modules.grid);
+  expect(result).toEqual({ revealed: true, firstCount: "102", secondCount: "21", restored: true });
 });
 
 test("inherited disabled fields and first legend exemption agree for mounted and offscreen rows", async ({ page }) => {

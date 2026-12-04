@@ -442,7 +442,6 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
   const rowIds = new WeakMap<HTMLLIElement, RowId>();
   let sort: ((a: Snapshot<T>, b: Snapshot<T>) => number) | null = null;
   let filter: ((row: Snapshot<T>) => boolean) | null = null;
-  let request: PageRequest | null = null;
   let pageState: PageState | null = null;
   let projected: readonly RowSnapshot<T>[] = [];
   let logicalPage: readonly RowSnapshot<T>[] = [];
@@ -822,8 +821,8 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
         issues.push({ rowId: row.id, field: field.name, rule: "select-option",
           message: "Choose an available option.", ...(element ? { element } : {}) });
       }
-      const required = (authored[field.index] as HTMLSelectElement).required;
-      if (required && (value == null || value === "" || (Array.isArray(value) && value.length === 0))) {
+      const original = authored[field.index] as HTMLSelectElement;
+      if (original.required && !disabled(original, root) && (value == null || value === "" || (Array.isArray(value) && value.length === 0))) {
         issues.push({ rowId: row.id, field: field.name, rule: "html", message: "Choose an option.",
           ...(element ? { element } : {}) });
       }
@@ -925,13 +924,15 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
   }
 
   function render(force = false, event?: RowsEvent | null, validated?: ReadonlyMap<RowId, readonly ValidationIssue[]>,
-    admission?: { limit: number; extend?: boolean; demand?: RowId }): void {
+    admission?: { limit: number; extend?: boolean; demand?: RowId }, request: PageRequest | null = pageState): void {
     if (disposed) return;
     bindable();
     const tracked = hooks.enabled || values.enabled || guarded;
     const version = ++renderVersion;
     const entries = sourceRows.entries();
     const extending = admission?.extend === true;
+    const pageTransition = !extending && request !== pageState;
+    const priorMounted = mountedIds, priorEmpty = empty?.hidden;
     const dateOpener = dateEditor?.focusedOpener();
     const priorFocus = dateOpener ?? root.ownerDocument.activeElement;
     const priorFiltered = filteredIds, priorVisible = visibleIds, priorPage = logicalPage;
@@ -950,7 +951,7 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
     const created: RenderedRow<T>[] = [];
     const rebound: RenderedRow<T>[] = [];
     let notifySelection: (() => void) | undefined;
-    let failed = false;
+    let failed = false, pageCommitted = false;
     const sourcePending = !editable && values.sourceEnabled ? new Map<RenderedRow<T>, RowSnapshot<T>>() : undefined;
     const mounted = tracked ? new Set(extending ? [] : mountedIds) : undefined;
     editingRender = editable;
@@ -974,14 +975,14 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
       const filtered = extending ? projected : projectRows(entries);
       if (current) check();
       let page = extending ? logicalPage : filtered;
+      let nextPage: PageState | null = null;
       if (!extending && request) {
         const pages = Math.ceil(filtered.length / request.size);
         const index = admission?.demand === undefined ? -1 : filtered.findIndex(row => row.id === admission.demand);
         const number = index < 0 ? Math.min(request.page, Math.max(1, pages)) : Math.floor(index / request.size) + 1;
-        request = { page: number, size: request.size };
-        pageState = Object.freeze({ ...request, total: filtered.length, pages });
+        nextPage = Object.freeze({ page: number, size: request.size, total: filtered.length, pages });
         page = filtered.slice((number - 1) * request.size, number * request.size);
-      } else if (!extending) pageState = null;
+      }
       const offset = extending ? mountedIds.length : 0;
       const demand = admission?.demand;
       const keepFocus = extending || priorFocusId === undefined ? 0 : page.findIndex(row => row.id === priorFocusId) + 1;
@@ -997,7 +998,7 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
           if (!next!.has(event.id)) records.get(event.id)?.editor?.changed(event, false);
         } else for (const record of records.values()) if (!next!.has(record.id)) record.editor?.changed(event, false);
       }
-      if (hooks.enabled && !extending) for (const id of mountedIds) if (!next!.has(id)) {
+      if (hooks.enabled && !extending && !pageTransition) for (const id of mountedIds) if (!next!.has(id)) {
         const record = records.get(id);
         if (record && dateEditor) { if (!retireDate(record.element)) return; check(id); }
         if (record) record.pendingHook = undefined;
@@ -1060,7 +1061,7 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
             if (!retireDate(record.element)) return;
             if (current) check(id);
             record.element.remove();
-            if (values.sourceEnabled) record.acceptedSource = undefined;
+            if (values.sourceEnabled && !pageTransition) record.acceptedSource = undefined;
           }
         }
         if (current) check();
@@ -1103,13 +1104,27 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
         else { record.pendingHook = undefined; hooks.after(record.id, () => check(record.id)); }
       }
       cleanupFailure();
-      if (!extending) projected = filtered;
       if (sourcePending) {
         check();
         for (const [record, row] of sourcePending) if (records.get(row.id) === record && record.snapshot === row) record.acceptedSource = row;
       }
+      if (!extending) {
+        pageState = nextPage;
+        projected = filtered;
+      }
+      if (pageTransition) {
+        pageCommitted = true;
+        if (next) for (const id of priorMounted) if (!next.has(id)) {
+          const record = records.get(id);
+          if (record) { record.pendingHook = undefined; record.acceptedSource = undefined; }
+          hooks.release(id);
+          if (!sameView()) break;
+        }
+        cleanupFailure();
+      }
     } catch (cause) {
       failed = true;
+      if (pageCommitted) throw cause;
       for (const record of rebound) if (!guarded || record.sourceVersion === version) {
         record.pendingHook = undefined;
         hooks.release(record.id);
@@ -1130,6 +1145,20 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
         record.element.remove();
         if (record.sourceVersion === version) resetProjection(record);
       }
+      if (pageTransition && sameView()) {
+        let cursor: Node = anchor;
+        for (let index = priorMounted.length - 1; index >= 0; index--) {
+          const element = records.get(priorMounted[index])!.element;
+          if (size !== undefined) {
+            element.setAttribute("aria-posinset", String(index + 1));
+            element.setAttribute("aria-setsize", String(priorPage.length));
+          }
+          if (element.nextSibling !== cursor) root.insertBefore(element, cursor);
+          cursor = element;
+        }
+        mountedIds = priorMounted;
+        if (empty) empty.hidden = priorEmpty!;
+      }
       if (!guarded || version === renderVersion) {
         mountedIds = mountedIds.filter(id => records.get(id)?.element.parentElement === root);
         cleanupErrors.length = 0;
@@ -1142,6 +1171,12 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
           const row = sourceRows.get(id);
           return row && row.status !== "delete";
         }));
+        if (pageTransition && sameView()) {
+          try { syncSelection(); } catch { /* Preserve the page failure. */ }
+          const activeElement = root.ownerDocument.activeElement;
+          if ((activeElement === root || activeElement === root.ownerDocument.body) &&
+              priorFocus instanceof HTMLElement && priorFocus.isConnected) priorFocus.focus({ preventScroll: true });
+        }
       }
       throw cause;
     } finally {
@@ -1247,7 +1282,8 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
     return promise;
   }
 
-  function beginView(force = false, event?: RowsEvent | null, validated?: ReadonlyMap<RowId, readonly ValidationIssue[]>, demand?: RowId): void {
+  function beginView(force = false, event?: RowsEvent | null, validated?: ReadonlyMap<RowId, readonly ValidationIssue[]>,
+    demand?: RowId, request: PageRequest | null = pageState): void {
     bindable();
     const entries = sourceRows.entries(), version = renderVersion + 1;
     const append = event?.type === "append";
@@ -1258,7 +1294,7 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
     const target = size === undefined ? before : fresh ? size : append ? Math.max(before, previous?.target ?? before + size) : before;
     const limit = size === undefined ? before : demand !== undefined && !visibleIds.includes(demand) ? 0 :
       delay > 0 && (fresh || append) ? Math.min(target, fresh ? 1 : before + 1) : target;
-    try { render(force, event, validated, size === undefined && demand === undefined ? undefined : { limit, demand }); }
+    try { render(force, event, validated, size === undefined && demand === undefined ? undefined : { limit, demand }, request); }
     catch (cause) {
       if (!disposed && renderVersion === version) rememberFailure(cause);
       throw cause;
@@ -1504,12 +1540,11 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
     const index = projected.findIndex(row => row.id === id);
     const row = sourceRows.get(id);
     if (index < 0 || !row || row.status === "delete") return false;
-    if (request) {
-      const page = Math.floor(index / request.size) + 1;
-      if (page !== request.page) {
-        request = { page, size: request.size };
+    if (pageState) {
+      const page = Math.floor(index / pageState.size) + 1;
+      if (page !== pageState.page) {
         expected++;
-        beginView(false, undefined, validated, size === undefined ? undefined : id);
+        beginView(false, undefined, validated, size === undefined ? undefined : id, { page, size: pageState.size });
       }
     }
     if (expected === renderVersion && !mountedIds.includes(id) && size !== undefined) {
@@ -1680,8 +1715,7 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
           !Number.isSafeInteger(next.size) || next.size < 1)) {
         throw listError("LIST_PAGE", "A page request needs positive integer page and size values.");
       }
-      request = next && { page: next.page, size: next.size };
-      beginView(false, null);
+      beginView(false, null, undefined, undefined, next && { page: next.page, size: next.size });
     },
     page() {
       active();

@@ -75,7 +75,8 @@ export function createTabPages(options: {
     const result = new Promise<void>((resolve, reject) => { finish = resolve; fail = reject; });
     disposing.set(page, result);
     pendingDisposals.add(result);
-    void result.then(() => { pendingDisposals.delete(result); }, () => { pendingDisposals.delete(result); });
+    const settled = () => { if (!disposed) pendingDisposals.delete(result); };
+    void result.then(settled, settled);
     try { finish(page.dispose()); } catch (cause) { fail(cause); }
     return result;
   }
@@ -401,10 +402,10 @@ export function createTabPages(options: {
         return true;
       });
     },
-    reload(key: string, policy?: Transition): Promise<void> {
+    reload(key: string, policy: Transition): Promise<void> {
       if (disposed) return Promise.reject(tabAbort());
       const expected = start(key);
-      if (policy) return enqueue(async () => {
+      return enqueue(async () => {
         live(expected, key);
         const previous = stable;
         const victim = policy.before || options.retention?.maximum ? await authorize(key, expected, policy.before) : undefined;
@@ -417,28 +418,21 @@ export function createTabPages(options: {
         }
         await transition(key, expected, undefined, policy, { previous, victim });
       });
-      const removed = forget(key);
-      return enqueue(async () => {
-        await removed;
-        if (stale(expected)) throw tabAbort();
-        await transition(key, expected);
-      });
     },
     dispose(): Promise<void> {
       if (disposal) return disposal;
       disposed = true;
       revision++;
       requested = null;
-      admission?.abort();
-      if (inFlight) void disposePage(inFlight);
-      if (deactivating) void disposePage(deactivating);
       disposal = tail.then(async () => {
         let failed = false;
         let failure: unknown;
         for (const page of cache.values()) {
-          try { await disposePage(page); } catch (cause) {
+          const pending = disposePage(page);
+          try { await pending; } catch (cause) {
             if (!failed) { failed = true; failure = cause; }
           }
+          pendingDisposals.delete(pending);
         }
         // Also wait for close/reload removals that no longer belong to the cache.
         for (const pending of pendingDisposals) {
@@ -446,19 +440,25 @@ export function createTabPages(options: {
             if (!failed) { failed = true; failure = cause; }
           }
         }
+        pendingDisposals.clear();
         cache.clear();
         selected = stable = active = null;
         if (failed) throw failure;
       });
+      admission?.abort();
+      if (inFlight) void disposePage(inFlight);
+      if (deactivating) void disposePage(deactivating);
       return disposal;
     }
   };
 }
 
 export function panelHasFocusTarget(panel: HTMLElement): boolean {
+  const view = panel.ownerDocument.defaultView;
   return [...panel.querySelectorAll<HTMLElement>(
-    'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex], [contenteditable]:not([contenteditable="false"])'
-  )].some(element => element.tabIndex >= 0 && !element.closest("[hidden]") && !element.closest("[inert]"));
+    'a[href], button, input, select, textarea, [tabindex], [contenteditable]:not([contenteditable="false"])'
+  )].some(element => element.tabIndex >= 0 && !element.matches(":disabled") && !element.closest("[hidden], [inert]") &&
+    element.getClientRects().length > 0 && view?.getComputedStyle(element).visibility === "visible");
 }
 
 export function nextTab<T extends { button: HTMLButtonElement }>(

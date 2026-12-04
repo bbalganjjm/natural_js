@@ -27,6 +27,7 @@ import { compileGridBody } from "./grid-row-blocks.js";
 import { captureCheckboxValues, display, displayField, fieldValue, nativeMessage, interactiveContent, disabled as controlDisabled, textLengthControl } from "./native-control.js";
 import { fieldRenderers, renderField } from "./field-render.js";
 import { createNativeDefaults } from "./native-defaults.js";
+import { drainAsyncParse } from "./parse-input.js";
 import { createValueBinding } from "./value-binding.js";
 import type { ValueProjection } from "./value-binding.js";
 import { createRowHooks } from "./grid-hooks.js";
@@ -238,8 +239,9 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
   }
   const empty = emptyMarkers[0];
   const restoreEmpty = empty && restoreAttributes(empty, ["hidden"]);
-  if (options.viewport !== undefined) validateGridViewport(root, templates, options.viewport);
-  if (options.heightResize !== undefined) validateGridHeight(root, options.heightResize, options.viewport?.root);
+  const viewportOptions = options.viewport;
+  if (viewportOptions !== undefined) validateGridViewport(root, templates, viewportOptions);
+  if (options.heightResize !== undefined) validateGridHeight(root, options.heightResize, viewportOptions?.root);
   body.validate();
   const validateOn = options.validateOn ?? "change";
   const autoValidate = options.autoValidate ?? true;
@@ -938,7 +940,9 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
       if (parser) {
         const element = records.get(row.id)?.texts.find(binding => binding.descriptor.name === field)?.element;
         try {
-          value = parser(String(draft.entered ?? ""), ruleContext(row, field, enteredValues, element));
+          const result = parser(String(draft.entered ?? ""), ruleContext(row, field, enteredValues, element));
+          if (drainAsyncParse(result)) throw new TypeError("Input parsers must finish synchronously.");
+          value = result;
         } catch (cause) {
           parseErrors.set(field, cause instanceof Error && cause.message ? cause.message : "Input could not be parsed.");
         }
@@ -1256,7 +1260,8 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
     const previousVisible = visibleIds;
     const previousIndexes = visibleIndexes;
     const previousMergeKeys = mergeKeys;
-    const previousScroll = options.viewport?.root.scrollTop;
+    const scrollRoot = viewport?.root;
+    const previousScroll = scrollRoot?.scrollTop;
     const previousAvailable = available;
     const previousGoal = unfinished;
     const restoreEmptyView = empty && restoreAttributes(empty, ["hidden"]);
@@ -1273,7 +1278,7 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
       available = previousAvailable;
       unfinished = previousGoal;
       viewport?.set(progressive ? previousVisible.slice(0, available) : previousVisible, false);
-      if (previousScroll !== undefined) options.viewport!.root.scrollTop = previousScroll;
+      if (scrollRoot && previousScroll !== undefined) scrollRoot.scrollTop = previousScroll;
       restoreEmptyView?.();
       syncRowIndexes();
       for (const [id, record] of records) {
@@ -1821,8 +1826,8 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
           focused.setSelectionRange(...selection);
         }
       } else if (moveFocus) {
-        if (!dateOpener) focusContent();
-        else if (root.ownerDocument.activeElement === root.ownerDocument.body) dateEditor?.focusAfterRetire(focusContent);
+        if (!dateOpener) focusContent(nextSet);
+        else if (root.ownerDocument.activeElement === root.ownerDocument.body) dateEditor?.focusAfterRetire(() => focusContent(nextSet));
       }
       if (dateOpener && !sameView()) return;
       if (current && !current()) return;
@@ -1878,11 +1883,15 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
     complete();
   }
 
-  function focusContent(): void {
+  function focusContent(placed?: ReadonlySet<RowId>): void {
     const candidates = [...root.querySelectorAll<HTMLElement>(
       'tbody button:not(:disabled), tbody input:not(:disabled), tbody textarea:not(:disabled), tbody select:not(:disabled)'
     ), ...root.querySelectorAll<HTMLElement>('thead button:not(:disabled)')];
-    if (candidates.some(focusVisible)) return;
+    if (candidates.some(element => {
+      const row = element.closest("tr");
+      const id = row ? rowIds.get(row) : undefined;
+      return (id === undefined || !placed || placed.has(id)) && focusVisible(element);
+    })) return;
     if (!root.hasAttribute("tabindex")) { root.tabIndex = -1; rootFocusTabIndex = true; }
     focusVisible(root);
   }
@@ -2000,12 +2009,12 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
       renderWindow();
     }
     if (viewport) {
-      const previousScroll = options.viewport!.root.scrollTop;
+      const previousScroll = viewport.root.scrollTop;
       try { viewport.reveal(id, block); renderWindow(); }
       catch (cause) {
         if (disposed) throw cause;
         viewport.set(progressive ? visibleIds.slice(0, available) : visibleIds, false);
-        options.viewport!.root.scrollTop = previousScroll;
+        viewport.root.scrollTop = previousScroll;
         throw cause;
       }
     }
@@ -2135,6 +2144,8 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
     if (!multiple) return;
     const button = event.target.closest<HTMLButtonElement>("button[data-select-row]");
     if (!button || button.closest("table") !== root || button.matches(":disabled")) return;
+    const origin = rowIds.get(button.closest("tr")!);
+    if (origin === undefined || !records.get(origin)?.buttons.includes(button)) return;
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
       event.preventDefault();
       selection.setSelected(visibleIds.filter(id => selection.eligible(id, "selection")), event);
@@ -2146,27 +2157,53 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
       return;
     }
     if (!["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
+    const focusable = (target: HTMLButtonElement) => target.isConnected && !target.matches(":disabled") &&
+      !target.closest("[hidden], [inert]") && target.getClientRects().length > 0 &&
+      bindingWindow.getComputedStyle(target).visibility === "visible";
     if (viewport) {
-      const ids = visibleIds.filter(id => selection.eligible(id, "selection"));
-      const origin = rowIds.get(button.closest("tr")!);
-      const index = origin === undefined ? -1 : ids.indexOf(origin);
-      const next = event.key === "Home" ? 0 : event.key === "End" ? ids.length - 1
-        : index + (event.key === "ArrowDown" ? 1 : -1);
-      const id = ids[Math.max(0, Math.min(ids.length - 1, next))];
-      if (id === undefined) return;
-      event.preventDefault();
-      if (event.shiftKey && !selection.choose(id, event, origin)) return;
-      if (disposed || !visibleIds.includes(id)) return;
       const revision = viewRevision;
-      reveal(id);
-      if (disposed || revision !== viewRevision) return;
-      const target = records.get(id)?.buttons.find(button => !button.matches(":disabled") && !button.closest("[hidden], [inert]"));
-      if (target) focusVisible(target);
+      const step = event.key === "ArrowUp" || event.key === "End" ? -1 : 1;
+      const start = event.key === "Home" ? 0 : event.key === "End" ? visibleIds.length - 1
+        : (visibleIndexes.get(origin) ?? -1) + step;
+      for (let index = start; index >= 0 && index < visibleIds.length; index += step) {
+        const id = visibleIds[index];
+        const eligible = selection.eligible(id, "selection");
+        if (disposed || revision !== viewRevision) return;
+        if (!eligible) continue;
+        const probe = !records.has(id);
+        let failed = false;
+        try {
+          if (probe) renderWindow(false, [id], false);
+          if (disposed || revision !== viewRevision) return;
+          if (!records.get(id)?.buttons.some(focusable)) continue;
+          event.preventDefault();
+          if (event.shiftKey && !selection.choose(id, event, origin)) return;
+          if (disposed || revision !== viewRevision) return;
+          reveal(id);
+          if (disposed || revision !== viewRevision) return;
+          const target = records.get(id)?.buttons.find(focusable);
+          if (target) focusVisible(target);
+          return;
+        } catch (cause) {
+          failed = true;
+          throw cause;
+        } finally {
+          const staged = probe && !disposed && revision === viewRevision && !mountedIds.includes(id) ? records.get(id) : undefined;
+          if (staged) {
+            const sourceVersion = staged.sourceVersion;
+            try { releaseRecord(staged, sourceVersion); cleanupFailure(); }
+            catch (cause) { if (!failed) throw cause; }
+            finally {
+              if (records.get(id) === staged && staged.sourceVersion === sourceVersion && !mountedIds.includes(id)) records.delete(id);
+            }
+          }
+        }
+      }
+      event.preventDefault();
       return;
     }
     const buttons = visibleIds.flatMap(id => selection.eligible(id, "selection")
-      ? (records.get(id)?.buttons ?? []).filter(button => !button.matches(":disabled") &&
-        !button.closest("[hidden], [inert]") && button.getClientRects().length > 0) : []);
+      ? (records.get(id)?.buttons ?? []).filter(focusable) : []);
     const index = buttons.indexOf(button);
     const next = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1
       : index + (event.key === "ArrowDown" ? 1 : -1);
@@ -2174,7 +2211,6 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
     if (!target) return;
     event.preventDefault();
     const id = rowIds.get(target.closest("tr")!)!;
-    const origin = rowIds.get(button.closest("tr")!);
     if (!event.shiftKey || selection.choose(id, event, origin)) focusVisible(target);
   }
 
@@ -2500,13 +2536,22 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
   function onPaste(event: ClipboardEvent): void {
     if (!options.paste || event.defaultPrevented || !event.clipboardData?.types.includes("text/plain") ||
         !(event.target instanceof HTMLElement)) return;
-    const target = event.target.closest<HTMLElement>("[data-field]") ??
-      (event.target.querySelectorAll("[data-field]").length === 1 ? event.target.querySelector<HTMLElement>("[data-field]") : null);
-    const row = target?.closest<HTMLTableRowElement>("tr");
-    const id = row && rowIds.get(row);
-    if (id === undefined || id === null || !target || !root.contains(target)) return;
+    const row = event.target.closest("tr");
+    const id = row ? rowIds.get(row) : undefined;
+    const record = id === undefined ? undefined : records.get(id);
+    if (!record) return;
+    let target = event.target.closest<HTMLElement>("[data-field]");
+    if (!target) {
+      const fields = event.target.querySelectorAll<HTMLElement>("[data-field]");
+      if (fields.length === 1) target = fields[0];
+    }
+    const field = target?.getAttribute("data-field");
+    if (!target || !field || !root.contains(target) ||
+        !record.texts.some(binding => binding.descriptor.name === field &&
+          (binding.element === target || binding.elements.includes(target))) &&
+        !record.selects.some(binding => binding.descriptor.name === field && binding.element === target)) return;
     event.preventDefault();
-    paste(event.clipboardData.getData("text/plain"), { id, field: target.getAttribute("data-field")! });
+    paste(event.clipboardData.getData("text/plain"), { id: record.id, field });
   }
 
   root.addEventListener("click", onClick);
@@ -2524,8 +2569,8 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
   let unsubscribe = () => {};
   boundRoots.add(root);
   try {
-    if (options.viewport) viewport = createGridViewport(root, anchor.parentElement as HTMLTableSectionElement,
-      anchor, options.viewport, updateWindow);
+    if (viewportOptions) viewport = createGridViewport(root, anchor.parentElement as HTMLTableSectionElement,
+      anchor, viewportOptions, updateWindow);
     if (options.heightResize) height = bindGridHeight(root, options.heightResize);
     for (const element of filterElements) {
       const select = element as HTMLSelectElement;
@@ -2567,7 +2612,7 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
     }
     height?.dispose();
     viewport?.dispose();
-    if (options.viewport || progressive) {
+    if (viewport || progressive) {
       restoreAria();
       for (const restore of restoreStaticAria) restore();
     }
@@ -2737,7 +2782,7 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
       }
       height?.dispose();
       viewport?.dispose();
-      if (options.viewport || progressive) {
+      if (viewport || progressive) {
         restoreAria();
         for (const restore of restoreStaticAria) restore();
       }

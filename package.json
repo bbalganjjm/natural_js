@@ -40,7 +40,9 @@
     "LICENSE"
   ],
   "scripts": {
+    "prebuild": "node tools/clean-build.mjs",
     "build": "tsc -p tsconfig.json",
+    "prepack": "npm run build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "test:browser": "playwright test -c tests/playwright.config.ts",

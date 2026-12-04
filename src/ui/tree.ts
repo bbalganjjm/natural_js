@@ -353,13 +353,13 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
     if (empty && !disposed) empty.hidden = visible.length > 0;
   }
 
-  function moveFocus(id: RowId, focus = true): void {
+  function moveFocus(id: RowId, focus = true, options: FocusOptions = { preventScroll: true }): void {
     if (focused !== null && focused !== id) records.get(focused)?.element.setAttribute("tabindex", "-1");
     const element = records.get(id)?.element;
     if (disposed || !element) return;
     focused = id;
     element.tabIndex = 0;
-    if (focus && !disposed && records.get(id)?.element === element) element.focus({ preventScroll: true });
+    if (focus && !disposed && records.get(id)?.element === element) element.focus(options);
   }
 
   function render(): void {
@@ -646,7 +646,7 @@ export function bindTree<T extends object>(root: HTMLUListElement | HTMLOListEle
       }
     } else return;
     event.preventDefault();
-    if (next !== undefined) moveFocus(next);
+    if (next !== undefined) moveFocus(next, true, { preventScroll: false });
   }
 
   function onFocus(event: FocusEvent): void {

@@ -187,6 +187,34 @@ test("sort indicators on hidden headers and exact dispose restoration work", asy
   expect(result).toEqual({ sort: "descending", exact: true, code: "GRID_DISPOSED", storeEvents: 0 });
 });
 
+test("split authored columns keep their width class through resize and reset without cloning IDs", async ({ page }) => {
+  const result = await page.evaluate(async gridUrl => {
+    const { bindGrid } = await import(gridUrl) as typeof import("../../src/ui/grid.js");
+    const h = window.columnFixture;
+    h.grid.dispose();
+    const style = document.createElement("style");
+    style.textContent = ".grid-authored-width { width: 120px }";
+    document.head.append(style);
+    const group = h.table.querySelectorAll("colgroup")[1];
+    group.removeAttribute("span");
+    group.innerHTML = '<col id="authored-grid-span" class="grid-authored-width" span="2">';
+    const original = h.table.outerHTML;
+    const grid = bindGrid(h.table, { rows: h.rows, parse: { salary: Number } });
+    const leaves = [...group.querySelectorAll("col")];
+    const styles = () => leaves.map(col => col.className);
+    const initial = styles();
+    grid.setColumns(grid.columns().map(column => column.key === "team" ? { ...column, width: 185 } : column));
+    const resized = leaves.map(col => col.style.width);
+    grid.setColumns(grid.columns().map(({ key }) => ({ key })));
+    const reset = leaves.map(col => col.style.width);
+    const classes = styles(), ids = leaves.map(col => col.id);
+    grid.dispose();
+    return { initial, resized, reset, classes, ids, restored: h.table.outerHTML === original };
+  }, modules.grid);
+  expect(result).toEqual({ initial: ["grid-authored-width", "grid-authored-width"], resized: ["185px", ""],
+    reset: ["", ""], classes: ["grid-authored-width", "grid-authored-width"], ids: ["authored-grid-span", ""], restored: true });
+});
+
 test("keyboard resize reports one coherent change and resets preferred width", async ({ page }) => {
   const handle = page.getByRole("button", { name: "Resize Team column" });
   await handle.focus();

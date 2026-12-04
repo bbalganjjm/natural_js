@@ -81,6 +81,29 @@ describe("Rows source values and application projection", () => {
     rows.dispose();
   });
 
+  it.each(["set", "setMany"] as const)("%s distinguishes an absent literal field from an own empty object", method => {
+    const key = "__proto__";
+    const missing = { name: "New field" };
+    const original = { name: "Existing field", [key]: {} };
+    const rows = createRows<{ name: string; [key]?: { marker?: boolean } }>([missing, original]);
+    const [absent, present] = rows.entries();
+    const update = (id: typeof absent.id, value: { marker?: boolean }) => {
+      if (method === "set") rows.set(id, key, value);
+      else rows.setMany([{ id, values: { [key]: value } }]);
+    };
+    update(absent.id, {});
+    expect(Object.hasOwn(rows.get(absent.id)!.value, key)).toBe(true);
+    for (const { id } of [absent, present]) {
+      update(id, { marker: true });
+      update(id, {});
+    }
+    expect(rows.changes()).toEqual([{ id: absent.id, status: "update", value: { ...missing, [key]: {} } }]);
+    expect(rows.get(present.id)?.status).toBe("clean");
+    rows.revert(absent.id);
+    expect(Object.hasOwn(rows.get(absent.id)!.value, key)).toBe(false);
+    rows.dispose();
+  });
+
   it("adds configured projection keys and omits only missing or undefined values", () => {
     const source = { id: "server-a", name: "Ada", active: false, count: 0, note: null, nested: [{ code: 1 }], missing: undefined };
     const requested = ["id", "name", "active", "count", "note", "nested", "missing", "absent"];

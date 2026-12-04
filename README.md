@@ -45,6 +45,14 @@ Register `form.dispose` with the page controller's `own` callback, or call it wh
 
 The [package manifest](package.json) defines the five entry points for ESM and TypeScript. The [source](src/) contains their declarations. Workspace maintainers can find the full API reference and 1.x migration guide in the local `wiki/` bundle.
 
+## Migrate from 1.x
+
+Keep the authored HTML and CSS. Move CVC controllers into ESM modules and connect each HTML view with the page entry point. Use typed Rows for shared Form, List and Grid state. The [authored Form example](#bind-an-authored-form) shows the binding pattern.
+
+Replace synchronous calls with awaited requests. Serve JSON with the appropriate CORS headers when migrating JSONP. Connect HTML and controllers explicitly, supply filter functions, and register application event listeners in their intended order.
+
+Use the build and installation steps below to try the unpublished candidate. Personal feature testing precedes publication. The detailed migration and verification records live in the local wiki and work documents.
+
 ## Build and check
 
 ```sh
@@ -56,7 +64,7 @@ npx playwright install chromium firefox webkit
 npm run test:browser
 ```
 
-`npm run test:consumers` packs and installs the candidate in separate JavaScript and TypeScript projects. To try the candidate in your own project, build it, run `npm pack` and install the resulting `.tgz` file.
+`npm run test:consumers` packs and installs the candidate in separate JavaScript and TypeScript projects. To try the candidate in your own project, run `npm pack` and install the resulting `.tgz` file. Packing runs a clean build. Stop the example server before running the source browser suite, which starts its own server on port 4173.
 
 ## License
 

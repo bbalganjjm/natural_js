@@ -69,7 +69,6 @@ function assertOwnedTempRoot() {
 try {
   let tarball = suppliedTarball;
   if (!tarball) {
-    npm(["run", "build"], packageDir);
     const packed = JSON.parse(npm(["pack", "--json", "--pack-destination", tempRoot], packageDir, true));
     const filename = packed[0]?.filename;
     if (typeof filename !== "string" || filename !== path.basename(filename) || !filename.endsWith(".tgz")) {

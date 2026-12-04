@@ -14,7 +14,7 @@ export default defineConfig({
     command: "npm run example",
     cwd: fileURLToPath(new URL("..", import.meta.url)),
     url: "http://127.0.0.1:4173",
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 30_000
   }
 });

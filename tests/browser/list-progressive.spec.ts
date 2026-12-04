@@ -455,3 +455,104 @@ test("List authored resize supports keyboard, pointer and independent ownership 
   expect(actual).toMatchObject({ unique: true, untouched: 100, height: "100px", ids: ["", ""], role: null, controls: null, text: "Original" });
   expect(actual.restored).toEqual(actual.cssSupported ? ["none", "important"] : null);
 });
+
+test("M131-04 List keeps the committed page after projection failure", async ({ page }) => {
+  const actual = await page.evaluate(() => {
+    const fixture = window.listProgressive(3);
+    let rejectedRow = 0, rejectCompletion = false;
+    const list = fixture.bind({
+      beforeRowBind({ row }) { if (row.value.key === rejectedRow) throw new Error("Row projection failed"); },
+      onBind() { if (rejectCompletion) throw new Error("Completion callback failed"); }
+    });
+    const state = () => [list.page()?.page ?? null, list.rowIds("visible"), fixture.keys()];
+    const code = (action: () => void) => {
+      try { action(); } catch (error) { return (error as { code?: string }).code; }
+      return null;
+    };
+    list.setPage({ page: 1, size: 1 });
+    const before = state();
+    rejectedRow = 2;
+    const failure = code(() => list.setPage({ page: 2, size: 1 }));
+    const retained = state();
+    const revealFailure = code(() => { list.reveal(fixture.ids[1]); });
+    const afterReveal = state();
+    rejectedRow = 0;
+    list.refresh();
+    const refreshed = state();
+    rejectCompletion = true;
+    const notification = code(() => list.setPage({ page: 2, size: 1 }));
+    const committed = state();
+    list.dispose();
+    return { before, failure, retained, revealFailure, afterReveal, refreshed, notification, committed };
+  });
+  expect(actual).toEqual({
+    before: [1, [1], [1]], failure: "LIST_BIND", retained: [1, [1], [1]],
+    revealFailure: "LIST_BIND", afterReveal: [1, [1], [1]], refreshed: [1, [1], [1]],
+    notification: "LIST_BIND", committed: [2, [2], [2]]
+  });
+});
+
+test("M131-08 read-only List excludes only authored disabled Selects from required validation", async ({ page }) => {
+  const actual = await page.evaluate(async ({ ui, data }) => {
+    const { bindList: bind }: { bindList: typeof bindList } = await import(ui);
+    const { createRows: create }: { createRows: typeof createRows } = await import(data);
+    const rows = create([{ choice: null }, { choice: null }, { choice: "missing" }]);
+    const project = (disabled: string, ancestor: boolean) => {
+      const host = document.createElement("fieldset");
+      host.disabled = ancestor;
+      host.innerHTML = '<ul><li data-row-template><select required data-field="choice" ' +
+        disabled + '><option value="">Choose</option><option value="yes">Yes</option></select></li></ul>';
+      document.body.append(host);
+      const list = bind(host.querySelector("ul")!, { rows });
+      list.setPage({ page: 1, size: 1 });
+      const issues = list.validate().issues.map(issue => [issue.rowId, issue.rule]);
+      list.dispose();
+      host.remove();
+      return issues;
+    };
+    const issues = { explicit: project("disabled", false), ancestor: project("", true), enabled: project("", false) };
+    rows.dispose();
+    return issues;
+  }, modules);
+  expect(actual).toEqual({
+    explicit: [[3, "select-option"]],
+    ancestor: [[3, "select-option"]],
+    enabled: [[1, "html"], [2, "html"], [3, "select-option"]]
+  });
+});
+
+test("M131-04 List restores prior DOM and row resources after an onRowBind failure", async ({ page }) => {
+  const actual = await page.evaluate(() => {
+    const fixture = window.listProgressive(4);
+    let fail = false;
+    const released: number[] = [];
+    const list = fixture.bind({ progressive: { size: 2 },
+      beforeRowBind({ row, own }) {
+        own(() => { released.push(row.value.key); });
+      },
+      onRowBind({ row }) {
+        if (fail && row.value.key === 3) throw new Error("Placed row rejected");
+      }
+    });
+    list.setPage({ page: 1, size: 2 });
+    const [first, second] = [fixture.row(1), fixture.row(2)];
+    const focus = second.querySelector("input")!;
+    focus.focus();
+    fail = true;
+    let failure: string | undefined;
+    try { list.setPage({ page: 2, size: 2 }); } catch (error) { failure = (error as { code: string }).code; }
+    const retained = { state: list.page()?.page, ids: list.rowIds("visible"), keys: fixture.keys(),
+      same: fixture.root.contains(first) && fixture.root.contains(second), focus: document.activeElement === focus,
+      positions: [first, second].map(row => row.getAttribute("aria-posinset")), released: released.slice() };
+    fail = false;
+    list.setPage({ page: 2, size: 2 });
+    const committed = { keys: fixture.keys(), release: released.filter(key => key <= 2) };
+    list.dispose();
+    return { failure, retained, committed };
+  });
+  expect(actual.failure).toBe("LIST_BIND");
+  expect(actual.retained).toEqual({ state: 1, ids: [1, 2], keys: [1, 2], same: true, focus: true,
+    positions: ["1", "2"], released: [3, 4] });
+  expect(actual.committed.keys).toEqual([3, 4]);
+  expect(actual.committed.release).toEqual([1, 2]);
+});

@@ -15,6 +15,7 @@ import type { RowOption, RowOptionValue } from "./row-options.js";
 import { arrayField, captureCheckboxValues, control, disabled, display, displayField, fieldValue, formatCapable, interactiveContent, nativeMessage, textLengthControl } from "./native-control.js";
 import { fieldRenderers, renderField } from "./field-render.js";
 import { assertNativePaths, createNativeDefaults } from "./native-defaults.js";
+import { drainAsyncParse } from "./parse-input.js";
 import { createValueBinding } from "./value-binding.js";
 import { bindDateEditor } from "./date-editor.js";
 import type { DateEditorTarget } from "./date-editor.js";
@@ -59,7 +60,7 @@ interface Field {
   groupBound?: boolean;
   projection?: ValueProjection;
   nativeProjection?: { id: RowId; raw: unknown; shown: NativeState; entered: boolean };
-  renderingId?: RowId;
+  renderingRows?: Set<RowId | null>;
   error?: HTMLElement;
   originals: { element: HTMLElement; describedBy: string | null; invalid: string | null; changed: string | null }[];
 }
@@ -1055,6 +1056,10 @@ function createForm<T extends object>(root: HTMLElement, options: FormOptions<T>
       rowOwner !== undefined && !rowOwner.root.contains(group.root) && disabledFieldset(rowOwner.root);
   }
 
+  function customGroupValidity(inputs: readonly HTMLInputElement[], id: RowId | null): string | undefined {
+    return inputs.find(input => !validationDisabled(input, id) && input.validity.customError)?.validationMessage;
+  }
+
   function candidates(id: RowId | null, source: Record<string, unknown>,
     entered: ReadonlyMap<Field, unknown>, observe?: boolean): { values: Record<string, unknown>; parsed: Map<Field, Candidate> } {
     let values = source;
@@ -1067,7 +1072,11 @@ function createForm<T extends object>(root: HTMLElement, options: FormOptions<T>
       let parseFailed = false;
       const parser = parsers.get(field.name);
       if (parser) {
-        try { value = parser(String(input ?? ""), context(field, id, enteredValues, observe)); }
+        try {
+          const parsedValue = parser(String(input ?? ""), context(field, id, enteredValues, observe));
+          if (drainAsyncParse(parsedValue)) throw new TypeError("Input parsers must finish synchronously.");
+          value = parsedValue;
+        }
         catch (cause) {
           parseFailed = true;
           parseError = cause instanceof Error && cause.message
@@ -1107,9 +1116,8 @@ function createForm<T extends object>(root: HTMLElement, options: FormOptions<T>
           ? required.length > 0 && !group.inputs.some(input => typeof selected === "string" && input.value === selected)
           : required.some(input => !Array.isArray(selected) || !selected.includes(input.value));
         if (missing) found.push(problem("html", "Select the required options."));
-        const custom = observe && group.inputs.find(input =>
-          !validationDisabled(input, id) && input.validity.customError);
-        if (custom) found.push(problem("html", custom.validationMessage));
+        const custom = observe ? customGroupValidity(group.inputs, id) : undefined;
+        if (custom !== undefined) found.push(problem("html", custom));
       }
     } else if (field.choices) {
       const element = field.element as HTMLSelectElement;
@@ -1126,14 +1134,17 @@ function createForm<T extends object>(root: HTMLElement, options: FormOptions<T>
         if (message) found.push(problem("html", message));
       }
     } else if (field.kind === "radio" || arrayField(field) && field.kind === "checkbox") {
-      const required = field.elements.some(element => (element as HTMLInputElement).required) &&
-        field.elements.some(element => !validationDisabled(element, id));
-      const entered = candidate.entered === undefined ? candidate.value : candidate.entered;
-      const selected = field.kind === "radio" ?
-        entered != null && field.elements.some(element => (element as HTMLInputElement).value === String(entered)) :
-        Array.isArray(entered) && field.elements.some(element =>
-          entered.some(value => String(value) === (element as HTMLInputElement).value));
-      if (validate && required && !selected) found.push(problem("html", "Select an option."));
+      if (validate) {
+        const inputs = field.elements as HTMLInputElement[];
+        const required = inputs.some(input => input.required) && inputs.some(input => !validationDisabled(input, id));
+        const entered = candidate.entered === undefined ? candidate.value : candidate.entered;
+        const selected = field.kind === "radio" ?
+          entered != null && inputs.some(input => input.value === String(entered)) :
+          Array.isArray(entered) && inputs.some(input => entered.some(value => String(value) === input.value));
+        if (required && !selected) found.push(problem("html", "Select an option."));
+        const custom = observe ? customGroupValidity(inputs, id) : undefined;
+        if (custom !== undefined) found.push(problem("html", custom));
+      }
     } else if (control(field.element)) {
       const probe = !field.checkboxValues && !preparing && observe && !valueCallbacks && !(id === null && field.format.length)
         ? field.element : field.element.cloneNode(true) as Control;
@@ -1198,15 +1209,14 @@ function createForm<T extends object>(root: HTMLElement, options: FormOptions<T>
     if (!current()) return;
     const renderer = renderers.get(field.name);
     if (renderer) {
-      const previous = field.renderingId;
-      if (id !== null && activeBindings.has(id) && previous === id) {
+      const active = field.renderingRows ??= new Set();
+      if (active.has(id)) {
         throw formError("UI_RENDER", "A field renderer cannot recursively update its own target.", { field: field.name });
       }
-      field.renderingId = id ?? undefined;
+      active.add(id);
       try {
-        renderField("bindForm", field.element, value, context(field, id, source ?? {}), renderer, false,
-          !rows || id !== null && (activeValues.get(field)?.has(id) || activeBindings.has(id)) ? current : undefined);
-      } finally { field.renderingId = previous; }
+        renderField("bindForm", field.element, value, context(field, id, source ?? {}), renderer, false, current);
+      } finally { active.delete(id); }
     } else if (field.choices) selectRowOptions(field.element as HTMLSelectElement, field.choices.raw, value);
     else {
       const shown = source && !focused && field.format.length
@@ -1473,10 +1483,9 @@ function createForm<T extends object>(root: HTMLElement, options: FormOptions<T>
               parseError = cause instanceof Error && cause.message ? cause.message : "Input could not be parsed.";
             }
             let asynchronous = false;
-            if (!parseFailed && value !== null && (typeof value === "object" || typeof value === "function")) {
-              try { asynchronous = typeof (value as { then?: unknown }).then === "function"; }
+            if (!parseFailed) {
+              try { asynchronous = drainAsyncParse(value); }
               catch (cause) { observed(cause); throw failure("parse", "A preparation parser returned an invalid result.", field.name, cause); }
-              if (asynchronous) void Promise.resolve(value).catch(() => {});
             }
             observed();
             if (asynchronous) throw failure("parse", "Preparation parsers must finish synchronously.", field.name);
@@ -2264,11 +2273,13 @@ function createForm<T extends object>(root: HTMLElement, options: FormOptions<T>
       const found: ValidationIssue[] = [];
       for (const target of targets) {
         if (drafts.has(target)) reconcile(target);
+        const snapshot = rows.get(target), version = renderVersion;
+        const current = () => !disposed && mounted() && version === renderVersion && target === boundId && rows.get(target) === snapshot;
         const checked = evaluate(target, rowValue(target, true), drafts.get(target) ?? new Map());
         for (const fieldIssues of checked.byField.values()) found.push(...fieldIssues);
-        if (target === boundId) {
+        if (current()) {
           for (const field of fields) issues.set(field, checked.byField.get(field) ?? []);
-          showIssues();
+          showIssues(current);
         }
       }
       return { valid: found.length === 0, issues: found };

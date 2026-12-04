@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { FrameworkError } from "../internal/framework-error.js";
 import { readPath, writePath } from "./field-path.js";
+import { drainAsyncParse } from "./parse-input.js";
 import type { ParseInput } from "./index.js";
 
 export interface NativeDefault {
@@ -47,11 +48,7 @@ export function createNativeDefaults(api: "bindForm" | "bindGrid" | "bindList", 
             field: field.name, values, rowId: null, element: field.element
           });
           if (value === undefined) throw new TypeError("A default parser must return a raw value.");
-          if (value !== null && (typeof value === "object" || typeof value === "function") &&
-              typeof (value as { then?: unknown }).then === "function") {
-            void Promise.resolve(value).catch(() => {});
-            throw new TypeError("Default parsers must finish synchronously.");
-          }
+          if (drainAsyncParse(value)) throw new TypeError("Default parsers must finish synchronously.");
           parsed = writePath(parsed, field.path, value);
         } catch (cause) { throw error("A native default could not be parsed.", field.name, cause); }
         active();

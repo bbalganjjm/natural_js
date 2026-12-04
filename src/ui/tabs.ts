@@ -438,14 +438,16 @@ export function bindTabs<Data = unknown>(root: HTMLElement, options: {
     },
     dispose() {
       if (disposal) return disposal;
+      let adopt!: (operation: Promise<void>) => void;
+      disposal = new Promise<void>(resolve => { adopt = resolve; });
       disposed = true;
       controller.abort();
       scroll?.dispose();
-      disposal = pages.dispose().finally(() => {
+      adopt(pages.dispose().finally(() => {
         selectedKey = null;
         for (const undo of restore.reverse()) undo();
         boundRoots.delete(root);
-      });
+      }));
       return disposal;
     }
   };

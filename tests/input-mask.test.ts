@@ -50,6 +50,34 @@ describe("manual input masks", () => {
     expect(failed.issues).toHaveLength(1);
   });
 
+  it("edits the displayed partial mask without counting its numeric literal as input", () => {
+    const make = () => createInputMask({ kind: "generic", pattern: "#0#", partial: true });
+    const mask = make();
+    const first = mask.apply("1");
+    expect(first).toMatchObject({ value: "10", stripped: "1", complete: false });
+    const next = mask.apply(first.value + "2", { displayed: true });
+    expect(next).toMatchObject({ value: "102", stripped: "12", complete: true });
+    const back = mask.apply(next.value.slice(0, -1), { displayed: true });
+    expect(back).toMatchObject({ value: "10", stripped: "1", complete: false });
+    expect(mask.apply(back.value.slice(0, -1), { displayed: true, deleting: true }))
+      .toMatchObject({ value: "", stripped: "", complete: false });
+    expect(make().apply("10")).toMatchObject({ value: "100", stripped: "10", complete: true });
+    const raw = make();
+    raw.apply("1");
+    expect(raw.apply("12")).toMatchObject({ value: "102", stripped: "12", complete: true });
+  });
+
+  it("distinguishes raw and displayed end edits with the same digits", () => {
+    const make = () => createInputMask({ kind: "generic", pattern: "#0##", partial: true });
+    const raw = make();
+    expect(raw.apply("1").value).toBe("10");
+    expect(raw.apply("102")).toMatchObject({ value: "1002", stripped: "102", complete: true });
+    const displayed = make();
+    expect(displayed.apply("1").value).toBe("10");
+    expect(displayed.apply("102", { displayed: true })).toMatchObject({ value: "102", stripped: "12", complete: false });
+    expect(displayed.apply("102", { displayed: true })).toMatchObject({ value: "102", stripped: "12", complete: false });
+  });
+
   it("removes only an unchanged end-literal attempt and stores failed attempt history", () => {
     const make = () => createInputMask({ kind: "generic", pattern: "##-##", partial: true });
     const literal = make(); literal.apply("12");
@@ -146,5 +174,6 @@ describe("manual input masks", () => {
     expect(() => mask.apply(1 as never)).toThrowError(expect.objectContaining(value));
     expect(() => mask.apply("1", null as never)).toThrowError(expect.objectContaining(value));
     expect(() => mask.apply("1", { deleting: "true" } as never)).toThrowError(expect.objectContaining(value));
+    expect(() => mask.apply("1", { displayed: "true" } as never)).toThrowError(expect.objectContaining(value));
   });
 });

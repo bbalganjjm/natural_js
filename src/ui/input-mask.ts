@@ -39,22 +39,34 @@ export function createInputMask(options:
     try { numeric = numericPattern(pattern); }
     catch { patternIssue = issue(1, "pattern", "The numeric pattern is invalid."); }
   }
-  let previous = "";
+  let previous = "", previousDisplay = "";
   return {
-    apply(input: string, options?: { readonly deleting?: boolean }) {
+    apply(input: string, options?: { readonly deleting?: boolean; readonly displayed?: boolean }) {
       if (typeof input !== "string") throw maskError("MASK_VALUE", "A mask input must be text.");
       if (options !== undefined && (!options || typeof options !== "object" || Array.isArray(options))) {
         throw maskError("MASK_VALUE", "Mask apply options need an object.");
       }
-      const deleting = options?.deleting;
+      const { deleting, displayed } = options ?? {};
       if (deleting !== undefined && typeof deleting !== "boolean") {
         throw maskError("MASK_VALUE", "deleting must be boolean.");
       }
-      let stripped = generic ? genericInput(input) : numericInput(input, numeric);
+      if (displayed !== undefined && typeof displayed !== "boolean") {
+        throw maskError("MASK_VALUE", "displayed must be boolean.");
+      }
+      let source = input;
+      if (displayed && generic && partial && previousDisplay) {
+        const retained = input.startsWith(previousDisplay) ? previousDisplay : previousDisplay.startsWith(input) ? input : "";
+        if (retained) {
+          const entered = Array.from(retained).filter((_, index) => generic.tokens[index].slot !== null).join("");
+          source = entered + input.slice(retained.length);
+        }
+      }
+      let stripped = generic ? genericInput(source) : numericInput(source, numeric);
       if (deleting && stripped === previous) stripped = Array.from(stripped).slice(0, -1).join("");
       previous = stripped;
       if (generic) {
         const projected = projectGeneric(stripped, generic, partial);
+        if (partial) previousDisplay = projected.value;
         return !partial && !projected.complete
           ? result(input, stripped, false, projected.next, [issue(1, "value", "Input does not match the generic pattern.")])
           : result(projected.value, stripped, projected.complete, projected.next);

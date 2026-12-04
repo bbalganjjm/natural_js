@@ -176,8 +176,8 @@ export function bindGridColumns(
         }
         offset += col.span;
         colMembers.forEach((key, index) => {
-          const leaf = index === 0 ? col : document.createElement("col");
-          if (index !== 0 && col.hasAttribute("style")) leaf.setAttribute("style", col.getAttribute("style")!);
+          const leaf = index === 0 ? col : col.cloneNode(false) as HTMLTableColElement;
+          if (index !== 0) leaf.removeAttribute("id");
           cols.push(recordCol(leaf, key));
         });
       }

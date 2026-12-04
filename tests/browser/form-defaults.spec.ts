@@ -79,6 +79,94 @@ test("captured defaults native reset and received Rows originals remain three in
     defaults: { name: "Live capture" }, nativeDefault: "Native default" });
 });
 
+test("ordinary Rows Form renderers leave restored authored nodes after disposal or unbind", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    const h = window.formDefaults;
+    return (["dispose", "unbind"] as const).map(action => {
+      const root = h.root('<span data-field="name"><em>Authored</em></span>');
+      const authored = root.querySelector("em");
+      let armed = false;
+      const form = h.api.bindForm(root, { rows: h.rows, render: { name(value) {
+        if (armed) form[action]();
+        return `Display ${value}`;
+      } } });
+      form.bind(h.ids[0]);
+      armed = true;
+      form.refresh(["name"]);
+      const restored = { text: root.textContent, sameNode: root.querySelector("em") === authored };
+      form.dispose();
+      root.remove();
+      return restored;
+    });
+  });
+  expect(result).toEqual(Array.from({ length: 2 }, () => ({ text: "Authored", sameNode: true })));
+});
+
+test("Rows Form validation cannot paint an issue over the newer value of the same row", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    const h = window.formDefaults, id = h.ids[0];
+    const owner = h.make('<input data-field="name"><output data-error-for="name"></output>', { rows: h.rows,
+      rules: { fields: { name: { validate: [["replaceOld"]] } }, validate: { replaceOld(value) {
+        if (value !== "Ada") return true;
+        h.rows.set(id, "name", "New");
+        return "Old is invalid.";
+      } } } });
+    owner.form.bind(id);
+    const result = owner.form.validate();
+    return { snapshot: result.issues.map(issue => issue.message), value: h.field(owner.root).value,
+      error: owner.root.querySelector("output")!.textContent, invalid: h.field(owner.root).hasAttribute("aria-invalid"),
+      currentValid: owner.form.validate().valid };
+  });
+  expect(result).toEqual({ snapshot: ["Old is invalid."], value: "New", error: "", invalid: false, currentValid: true });
+});
+
+test("Form reports native custom validity on enabled static radio and checkbox members", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    const h = window.formDefaults;
+    return ["radio", "checkbox"].map(type => {
+      const { root, form } = h.make(`<label>A <input type="${type}" name="kind" data-field="kind" value="a" checked></label>` +
+        `<label>B <input type="${type}" name="kind" data-field="kind" value="b" disabled></label>` +
+        '<output data-error-for="kind"></output>');
+      const [enabled, disabled] = root.querySelectorAll("input");
+      enabled.setCustomValidity("This choice is unavailable.");
+      disabled.setCustomValidity("A disabled member is exempt.");
+      const invalid = form.validate();
+      const error = root.querySelector("output")!.textContent;
+      const marked = enabled.getAttribute("aria-invalid");
+      const nativeValid = enabled.checkValidity();
+      enabled.setCustomValidity("");
+      const recovered = form.validate().valid;
+      form.dispose();
+      return { nativeValid, valid: invalid.valid, rules: invalid.issues.map(issue => issue.rule), error, marked, recovered };
+    });
+  });
+  expect(result).toEqual(Array.from({ length: 2 }, () => ({ nativeValid: false, valid: false, rules: ["html"],
+    error: "This choice is unavailable.", marked: "true", recovered: true })));
+});
+
+test("ordinary Form edits and validation reject asynchronous parsers without leaking a rejection", async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const h = window.formDefaults, id = h.ids[0], escaped: string[] = [];
+    window.addEventListener("unhandledrejection", event => { escaped.push(String(event.reason)); event.preventDefault(); });
+    window.addEventListener("error", event => { escaped.push(event.message); event.preventDefault(); });
+    const markup = '<input data-field="name" value="Draft"><output data-error-for="name"></output>';
+    const local = h.make(markup, { parse: { name: () => Promise.reject(new Error("Local parser rejected")) } });
+    const localResult = local.form.validate();
+    const row = h.make(markup, { rows: h.rows, parse: { name: value => value === "Draft"
+      ? Promise.reject(new Error("Rows parser rejected")) : value } });
+    row.form.bind(id);
+    h.edit(h.field(row.root), "Draft");
+    const pending = { value: h.field(row.root).value, stored: h.rows.get(id)!.value.name,
+      invalid: h.field(row.root).getAttribute("aria-invalid"), rules: row.form.validate().issues.map(issue => issue.rule) };
+    h.edit(h.field(row.root), "Accepted");
+    await new Promise(resolve => setTimeout(resolve, 0));
+    return { local: { valid: localResult.valid, rules: localResult.issues.map(issue => issue.rule) }, pending,
+      accepted: h.rows.get(id)!.value.name, escaped };
+  });
+  expect(result).toEqual({ local: { valid: false, rules: ["parse"] },
+    pending: { value: "Draft", stored: "Ada", invalid: "true", rules: ["parse"] }, accepted: "Accepted", escaped: [] });
+});
+
 test("defaults return detached nested records and arrays without recapturing edits binding refresh or reset", async ({ page }) => {
   const result = await page.evaluate(() => {
     const h = window.formDefaults, owner = h.make('<input data-field="profile.name" value="Capture"><input type="checkbox" data-field="tags" value="a" checked>' +
@@ -95,7 +183,11 @@ test("Form default parsers use own native fields in compiled order and one unpar
   const result = await page.evaluate(() => {
     const h = window.formDefaults, contexts: unknown[] = [], receivers: boolean[] = []; let inherited = 0;
     const parse = Object.create(Object.defineProperty({}, "ignored", { get() { inherited++; throw new Error("Inherited parser"); } })) as Record<string, ParseInput>;
-    parse.toString = (value, context) => { contexts.push([context.field, context.values.choice, context.values.count, context.rowId, context.element?.dataset.field]); return value.toUpperCase(); };
+    const ownToString: ParseInput = (value, context) => {
+      contexts.push([context.field, context.values.choice, context.values.count, context.rowId, context.element?.dataset.field]);
+      return value.toUpperCase();
+    };
+    Object.defineProperty(parse, "toString", { value: ownToString, enumerable: true });
     parse.count = function(this: unknown, value: string, context: RuleContext) { "use strict";
       receivers.push(this === undefined); contexts.push([context.field, context.values.choice, context.values.count, context.rowId, context.element?.dataset.field]); return Number(value); };
     parse.choice = (value, context) => { contexts.push([context.field, context.values.choice, context.values.count, context.rowId, context.element?.dataset.field]); return Number(value); };
