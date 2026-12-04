@@ -951,6 +951,7 @@ function view() {
     </ul>
     <section data-datepicker>
       <h3 data-date-title>Calendar</h3>
+      <label>Year <select data-date-year><option>2025</option><option>2026</option></select></label>
       <table data-date-grid>
         <thead><tr><th scope="col">Sunday</th><th scope="col">Monday</th><th scope="col">Tuesday</th>
           <th scope="col">Wednesday</th><th scope="col">Thursday</th><th scope="col">Friday</th><th scope="col">Saturday</th></tr></thead>
@@ -1073,9 +1074,16 @@ const definition = {
       rows, key: row => row.key, parent: row => row.parent
     });
     const picker = bindDatePicker(root.querySelector("[data-datepicker]"), {
-      value: rows.entries()[0].value.date, min: "2026-10-01", max: "2026-10-31",
+      value: rows.entries()[0].value.date, min: "2025-10-01", max: "2026-10-31",
       onChange: value => rows.set(rows.entries()[0].id, "date", value)
     });
+    const year = root.querySelector("[data-date-year]");
+    year.value = "2025";
+    year.dispatchEvent(new Event("change", { bubbles: true }));
+    if (!root.querySelector('[data-date-value="2025-10-05"]') || picker.value() !== "2026-10-05") {
+      throw Error("Installed DatePicker year browsing changed the selected value or left the wrong period");
+    }
+    picker.setValue(rows.entries()[0].value.date);
     const notifications = bindNotify(root.querySelector("[data-notify]"));
     const documents = bindDocuments(root.querySelector("[data-documents]"), {
       beforeClose: () => state.allowClose

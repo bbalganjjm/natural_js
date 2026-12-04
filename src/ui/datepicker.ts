@@ -258,14 +258,27 @@ export function mountDatePicker(root: HTMLElement, options: DatePickerOptions,
   }
   const yearMarker = one("data-date-year", false), monthMarker = one("data-date-month", false);
   const yearInput = yearMarker instanceof HTMLInputElement ? yearMarker : null;
+  const yearSelect = yearMarker instanceof HTMLSelectElement ? yearMarker : null;
+  const yearControl = yearInput ?? yearSelect;
   const monthInput = monthMarker instanceof HTMLSelectElement ? monthMarker : null;
-  if (yearMarker && (!yearInput || yearInput.type !== "number" ||
-      !outsidePanels(yearInput) || !named(yearInput))) {
-    throw dateError("DATE_MARKUP", "Use a named numeric year input outside the calendar panels.");
+  if (yearMarker && (!yearControl || yearInput?.type !== "number" && (!yearSelect || yearSelect.multiple) ||
+      !outsidePanels(yearControl) || !named(yearControl))) {
+    throw dateError("DATE_MARKUP", "Use a named numeric year input or single year select outside the calendar panels.");
   }
-  if (monthMarker && (!monthInput || monthInput.multiple ||
+  if (monthMarker && (!monthInput || monthInput.multiple || monthInput === yearSelect ||
       !outsidePanels(monthInput) || !named(monthInput))) {
-    throw dateError("DATE_MARKUP", "Use a named single month select outside the calendar panels.");
+    throw dateError("DATE_MARKUP", "Use a separate named single month select outside the calendar panels.");
+  }
+  const yearOptions = new Map<number, { option: HTMLOptionElement; disabled: boolean }>();
+  if (yearSelect) {
+    for (const option of yearSelect.options) {
+      const year = Number(option.value);
+      if (!/^\d{1,4}$/.test(option.value) || !year || yearOptions.has(year) || !option.label.trim()) {
+        throw dateError("DATE_MARKUP", "The year select needs named options with distinct years from 1 to 9999.");
+      }
+      yearOptions.set(year, { option, disabled: option.disabled });
+    }
+    if (!yearOptions.size) throw dateError("DATE_MARKUP", "The year select needs at least one named year.");
   }
   const monthOptions = new Map<number, HTMLOptionElement>();
   if (monthInput) {
@@ -300,6 +313,11 @@ export function mountDatePicker(root: HTMLElement, options: DatePickerOptions,
   if (yearInput) {
     const original = yearInput.value;
     restore.push(() => { yearInput.value = original; }, restoreAttributes(yearInput, ["min", "max", "step"]));
+  }
+  if (yearSelect) {
+    const original = yearSelect.selectedIndex;
+    restore.push(() => { yearSelect.selectedIndex = original; });
+    for (const { option } of yearOptions.values()) restore.push(restoreAttributes(option, ["disabled"]));
   }
   if (monthInput) {
     const original = monthInput.selectedIndex;
@@ -381,7 +399,9 @@ export function mountDatePicker(root: HTMLElement, options: DatePickerOptions,
     }
   }
   function syncPeriodControls(date: Date, yearStart: number): void {
-    if (yearInput) yearInput.value = String(date.getUTCFullYear());
+    const year = date.getUTCFullYear();
+    if (yearInput) yearInput.value = String(year);
+    if (yearSelect) yearSelect.value = yearOptions.get(year)?.option.value ?? "";
     if (monthInput) {
       for (const [month, option] of monthOptions) {
         option.disabled = moveMonth(yearStart, month) <= min || moveMonth(yearStart, month - 1) > max;
@@ -481,6 +501,10 @@ export function mountDatePicker(root: HTMLElement, options: DatePickerOptions,
       if (Number.isInteger(year) && year >= Number(yearInput.min) && year <= Number(yearInput.max)) {
         browse((year - date.getUTCFullYear()) * 12, event, false);
       } else yearInput.value = String(date.getUTCFullYear());
+    } else if (input === yearSelect && yearSelect) {
+      const year = Number(yearSelect.value), choice = yearOptions.get(year);
+      if (choice && !choice.option.matches(":disabled")) browse((year - date.getUTCFullYear()) * 12, event, false);
+      else yearSelect.value = yearOptions.get(date.getUTCFullYear())?.option.value ?? "";
     } else if (input === monthInput && monthInput) {
       const month = monthNumber(monthInput.value);
       const option = monthOptions.get(month);
@@ -543,10 +567,14 @@ export function mountDatePicker(root: HTMLElement, options: DatePickerOptions,
     boundRoots.delete(root);
   }
   function syncYearRange(): void {
-    if (!yearInput) return;
-    yearInput.min = String(new Date(min * DAY).getUTCFullYear());
-    yearInput.max = String(new Date(max * DAY).getUTCFullYear());
-    yearInput.step = "1";
+    if (!yearInput && !yearSelect) return;
+    const first = new Date(min * DAY).getUTCFullYear(), last = new Date(max * DAY).getUTCFullYear();
+    if (yearInput) {
+      yearInput.min = String(first);
+      yearInput.max = String(last);
+      yearInput.step = "1";
+    }
+    for (const [year, { option, disabled }] of yearOptions) option.disabled = disabled || year < first || year > last;
   }
   boundRoots.add(root);
   try {

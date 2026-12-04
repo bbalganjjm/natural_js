@@ -294,6 +294,16 @@ test("Tabs reveals local overflow by keyboard, API and authored endpoints withou
   });
   const before = await measure();
   await expect(firstScroll).toHaveAttribute("aria-disabled", "true");
+  await expect(lastScroll).toHaveAttribute("aria-disabled", "false");
+  const scrollport = tabs.locator("[data-tab-scroll]");
+  const width = await scrollport.evaluate(port => {
+    const width = port.style.width;
+    port.style.width = `${port.scrollWidth + 1}px`;
+    return width;
+  });
+  await expect(lastScroll).toHaveAttribute("aria-disabled", "true");
+  await scrollport.evaluate((port, width) => { port.style.width = width; }, width);
+  await expect(lastScroll).toHaveAttribute("aria-disabled", "false");
   await page.keyboard.press("End");
   await expect(last).toBeFocused();
   await expect(tabs.getByRole("tab", { name: "One" })).toHaveAttribute("aria-selected", "true");

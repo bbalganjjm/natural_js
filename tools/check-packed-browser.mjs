@@ -1023,8 +1023,9 @@ try {
     await expect(host.locator("article")).toHaveCount(1);
     await expect(host.locator("form input")).toHaveValue(name);
     await expect(host.locator("[data-consumer-grid] tbody [data-field='person.name']")).toHaveText(name);
-    await expect(host.locator("select option")).toHaveText(["Choose", "Eleven", "Twenty two"]);
-    await expect(host.locator("select")).toHaveValue("11");
+    const choice = host.locator('[data-consumer-grid] select[data-field="choice"]');
+    await expect(choice.locator("option")).toHaveText(["Choose", "Eleven", "Twenty two"]);
+    await expect(choice).toHaveValue("11");
     assert.deepEqual(await page.evaluate(slot => window.packedConsumer.screens[slot].grid.page(), slot),
       { page: 1, size: 1, total: 2, pages: 2 }, "Installed Grid must apply its initial page before rendering.");
     assert.deepEqual(await page.evaluate(slot => window.packedConsumer.screens[slot].grid.columns(), slot),
@@ -1275,7 +1276,7 @@ try {
   });
   assert.deepEqual(await columnKeys(), ["choice", "person"]);
   assert.deepEqual(await rowColumnKeys(), ["choice", "person"]);
-  await expect(first.locator("select")).toHaveValue("11");
+  await expect(first.locator('[data-consumer-grid] select[data-field="choice"]')).toHaveValue("11");
   const resize = first.getByRole("button", { name: "Resize Person column" });
   await resize.focus();
   await page.keyboard.press("ArrowRight");
@@ -1405,8 +1406,9 @@ try {
   assert.deepEqual(await page.evaluate(() => Object.fromEntries(Object.entries(window.packedConsumer.screens)
     .map(([slot, screen]) => [slot, screen.rows.original(screen.rows.entries()[0].id).person.name]))), { a: "Ada", b: "Bea" },
   "Installed shared Form/Grid edits must preserve each CVC screen's loaded baseline.");
-  await first.locator("select").selectOption("22");
-  await expect(first.locator("select")).toHaveAttribute("data-field-changed", "true");
+  const choice = first.locator('[data-consumer-grid] select[data-field="choice"]');
+  await choice.selectOption("22");
+  await expect(choice).toHaveAttribute("data-field-changed", "true");
   assert.equal(await page.evaluate(() => window.packedConsumer.screens.a.rows.entries()[0].value.choice),
     22, "Nested row-local Select must keep its raw number value.");
   await first.locator('[data-action="save"]').click();

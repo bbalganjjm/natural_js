@@ -54,6 +54,8 @@ test.beforeEach(async ({ page }) => {
 test("one Form dialog switches between day and month with native and compact raw values, validation and veto", async ({ page }) => {
   await page.evaluate(() => {
     const scope = window.monthEditors, host = document.createElement("article");
+    const calendar = scope.calendar.replace('<input type="number" data-date-year>',
+      '<select data-date-year><option disabled>2023</option><option>2024</option><option>2025</option></select>');
     host.innerHTML = `<form aria-label="Appointments">
       <label>Day <input type="date" data-field="profile.day" data-date-input></label>
       <button type="button" data-date-open="profile.day">Open day</button>
@@ -63,7 +65,7 @@ test("one Form dialog switches between day and month with native and compact raw
         data-date-min="2024-10" data-date-max="2025-03"></label>
       <output data-error-for="profile.compact"></output>
       <button type="button" data-date-open="profile.compact">Open compact month</button>
-    </form>${scope.calendar}`;
+    </form>${calendar}`;
     const original = host.innerHTML, month = host.querySelector("[data-date-month-value]"), week = host.querySelector("[data-date-week-template]");
     document.body.append(host);
     const rows = scope.rows(), events: string[] = [];
@@ -84,12 +86,15 @@ test("one Form dialog switches between day and month with native and compact raw
     } };
   });
   const modal = page.locator("dialog"), compact = page.getByRole("button", { name: "Open compact month" });
+  const years = modal.getByRole("combobox", { name: "Calendar year" });
+  const optionalYear = years.locator("option").filter({ hasText: "2025" });
   await page.getByRole("button", { name: "Open day" }).click();
   await expect(modal.locator("[data-date-months]")).toBeHidden();
   await expect(modal.locator(dayButton("2024-01-31"))).toBeFocused();
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Open native month" }).click();
   await expect(modal.locator("[data-date-grid]")).toBeHidden();
+  await expect(optionalYear).toHaveJSProperty("disabled", true);
   await expect(modal.locator(monthButton("2024-11"))).toBeFocused();
   await expect(modal.locator(monthButton("2024-09"))).toBeDisabled();
   await modal.locator(monthButton("2024-12")).click();
@@ -97,6 +102,8 @@ test("one Form dialog switches between day and month with native and compact raw
   await expect(page.getByRole("button", { name: "Open native month" })).toBeFocused();
   await expect(page.locator(field("compact"))).toHaveValue("2024/11");
   await compact.click();
+  await expect(optionalYear).toHaveJSProperty("disabled", false);
+  await expect(years.locator("option").filter({ hasText: "2023" })).toHaveJSProperty("disabled", true);
   await modal.locator(monthButton("2024-12")).click();
   await expect(modal).toBeVisible();
   await expect(modal.locator('[data-date-months] [aria-pressed="true"]')).toHaveAttribute("data-date-value", "2024-11");

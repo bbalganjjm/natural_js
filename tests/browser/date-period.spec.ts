@@ -94,6 +94,50 @@ test("month precision bounds, authored direct controls and native confirmation p
     periods: ["2025-11>2025-12", "2025-12>2026-02", "2026-02>2026-01", "2026-01>2025-10"], restored: true });
 });
 
+test("an authored year select browses within the calendar range and restores its original choice", async ({ page }) => {
+  const markup = picker(weeks).replace(weeks, `<label>Year <select data-date-year>
+    <option value="2023" selected>2023</option><option value="2024">2024</option>
+    <option value="2025" disabled>2025</option><option value="2026">2026</option>
+  </select></label>${weeks}`);
+  await page.evaluate(markup => {
+    window.mountDatePeriod(markup, { value: "2024-02-29", min: "2024-02-01", max: "2026-05-31", locale: "en-US" });
+  }, markup);
+  const year = page.getByRole("combobox", { name: "Year" });
+  await expect(year).toHaveValue("2024");
+  await expect(year.locator('option[value="2023"]')).toHaveJSProperty("disabled", true);
+  await expect(year.locator('option[value="2025"]')).toHaveJSProperty("disabled", true);
+  await year.selectOption("2026");
+  await expect(page.locator("[data-date-title]")).toHaveText("February 2026");
+  await expect(year).toHaveValue("2026");
+  await page.getByRole("button", { name: "Later period" }).click();
+  await expect(page.locator("[data-date-title]")).toHaveText("March 2026");
+  await year.selectOption("2024");
+  await expect(page.locator("[data-date-title]")).toHaveText("March 2024");
+  const result = await page.evaluate(() => {
+    const { handle, periods, changes, restored } = window.datePeriod;
+    const current = handle.value();
+    handle.dispose();
+    return { current, periods, changes, restored: restored() };
+  });
+  expect(result).toEqual({ current: "2024-02-29", changes: [], restored: true,
+    periods: ["2024-02-29>2026-02-28:change", "2026-02-28>2026-03-28:click", "2026-03-28>2024-03-28:change"] });
+  await expect(year).toHaveValue("2023");
+  await expect(year.locator('option[value="2023"]')).toHaveJSProperty("disabled", false);
+  await expect(year.locator('option[value="2025"]')).toHaveJSProperty("disabled", true);
+});
+
+test("invalid year select markup leaves the authored calendar untouched", async ({ page }) => {
+  const duplicate = `<select data-date-year><option value="0012">12</option><option value="12">Duplicate year</option></select>`;
+  const both = `<select data-date-year data-date-month>${names.map((name, i) => `<option value="${i + 1}">${name}</option>`).join("")}</select>`;
+  for (const [control, message, initial] of [[duplicate, "distinct years", "0012"], [both, "separate named", "1"]]) {
+    const markup = picker(weeks).replace(weeks, `<label>Year ${control}</label>${weeks}`);
+    await expect(page.evaluate(markup => { window.mountDatePeriod(markup, { value: "0012-02-01" }); }, markup)).rejects.toThrow(message);
+    await expect(page.locator("[data-date-title]")).toHaveText("Authored title");
+    await expect(page.locator("[data-date-week-template]")).toHaveCount(1);
+    await expect(page.getByRole("combobox", { name: "Year" })).toHaveValue(initial);
+  }
+});
+
 test("day period navigation restores a preferred day across short months and leap years", async ({ page }) => {
   await page.evaluate(markup => { window.mountDatePeriod(markup, { value: "2024-01-31" }); window.datePeriod.handle.focus(); }, picker(weeks + months));
   await expect(page.locator("[data-date-months]")).toBeHidden();
