@@ -58,6 +58,7 @@ thead th { background: #dce9f7; }
 thead [data-pinned-column="true"] { z-index: 3; }
 button[data-resize-column] { padding: .1rem .3rem; margin-top: .2rem; cursor: ew-resize; touch-action: none; }
 thead .check-label, tbody th .check-label { margin: .45rem 0; font-weight: 400; }
+[data-grid] [data-check-row] { min-inline-size: 32px; min-block-size: 32px; }
 .header-filter { display: grid; gap: .2rem; margin: .45rem 0; font-size: .85rem; font-weight: 400; }
 .header-filter input, .header-filter select { width: 100%; min-width: 0; font: inherit; color: inherit; }
 tbody [data-select-row] { width: 100%; text-align: left; }

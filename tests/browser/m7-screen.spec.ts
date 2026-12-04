@@ -1,3 +1,4 @@
+import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 for (const layout of ["side", "stack"] as const) {
@@ -92,6 +93,9 @@ for (const layout of ["side", "stack"] as const) {
     await plainOpener.click();
     const plain = screen.locator("[data-plain-dialog]");
     await expect(plain).toBeVisible();
+    const openDialog = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"]).analyze();
+    expect(openDialog.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) }))).toEqual([]);
     await plain.getByRole("button", { name: "Close" }).click();
     await expect(plain).not.toBeVisible();
     await expect(plainOpener).toBeFocused();

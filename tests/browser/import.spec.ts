@@ -19,7 +19,8 @@ test("ESM package loads in two authored views without duplicate IDs", async ({ p
   await expect(demos).toBeHidden();
   await page.getByText("Browse demos", { exact: true }).press("Enter");
   await expect(demos.getByRole("link")).toHaveCount(10);
-  const { violations } = await new AxeBuilder({ page }).include("[data-example-launcher]").withRules(["target-size"]).analyze();
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"]).analyze();
   expect(violations).toEqual([]);
 
   const duplicateIds = await page.locator("[id]").evaluateAll((elements) => {

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 test("authored choice groups bind two independent CVC records and restore captured values without source writes", async ({ page }) => {
@@ -23,6 +24,9 @@ test("authored choice groups bind two independent CVC records and restore captur
   await stack.getByRole("checkbox", { name: "Banana", exact: true }).uncheck();
   await stack.getByRole("button", { name: "Validate record" }).click();
   await expect(stack.locator('[data-error-for="favoriteFruit"]')).not.toBeEmpty();
+  const invalidChoices = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"]).analyze();
+  expect(invalidChoices.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) }))).toEqual([]);
   await expect(stack.getByRole("checkbox", { name: "Pear", exact: true })).toBeDisabled();
   await stack.getByRole("checkbox", { name: "Apple", exact: true }).check();
   await stack.getByRole("button", { name: "Validate record" }).click();
@@ -35,7 +39,7 @@ test("authored choice groups bind two independent CVC records and restore captur
   const detached = await stack.getByRole("radio", { name: "Male", exact: true }).elementHandle();
   await stack.getByRole("button", { name: "Close screen" }).click();
   await expect(stack).toHaveCount(0);
-  await detached!.evaluate(input => { input.checked = true; input.dispatchEvent(new Event("change", { bubbles: true })); });
+  await detached!.evaluate(input => { (input as HTMLInputElement).checked = true; input.dispatchEvent(new Event("change", { bubbles: true })); });
   await page.getByRole("button", { name: "Open stacked screen" }).click();
   await expect(stack.getByRole("radio", { name: "Female", exact: true })).toBeChecked();
   await expect(chips.locator("[data-source]")).toContainText('"name": "Bea"');

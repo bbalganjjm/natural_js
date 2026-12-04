@@ -698,6 +698,9 @@ test("viewport mode bounds a 5,000-row dataset and reveals a row without selecti
   await expect(page.locator("[data-selection]")).toHaveText("No row selected");
   await expect(page.locator("[data-status]")).toContainText("selection unchanged");
   expect(await rows.count()).toBeLessThan(80);
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"]).analyze();
+  expect(violations).toEqual([]);
   await page.locator('[data-action="check-all"]').click();
   await expect(page.locator("[data-selection-state]")).toContainText('"count": 5000');
   await page.locator('[data-action="dispose"]').click();
