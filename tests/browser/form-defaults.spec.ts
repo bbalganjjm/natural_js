@@ -79,6 +79,38 @@ test("captured defaults native reset and received Rows originals remain three in
     defaults: { name: "Live capture" }, nativeDefault: "Native default" });
 });
 
+test("Rows Form preserves ordinary renderer recursion errors and allows hook-owned row replacement", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    const h = window.formDefaults, [first, second] = h.ids;
+    return (["ordinary", "whole", "value", "cached"] as const).map(mode => {
+      let armed = false;
+      const owner = h.make('<span data-field="name"></span>', { rows: h.rows,
+        ...(mode === "whole" ? { onBind() {} } : {}),
+        ...(mode === "value" || mode === "cached" ? { beforeBindValue() {} } : {}),
+        render: { name(value) {
+          if (armed && value === "Ada") owner.form.bind(second);
+          return String(value);
+        } } });
+      owner.form.bind(first);
+      armed = true;
+      const error = h.error(() => {
+        if (mode === "cached") h.rows.set(first, "note", "Unrelated key");
+        else owner.form.refresh();
+      });
+      const text = owner.root.textContent;
+      owner.form.dispose();
+      owner.root.remove();
+      return { mode, error: error?.code ?? null, text };
+    });
+  });
+  expect(result).toEqual([
+    { mode: "ordinary", error: "UI_RENDER", text: "Ada" },
+    { mode: "whole", error: null, text: "Beatrice" },
+    { mode: "value", error: null, text: "Beatrice" },
+    { mode: "cached", error: "UI_RENDER", text: "Ada" }
+  ]);
+});
+
 test("ordinary Rows Form renderers leave restored authored nodes after disposal or unbind", async ({ page }) => {
   const result = await page.evaluate(() => {
     const h = window.formDefaults;
@@ -710,3 +742,61 @@ for (const layout of ["side", "stack"] as const) {
     await expect(first.locator("tbody tr")).toHaveCount(1); await expect(second.locator("tbody tr")).toHaveCount(3); expect(errors).toEqual([]);
   });
 }
+
+test("Rows Form keeps post-edit validation tied to the committed value", async ({ page }) => {
+  const actual = await page.evaluate(() => {
+    const h = window.formDefaults;
+    const id = h.ids[0];
+    const owner = h.make('<input data-field="name"><output data-error-for="name"></output>', { rows: h.rows,
+      rules: { fields: { name: { validate: [["replaceAfterCommit"]] } }, validate: { replaceAfterCommit(value) {
+        if (value !== "Typed" || h.rows.get(id)?.value.name !== "Typed") return true;
+        h.rows.set(id, "name", "New");
+        return "Typed is obsolete.";
+      } } } });
+    owner.form.bind(id);
+    const input = h.field(owner.root);
+    h.edit(input, "Typed");
+    const result = { raw: h.rows.get(id)?.value.name, visible: input.value,
+      error: owner.root.querySelector("output")!.textContent, invalid: input.hasAttribute("aria-invalid") };
+    owner.form.dispose();
+    return result;
+  });
+  expect(actual).toEqual({ raw: "New", visible: "New", error: "", invalid: false });
+});
+
+test("Explicit validation omits the superseded row element from a returned issue", async ({ page }) => {
+  const actual = await page.evaluate(() => {
+    const h = window.formDefaults, [id, next] = h.ids;
+    const owner = h.make('<input data-field="name"><output data-error-for="name"></output>', { rows: h.rows,
+      rules: { fields: { name: { validate: [["switchRows"]] } }, validate: { switchRows(value) {
+        if (value !== "Ada") return true;
+        owner.form.bind(next);
+        return "Ada is obsolete.";
+      } } } });
+    owner.form.bind(id);
+    const [issue] = owner.form.validate().issues;
+    const input = h.field(owner.root);
+    return { correctRow: issue?.rowId === id, message: issue?.message, hasElement: issue?.element !== undefined,
+      shown: input.value, error: owner.root.querySelector("output")!.textContent };
+  });
+  expect(actual).toEqual({ correctRow: true, message: "Ada is obsolete.", hasElement: false, shown: "Beatrice", error: "" });
+});
+
+test("Form drops a stale issue element when rendering the error rebinds the row", async ({ page }) => {
+  const actual = await page.evaluate(() => {
+    const h = window.formDefaults, [id, next] = h.ids;
+    const owner = h.make('<input data-field="name"><output data-error-for="name"></output>', { rows: h.rows,
+      rules: { fields: { name: { validate: [["rejectAda"]] } },
+        validate: { rejectAda: value => value !== "Ada" || "Ada requires review." } } });
+    owner.form.bind(id);
+    customElements.define("test-bind-next-row", class extends HTMLElement {
+      disconnectedCallback() { owner.form.bind(next); }
+    });
+    owner.root.querySelector("output")!.append(document.createElement("test-bind-next-row"));
+    const [issue] = owner.form.validate(id).issues;
+    return { rowId: issue?.rowId, originalId: id, element: issue?.element !== undefined,
+      visible: h.field(owner.root).value, error: owner.root.querySelector("output")!.textContent };
+  });
+  expect(actual).toEqual({ rowId: actual.originalId, originalId: actual.originalId,
+    element: false, visible: "Beatrice", error: "" });
+});

@@ -556,3 +556,89 @@ test("M131-04 List restores prior DOM and row resources after an onRowBind failu
   expect(actual.committed.keys).toEqual([3, 4]);
   expect(actual.committed.release).toEqual([1, 2]);
 });
+
+test("List retires every outgoing binding when page cleanup changes Rows", async ({ page }) => {
+  const actual = await page.evaluate(() => {
+    const fixture = window.listProgressive(4);
+    const released: number[] = [];
+    let armed = false;
+    const list = fixture.bind({
+      beforeRowBind({ row, own }) {
+        own(() => {
+          released.push(row.value.key);
+          if (armed && row.value.key === 1) fixture.rows.set(fixture.ids[3], "profile", { name: "Written during cleanup" });
+        });
+      }
+    });
+    list.setPage({ page: 1, size: 2 });
+    released.length = 0;
+    armed = true;
+    let error: string | undefined;
+    try { list.setPage({ page: 2, size: 2 }); } catch (cause) { error = (cause as { code: string }).code; }
+    const result = { error, page: list.page()?.page, keys: fixture.keys(), released: released.slice(),
+      write: fixture.rows.get(fixture.ids[3])?.value.profile.name };
+    armed = false;
+    list.dispose();
+    return result;
+  });
+  expect(actual).toEqual({ error: "LIST_BIND_REENTRANT", page: 2, keys: [3, 4], released: [1, 2], write: "Written during cleanup" });
+});
+
+test("List restores surviving old rows when a placed page callback changes Rows", async ({ page }) => {
+  const actual = await page.evaluate(() => {
+    const fixture = window.listProgressive(4);
+    const released: number[] = [];
+    let reject = false;
+    const list = fixture.bind({ progressive: { size: 2 },
+      beforeRowBind({ row, own }) { own(() => { released.push(row.value.key); }); },
+      onRowBind({ row }) {
+        if (reject && row.value.key === 3) fixture.rows.remove(fixture.ids[0]);
+      }
+    });
+    list.setPage({ page: 1, size: 2 });
+    const survivor = fixture.row(2);
+    const input = survivor.querySelector("input")!;
+    input.focus();
+    reject = true;
+    let failure: string | undefined;
+    try { list.setPage({ page: 2, size: 2 }); } catch (error) { failure = (error as { code: string }).code; }
+    const state = { failure, page: list.page()?.page, keys: fixture.keys(), ids: list.rowIds("visible"),
+      same: fixture.root.contains(survivor), focus: document.activeElement === input,
+      position: survivor.getAttribute("aria-posinset"), count: survivor.getAttribute("aria-setsize"),
+      released: released.slice().sort(), status: fixture.rows.get(fixture.ids[0])?.status };
+    list.dispose();
+    return state;
+  });
+  expect(actual).toEqual({ failure: "LIST_BIND_REENTRANT", page: 1, keys: [2], ids: [2], same: true, focus: true,
+    position: "1", count: "1", released: [1, 3, 4], status: "delete" });
+});
+
+test("List retires cascading deletions while restoring a failed page", async ({ page }) => {
+  const actual = await page.evaluate(() => {
+    const fixture = window.listProgressive(4), released: number[] = [];
+    let armed = false;
+    const list = fixture.bind({ progressive: { size: 2 },
+      beforeRowBind({ row, own }) {
+        own(() => {
+          released.push(row.value.key);
+          if (armed && row.value.key === 2) fixture.rows.remove(fixture.ids[0]);
+        });
+      },
+      onRowBind({ row }) {
+        if (armed && row.value.key === 3) fixture.rows.remove(fixture.ids[1]);
+      }
+    });
+    list.setPage({ page: 1, size: 2 });
+    armed = true;
+    let error: string | undefined;
+    try { list.setPage({ page: 2, size: 2 }); } catch (cause) { error = (cause as { code: string }).code; }
+    const state = { error, page: list.page()?.page, keys: fixture.keys(), ids: list.rowIds("visible"),
+      released: released.slice().sort(), status: fixture.ids.slice(0, 2).map(id => fixture.rows.get(id)?.status),
+      empty: fixture.root.querySelector<HTMLElement>("[data-empty]")?.hidden === false };
+    armed = false;
+    list.dispose();
+    return state;
+  });
+  expect(actual).toEqual({ error: "LIST_BIND_REENTRANT", page: 1, keys: [], ids: [],
+    released: [1, 2, 3, 4], status: ["delete", "delete"], empty: true });
+});

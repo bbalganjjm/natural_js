@@ -61,6 +61,7 @@ interface Field {
   projection?: ValueProjection;
   nativeProjection?: { id: RowId; raw: unknown; shown: NativeState; entered: boolean };
   renderingRows?: Set<RowId | null>;
+  blockNestedRender?: boolean;
   error?: HTMLElement;
   originals: { element: HTMLElement; describedBy: string | null; invalid: string | null; changed: string | null }[];
 }
@@ -1210,13 +1211,14 @@ function createForm<T extends object>(root: HTMLElement, options: FormOptions<T>
     const renderer = renderers.get(field.name);
     if (renderer) {
       const active = field.renderingRows ??= new Set();
-      if (active.has(id)) {
+      if (field.blockNestedRender || active.has(id)) {
         throw formError("UI_RENDER", "A field renderer cannot recursively update its own target.", { field: field.name });
       }
       active.add(id);
+      field.blockNestedRender = !!rows && (id === null || !activeValues.get(field)?.has(id) && !activeBindings.has(id));
       try {
         renderField("bindForm", field.element, value, context(field, id, source ?? {}), renderer, false, current);
-      } finally { active.delete(id); }
+      } finally { active.delete(id); field.blockNestedRender = false; }
     } else if (field.choices) selectRowOptions(field.element as HTMLSelectElement, field.choices.raw, value);
     else {
       const shown = source && !focused && field.format.length
@@ -1950,14 +1952,17 @@ function createForm<T extends object>(root: HTMLElement, options: FormOptions<T>
     let painted = false;
     try {
       if (id === boundId && mounted()) {
+        const snapshot = rows!.get(id), version = renderVersion;
+        const current = (generation: number) => !disposed && mounted() && id === boundId &&
+          generation === renderVersion && rows!.get(id) === snapshot;
         const checked = evaluate(id, rowValue(id), currentDrafts, validate);
-        if (mounted()) {
+        if (current(version)) {
           for (const field of fields) issues.set(field, checked.byField.get(field) ?? []);
-          const renderedRow = rows!.get(id), rendered = render("val", true);
-          showIssues();
+          const rendered = render("val", true);
+          showIssues(() => current(rendered));
           if (!failed) {
-            acceptSource(rendered, renderedRow);
-            painted = !disposed && mounted() && id === boundId && rendered === renderVersion && rows!.get(id) === renderedRow;
+            acceptSource(rendered, snapshot);
+            painted = current(rendered);
           }
         }
       }
@@ -2270,18 +2275,19 @@ function createForm<T extends object>(root: HTMLElement, options: FormOptions<T>
       const targets = id === undefined
         ? [...new Set([...(boundId === null || deletedPreview() ? [] : [boundId]), ...drafts.keys()])]
         : [id];
-      const found: ValidationIssue[] = [];
+      const checkedRows: { current(): boolean; issues: ValidationIssue[] }[] = [];
       for (const target of targets) {
         if (drafts.has(target)) reconcile(target);
         const snapshot = rows.get(target), version = renderVersion;
         const current = () => !disposed && mounted() && version === renderVersion && target === boundId && rows.get(target) === snapshot;
         const checked = evaluate(target, rowValue(target, true), drafts.get(target) ?? new Map());
-        for (const fieldIssues of checked.byField.values()) found.push(...fieldIssues);
+        checkedRows.push({ current, issues: [...checked.byField.values()].flat() });
         if (current()) {
           for (const field of fields) issues.set(field, checked.byField.get(field) ?? []);
           showIssues(current);
         }
       }
+      const found = checkedRows.flatMap(row => row.current() ? row.issues : row.issues.map(({ element: _, ...issue }) => issue));
       return { valid: found.length === 0, issues: found };
     },
     dispose

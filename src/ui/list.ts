@@ -946,7 +946,8 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
       active();
       if (version !== renderVersion || entries !== sourceRows.entries() || current && !current()) throw listError("LIST_BIND_STALE", "The rows or view changed during a row callback.", { rowId: id });
     };
-    const sameView = () => !disposed && version === renderVersion && entries === sourceRows.entries();
+    const ownsView = () => !disposed && version === renderVersion;
+    const sameView = () => ownsView() && entries === sourceRows.entries();
     const retireDate = (row: HTMLElement) => !dateEditor?.retire(row) || sameView();
     const created: RenderedRow<T>[] = [];
     const rebound: RenderedRow<T>[] = [];
@@ -1118,7 +1119,7 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
           const record = records.get(id);
           if (record) { record.pendingHook = undefined; record.acceptedSource = undefined; }
           hooks.release(id);
-          if (!sameView()) break;
+          if (!ownsView()) break;
         }
         cleanupFailure();
       }
@@ -1145,19 +1146,47 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
         record.element.remove();
         if (record.sourceVersion === version) resetProjection(record);
       }
-      if (pageTransition && sameView()) {
-        let cursor: Node = anchor;
-        for (let index = priorMounted.length - 1; index >= 0; index--) {
-          const element = records.get(priorMounted[index])!.element;
-          if (size !== undefined) {
-            element.setAttribute("aria-posinset", String(index + 1));
-            element.setAttribute("aria-setsize", String(priorPage.length));
+      if (pageTransition && ownsView()) {
+        const live = (id: RowId) => {
+          const row = sourceRows.get(id);
+          return !!row && row.status !== "delete";
+        };
+        let beforeCleanup: readonly RowSnapshot<T>[];
+        do {
+          beforeCleanup = sourceRows.entries();
+          for (const id of priorMounted) {
+            if (!ownsView()) break;
+            const record = records.get(id);
+            if (!record || live(id)) continue;
+            hooks.release(id);
+            if (!ownsView()) break;
+            try { dateEditor?.retire(record.element); } catch { /* Preserve the page failure. */ }
+            if (!ownsView()) break;
+            record.element.remove();
+            if (!ownsView()) break;
+            for (const release of record.releaseSelects) try { release(); } catch { /* Preserve the page failure. */ }
+            for (const binding of record.texts) try { binding.releaseGroup?.(); } catch { /* Preserve the page failure. */ }
+            if (ownsView()) records.delete(id);
           }
-          if (element.nextSibling !== cursor) root.insertBefore(element, cursor);
-          cursor = element;
+        } while (ownsView() && beforeCleanup !== sourceRows.entries());
+        if (ownsView()) {
+          const retained = priorMounted.filter(id => live(id) && records.has(id));
+          const total = priorPage.filter(row => live(row.id)).length;
+          let cursor: Node = anchor;
+          for (let index = retained.length - 1; index >= 0 && ownsView(); index--) {
+            const element = records.get(retained[index])!.element;
+            if (size !== undefined) {
+              element.setAttribute("aria-posinset", String(index + 1));
+              element.setAttribute("aria-setsize", String(total));
+            }
+            if (element.nextSibling !== cursor) root.insertBefore(element, cursor);
+            cursor = element;
+          }
+          if (ownsView()) {
+            mountedIds = retained;
+            if (empty) empty.hidden = total > 0 && priorEmpty!;
+          }
         }
-        mountedIds = priorMounted;
-        if (empty) empty.hidden = priorEmpty!;
       }
       if (!guarded || version === renderVersion) {
         mountedIds = mountedIds.filter(id => records.get(id)?.element.parentElement === root);
@@ -1171,7 +1200,7 @@ export function bindList<T extends object>(root: HTMLUListElement | HTMLOListEle
           const row = sourceRows.get(id);
           return row && row.status !== "delete";
         }));
-        if (pageTransition && sameView()) {
+        if (pageTransition && ownsView()) {
           try { syncSelection(); } catch { /* Preserve the page failure. */ }
           const activeElement = root.ownerDocument.activeElement;
           if ((activeElement === root || activeElement === root.ownerDocument.body) &&

@@ -2171,9 +2171,16 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
         if (disposed || revision !== viewRevision) return;
         if (!eligible) continue;
         const probe = !records.has(id);
+        let staged: RenderedRow<T> | undefined, sourceVersion: number | undefined;
         let failed = false;
         try {
-          if (probe) renderWindow(false, [id], false);
+          if (probe) try { renderWindow(false, [id], false); }
+          finally {
+            if (!disposed && revision === viewRevision) {
+              staged = records.get(id);
+              sourceVersion = staged?.sourceVersion;
+            }
+          }
           if (disposed || revision !== viewRevision) return;
           if (!records.get(id)?.buttons.some(focusable)) continue;
           event.preventDefault();
@@ -2188,9 +2195,7 @@ export function bindGrid<T extends object>(root: HTMLTableElement, options: {
           failed = true;
           throw cause;
         } finally {
-          const staged = probe && !disposed && revision === viewRevision && !mountedIds.includes(id) ? records.get(id) : undefined;
-          if (staged) {
-            const sourceVersion = staged.sourceVersion;
+          if (staged && !disposed && records.get(id) === staged && staged.sourceVersion === sourceVersion && !mountedIds.includes(id)) {
             try { releaseRecord(staged, sourceVersion); cleanupFailure(); }
             catch (cause) { if (!failed) throw cause; }
             finally {

@@ -164,6 +164,25 @@ test("List isolates authored radio names in one surrounding native form", async 
     values: ["remote", "office"], label: "Remote", noFixedIds: true, restored: "mode" });
 });
 
+test("Editable List keeps the latest issues after a committed edit is superseded during validation", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    const fixture = window.editableListFixture.mount({ editable: true, parse: { "profile.score": Number },
+      rules: { fields: { "profile.score": { validate: [["replaceCommitted"]] } }, validate: { replaceCommitted(value) {
+        if (value !== "8") return true;
+        const { rows, ids: [id] } = fixture, { profile } = rows.get(id)!.value;
+        if (profile.score !== 8) return true;
+        rows.set(id, "profile", { ...profile, score: 9 });
+        return "Eight is obsolete.";
+      } } } });
+    const { rows, ids: [id], row, enter } = fixture;
+    const live = row("Ada"), input = live.querySelector<HTMLInputElement>('[data-field="profile.score"]')!;
+    enter(input, "8");
+    return { stored: rows.get(id)!.value.profile.score, shown: input.value,
+      error: live.querySelector("output")!.textContent, invalid: input.hasAttribute("aria-invalid") };
+  });
+  expect(result).toEqual({ stored: 9, shown: "9", error: "", invalid: false });
+});
+
 test("List validates hidden drafts without writes and reveals and focuses their invalid field", async ({ page }) => {
   const actual = await page.evaluate(() => {
     const checkedRows: (RowId | null)[] = [];

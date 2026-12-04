@@ -192,6 +192,34 @@ test("virtual Shift veto preserves mounted rows and focus without restoring a re
   expect(result.errors).toEqual([expect.stringMatching(/Grid state changed/), expect.stringMatching(/Grid has been disposed/)]);
 });
 
+test("virtual Shift releases an offscreen candidate when a replacement filter fails", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  const actual = await page.evaluate(async () => {
+    const h = window.viewportFixture;
+    let candidate: number | null = null, released = 0;
+    h.rebind({
+      onRowBind({ row, own }) { if (row.id === 5000) own(() => { released++; }); },
+      beforeSelect({ id }) {
+        candidate = id;
+        h.grid.setFilter(() => { throw new Error("Filter rejected during selection."); });
+        return false;
+      }
+    });
+    await h.settle();
+    const rows = h.mounted();
+    const button = rows[0].querySelector<HTMLButtonElement>("[data-select-row]")!;
+    button.focus({ preventScroll: true });
+    const scroll = h.root.scrollTop;
+    button.dispatchEvent(new KeyboardEvent("keydown", { key: "End", shiftKey: true, cancelable: true, bubbles: true }));
+    const after = h.mounted();
+    return { candidate, released, sameNodes: after.length === rows.length && after.every((row, index) => row === rows[index]),
+      focus: document.activeElement === button, sameScroll: h.root.scrollTop === scroll, selection: h.grid.selected() };
+  });
+  expect(actual).toEqual({ candidate: 5000, released: 1, sameNodes: true, focus: true, sameScroll: true, selection: null });
+  await expect.poll(() => errors).toEqual(["Filter rejected during selection."]);
+});
+
 test("Tab and Shift Tab cross a mounted boundary without skipping logical rows", async ({ page }) => {
   await page.locator(mounted).first().locator("select").focus();
   await page.evaluate(async () => {
