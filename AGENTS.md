@@ -25,6 +25,7 @@
 1. [프로젝트 목표](wiki/project-goals.md)를 확인하고 이번 변경이 기능 이관·AI 유지보수성·구조 정리 중 어떤 목표에 기여하는지 작업 계획에 밝힌다. 같은 작업에서 이미 확인한 목표를 반복해서 읽지 않는다.
 2. [지식 진입점](wiki/index.md)에서 해당 주제와 소유 코드를 찾는다. 이미 관련 지식과 경로를 확인했으면 필요한 구간만 읽는다.
 3. 지식 수정 전 [LLM wiki 운영 규칙](wiki/governance/repository-workflow.md)과 [OKF 형식 규칙](wiki/governance/okf-conventions.md)의 관련 규칙을 확인한다.
+4. 저장소의 `docs/`에 사용자용 HTML 문서를 작성하거나 수정할 때는 [문서 작성 지침](docs/writing-guide.md)을 먼저 읽고 해당 표준을 적용한다.
 
 전환 당시의 작업 순서를 확인하려면 보관된 `docs/implementation/`에서 `current.md`와 `m5-completion-run.md`를 읽는다. 전환 범위와 선행 조건은 `remaining-work-plan.md`, `feature-parity-plan.md`, `feature-parity.md`에 있다. 현재 유지보수는 프로젝트 목표와 현재 구현 계약에서 시작한다.
 

@@ -85,11 +85,26 @@ test("wiki and work records preserve export checks, fingerprints, evidence and h
     write(root, "v1/src/legacy.js", "class Legacy {\n    static helper = class {}\n}\n");
     write(root, "v1/docs/index.md", "# Archived guides\n\n[Old link](missing.md)\n");
 
+    const guideName = "docs/writing-guide.md";
+    const guide = "# Documentation writing guide\n\nSee the [API index](../wiki/v2/index.md).\n";
+    write(root, guideName, guide);
+
     const stamp = run(root, "stamp", "wiki", "docs");
     assert.equal(stamp.status, 0, stamp.stdout + stamp.stderr);
     const clean = run(root, "check");
     assert.equal(clean.status, 0, clean.stdout + clean.stderr);
     assert.match(clean.stdout, /0 errors, 0 warnings/);
+    assert.equal(fs.readFileSync(path.join(root, guideName), "utf8"), guide);
+    const guideStamp = run(root, "stamp", guideName, "--by", "process:fixture");
+    assert.equal(guideStamp.status, 0, guideStamp.stdout + guideStamp.stderr);
+    assert.match(guideStamp.stdout, /stamped 0 file/);
+    assert.equal(fs.readFileSync(path.join(root, guideName), "utf8"), guide);
+
+    write(root, guideName, guide + "\n[Missing wiki page](../wiki/v2/missing.md)\n");
+    const brokenGuideLink = run(root, "check", guideName);
+    assert.equal(brokenGuideLink.status, 1, brokenGuideLink.stdout + brokenGuideLink.stderr);
+    assert.match(brokenGuideLink.stdout, /docs\/writing-guide\.md:\d+: error link-broken/);
+    write(root, guideName, guide);
 
     const conceptName = "wiki/v2/fixture.md";
     const concept = fs.readFileSync(path.join(root, conceptName), "utf8");
@@ -152,14 +167,14 @@ test("wiki and work records preserve export checks, fingerprints, evidence and h
     assert.match(badWikiEvidence.stdout, /wiki\/implementation\/evidence\/broken\.md.*frontmatter/);
     fs.unlinkSync(path.join(root, wikiEvidence));
 
-    const malformed = "docs/implementation/evidence-extra/broken.md";
+    const malformed = "docs/implementation/evidence-extra/writing-guide.md";
     write(root, malformed, "# Missing concept metadata\n");
     const badConcept = run(root, "check");
     assert.equal(badConcept.status, 1);
-    assert.match(badConcept.stdout, /evidence-extra\/broken\.md.*frontmatter/);
+    assert.match(badConcept.stdout, /evidence-extra\/writing-guide\.md.*frontmatter/);
     const badStamp = run(root, "stamp", "docs");
     assert.equal(badStamp.status, 1);
-    assert.match(badStamp.stdout, /evidence-extra\/broken\.md.*no frontmatter/);
+    assert.match(badStamp.stdout, /evidence-extra\/writing-guide\.md.*no frontmatter/);
     assert.equal(fs.readFileSync(path.join(root, rawName), "utf8"), raw);
     fs.unlinkSync(path.join(root, malformed));
 

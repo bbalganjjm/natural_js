@@ -4,16 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Natural-JS 2.0 문서 목차</title>
-  <link rel="stylesheet" href="architecture/architecture.css">
+  <link rel="stylesheet" href="assets/docs.css">
   <link rel="canonical" href="index_en_US.html">
   <link rel="alternate" hreflang="en-US" href="index_en_US.html">
   <!-- 한국어 번역본. 영문 원본은 index_en_US.html에서 관리한다. -->
-  <style>
-    main { max-width: 52rem; margin: 2rem auto; padding: 0 1.25rem 3rem; }
-    .contents-nav { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; }
-    li { margin-block: .35em; }
-    @media (max-width: 34rem) { main { padding-inline: .9rem; } }
-  </style>
 </head>
 <body>
   <a class="skip" href="#main">본문으로 이동</a>
@@ -23,18 +17,24 @@
       <nav class="locale" aria-label="언어"><a href="index_en_US.html" lang="en-US" hreflang="en-US">English</a><span lang="ko-KR" aria-current="page">한국어</span></nav>
     </div>
   </header>
-  <main id="main">
+  <main class="docs-article" id="main">
     <h1>Natural-JS 2.0 문서 목차</h1>
     <nav class="contents-nav" aria-label="문서 분류">
       <a href="#architecture">아키텍처</a>
       <a href="#guides">사용 가이드</a>
       <a href="#api">API 참조</a>
+      <a href="writing-guide.md" hreflang="en">문서 작성 지침</a>
     </nav>
     <section class="chapter-section" id="architecture">
       <h2>아키텍처</h2>
       <ol>
         <li><a href="architecture/overview_ko_KR.html">전체 논리 구성도</a></li>
-        <li><a href="architecture/physical_ko_KR.html">물리 구성도</a></li>
+        <li><a href="architecture/physical_ko_KR.html">물리 구성도</a>
+          <ul>
+            <li><a href="architecture/physical_ko_KR.html#technology-stack">기술 스택</a></li>
+            <li><a href="architecture/physical_ko_KR.html#build-pipeline">빌드와 패키징</a></li>
+          </ul>
+        </li>
         <li><a href="architecture/cvc_ko_KR.html">CVC와 페이지 수명</a></li>
         <li><a href="architecture/data_ko_KR.html">Rows와 변경 추적</a></li>
         <li><a href="architecture/form_ko_KR.html">Form과 필드 규칙</a></li>

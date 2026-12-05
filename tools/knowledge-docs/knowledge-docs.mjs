@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const BUNDLE = path.join(REPO, "wiki");
 const RECORDS = path.join(REPO, "docs");
+const WRITING_GUIDE = path.join(RECORDS, "writing-guide.md");
 const BUNDLES = fs.existsSync(RECORDS) ? [BUNDLE, RECORDS] : [BUNDLE];
 const OKF_VERSION = "0.2";
 const STATUSES = new Set(["draft", "stable", "deprecated"]);
@@ -351,6 +352,11 @@ function walk(dir, out = []) {
     return out;
 }
 
+function isConcept(abs) {
+    const name = path.basename(abs);
+    return name !== "index.md" && name !== "log.md" && path.relative(WRITING_GUIDE, abs) !== "";
+}
+
 function bundleOf(abs) {
     return BUNDLES.find((root) => {
         const relative = path.relative(root, abs);
@@ -445,7 +451,7 @@ function check(args) {
     const add = (level, doc, line, rule, msg) => findings.push({ level, file: doc.rel || doc, abs: doc.abs, line, rule, msg });
 
     const docs = BUNDLES.flatMap((root) => walk(root)).map(loadDoc);
-    const concepts = docs.filter((d) => d.name !== "index.md" && d.name !== "log.md");
+    const concepts = docs.filter((d) => isConcept(d.abs));
     const byAbs = new Map(docs.map((d) => [d.abs, d]));
     const logDates = new Map();
     const drift = new Map();
@@ -589,7 +595,7 @@ function check(args) {
         }
     }
 
-    // Links (concepts and indexes).
+    // Links (concepts, indexes and the writing guide).
     for (const doc of docs) {
         for (const l of linksOf(doc)) {
             if (URL_SCHEME.test(l.target) || l.target.startsWith("#")) continue;
@@ -598,7 +604,7 @@ function check(args) {
             const ex = existsExact(abs);
             if (!ex.exists) add("error", doc, l.line, "link-broken", `link target '${l.target}' does not exist`);
             else if (!ex.caseOk) add("error", doc, l.line, "link-case", `link target '${l.target}' differs in letter case from the file on disk`);
-            else if (doc.name !== "index.md" && doc.name !== "log.md") {
+            else if (isConcept(doc.abs)) {
                 const key = fs.statSync(abs).isDirectory() ? path.join(abs, "index.md") : abs;
                 if (!inbound.has(key)) inbound.set(key, new Set());
                 inbound.get(key).add(doc.abs);
@@ -639,7 +645,7 @@ function check(args) {
             const target = fs.statSync(abs).isDirectory() ? path.join(abs, "index.md") : abs;
             listed.add(target);
             const concept = byAbs.get(target);
-            if (concept && concept.fm && concept.name !== "index.md" && concept.name !== "log.md") {
+            if (concept?.fm && isConcept(target)) {
                 const want = concept.fm.data.description;
                 const got = (m[3] || "").replace(/ \(draft\)$/, "").trim();
                 if (want && got !== want) add("warn", idx, i + 1, "index-desc", `description differs from ${concept.rel} frontmatter`);
@@ -715,7 +721,7 @@ function stamp(argv) {
         else files.push(abs);
     }
     let changedCount = 0, failures = 0;
-    for (const abs of files.filter((f) => !/[\\/](index|log)\.md$/.test(f))) {
+    for (const abs of files.filter(isConcept)) {
         try {
             if (stampFile(abs, by, verifiedBy)) changedCount++;
         } catch (e) {

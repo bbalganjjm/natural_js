@@ -116,7 +116,7 @@ sources:
   - id: package
     resource: ../../package.json
     title: Implemented 2.0 ESM package entries
-    git_blob: 4f021d81e46b11244d45e66ba7c6aaea643b9810
+    git_blob: 54c784ab43f709415f4422dab0172df7c1dc7d73
   - id: page
     resource: ../../src/page/index.ts
     title: Page definition, scoped root, output, and lifecycle

@@ -8,7 +8,7 @@ sources:
   - id: package
     resource: ../../package.json
     title: 2.0 package and public exports
-    git_blob: 4f021d81e46b11244d45e66ba7c6aaea643b9810
+    git_blob: 54c784ab43f709415f4422dab0172df7c1dc7d73
   - id: ui
     resource: ../../src/ui/index.ts
     title: UI runtime exports
@@ -41,7 +41,7 @@ sources:
     resource: ../../LICENSE
     title: Apache License 2.0 text for the new package
     git_blob: d645695673349e3947e8e5ae42332d0ac3164cd7
-generated: { by: codex/gpt-6, at: 2026-12-05T10:34:15Z }
+generated: { by: codex/gpt-6.2-sol, at: 2026-12-05T10:58:42Z }
 
 ---
 
@@ -74,7 +74,7 @@ npm pack
 | `./comm` | [createCommunicator and request types](comm.md) |
 | `./ui` | [19 HTML-binding and rule entries with their types](ui.md) |
 
-Each entry has generated JavaScript and declarations. Import type names with `import type`. The archive includes `src/` with `build/` so the declaration and JavaScript source maps resolve to the TypeScript sources. The archive also includes the repository’s agent instructions and the [wiki entry point](../index.md). Use the repository checkout for tests and maintenance tools.[^package][^compiler][^page][^ui]
+Each entry has generated JavaScript and declarations. Import type names with `import type`. The archive includes `src/` with `build/` so the declaration and JavaScript source maps resolve to the TypeScript sources. The archive also includes the repository’s agent instructions, the referenced writing standard at `docs/writing-guide.md`, and the [wiki entry point](../index.md). Use the repository checkout for tests and maintenance tools.[^package][^compiler][^page][^ui]
 
 # Verify
 
@@ -92,7 +92,7 @@ The exact @types/node development dependency and its type-only undici-types lock
 
 # Pitfalls
 
-Use the root scripts for 2.0. The archive contains the Apache-2.0 source, declarations, JavaScript, wiki, agent instructions, README and license. The checked-out 2.0 source has its own Apache-2.0 package. The LGPL-2.1 source, types and bundles remain in their Git archive.[^package][^license]
+Use the root scripts for 2.0. The archive contains the Apache-2.0 source, declarations, JavaScript, wiki, agent instructions, their writing standard, README and license. The checked-out 2.0 source has its own Apache-2.0 package. The LGPL-2.1 source, types and bundles remain in their Git archive.[^package][^license]
 
 # Next
 

@@ -18,7 +18,7 @@ sources:
   - id: scripts
     resource: ../../package.json
     title: Installed test commands and development dependencies
-    git_blob: 4f021d81e46b11244d45e66ba7c6aaea643b9810
+    git_blob: 54c784ab43f709415f4422dab0172df7c1dc7d73
   - id: browser
     resource: ../../tests/playwright.config.ts
     title: File-level browser projects and retained failure traces

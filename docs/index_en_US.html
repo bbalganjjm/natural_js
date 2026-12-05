@@ -4,16 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Natural-JS 2.0 documentation</title>
-  <link rel="stylesheet" href="architecture/architecture.css">
+  <link rel="stylesheet" href="assets/docs.css">
   <link rel="canonical" href="index_en_US.html">
   <link rel="alternate" hreflang="ko-KR" href="index_ko_KR.html">
   <!-- English source for the documentation index. Keep the Korean translation in sync. -->
-  <style>
-    main { max-width: 52rem; margin: 2rem auto; padding: 0 1.25rem 3rem; }
-    .contents-nav { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; }
-    li { margin-block: .35em; }
-    @media (max-width: 34rem) { main { padding-inline: .9rem; } }
-  </style>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -23,18 +17,24 @@
       <nav class="locale" aria-label="Language"><span lang="en-US" aria-current="page">English</span><a href="index_ko_KR.html" lang="ko-KR" hreflang="ko-KR">한국어</a></nav>
     </div>
   </header>
-  <main id="main">
+  <main class="docs-article" id="main">
     <h1>Natural-JS 2.0 documentation</h1>
     <nav class="contents-nav" aria-label="Documentation sections">
       <a href="#architecture">Architecture</a>
       <a href="#guides">Guides</a>
       <a href="#api">API reference</a>
+      <a href="writing-guide.md" hreflang="en">Writing guide</a>
     </nav>
     <section class="chapter-section" id="architecture">
       <h2>Architecture</h2>
       <ol>
         <li><a href="architecture/overview_en_US.html">Architecture at a glance</a></li>
-        <li><a href="architecture/physical_en_US.html">Build and runtime</a></li>
+        <li><a href="architecture/physical_en_US.html">Build and runtime</a>
+          <ul>
+            <li><a href="architecture/physical_en_US.html#technology-stack">Technology stack</a></li>
+            <li><a href="architecture/physical_en_US.html#build-pipeline">Build and package</a></li>
+          </ul>
+        </li>
         <li><a href="architecture/cvc_en_US.html">CVC and page lifetime</a></li>
         <li><a href="architecture/data_en_US.html">Rows and change tracking</a></li>
         <li><a href="architecture/form_en_US.html">Form and field rules</a></li>

@@ -37,6 +37,7 @@
     "build/",
     "src/",
     "AGENTS.md",
+    "docs/writing-guide.md",
     "wiki/",
     "README.md",
     "LICENSE"

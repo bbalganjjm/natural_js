@@ -1,5 +1,7 @@
 ## 2026-12-05
 
+- **Update** The [package](v2/package.md) includes the English writing standard referenced by its shipped agent instructions. The checker validates links in the standard as a policy page.
+
 - **Update** The [package](v2/package.md) includes the [wiki](index.md) and agent instructions. The [archive guide](governance/release-archive.md) identifies original example sources and private evidence. The repository again provides the [documentation checker and stamper](governance/okf-conventions.md).
 
 - **Update** [Package checks](v2/package.md) and [the testing guide](governance/testing.md) describe the active build and unit suite. The [local backup](governance/release-archive.md#archived-release) preserves release verification and earlier work records.

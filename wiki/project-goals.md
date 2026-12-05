@@ -26,7 +26,7 @@ sources:
   - id: owners
     resource: v2/architecture.md
     title: Implemented module boundaries and concrete responsibility sharing
-    git_blob: a31c80d8baf282d7f914f7f609331cb03583528d
+    git_blob: 407972a4280869fdb5f35289145279796f1f1d4a
 generated: { by: codex/gpt-6, at: 2026-12-05T10:33:35Z }
 ---
 

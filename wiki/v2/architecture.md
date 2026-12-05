@@ -32,7 +32,7 @@ sources:
   - id: package
     resource: ../../package.json
     title: Public package boundaries
-    git_blob: 4f021d81e46b11244d45e66ba7c6aaea643b9810
+    git_blob: 54c784ab43f709415f4422dab0172df7c1dc7d73
   - id: root
     resource: ../../src/index.ts
     title: Root entry

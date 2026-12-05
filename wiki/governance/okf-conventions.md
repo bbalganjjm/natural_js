@@ -13,8 +13,8 @@ sources:
   - id: checker
     resource: ../../tools/knowledge-docs/knowledge-docs.mjs
     title: knowledge-docs checker and stamper
-    git_blob: 2af4d08ca1b2cf4cda4938542f96c0a92d9b248d
-generated: { by: codex/gpt-6, at: 2026-12-05T10:33:35Z }
+    git_blob: 3dd96e91ad18802b76472e3a0aaadcf455d040f2
+generated: { by: codex/gpt-6.2-sol, at: 2026-12-05T11:00:16Z }
 
 ---
 
@@ -40,7 +40,7 @@ Git archive               preserved 1.x usage bundle and source
 The archived migration bundle stores raw runtime artifacts under docs/implementation/evidence. The maintained knowledge bundle is installed at `wiki/`. Browser error contexts can be Markdown without OKF frontmatter; concept discovery and directory stamping exclude that exact directory and its descendants. Similarly named sibling directories remain ordinary documentation. Explicit file stamping still requires valid frontmatter; malformed active concepts remain errors. Evidence-local Git attributes disable text normalization so recorded CRLF bytes survive staging and checkout. Raw artifact SHA-256 and index/commit checks compare exact bytes.[^checker]
 
 - One knowledge concept per public object, component or reusable topic in `wiki/`. Work plans, checkpoint/review records and raw results belong only in `docs/`; do not add a new wiki page for each completed task. File names are lowercase kebab-case (`framework-error.md`, `package.md`).
-- `index.md` and `log.md` are reserved at every level and are never concepts.
+- `index.md` and `log.md` are reserved at every level. The repository policy at `docs/writing-guide.md` is also reserved. The checker validates its links and skips concept frontmatter and stamping for this file.
 - When the separate migration work-record bundle is present, both roots declare `okf_version: "0.2"` in their index. README.md and AGENTS.md remain outside both bundles. Only `wiki/` concepts establish public symbol coverage.
 - The checker rejects `API Reference`, `UI Component` and `Architecture Pattern` pages in docs/ (`knowledge-location`) and `Plan` pages in wiki/ (`work-location`). Other types require a content-based placement decision; a task review/report stays in docs/ even when its type is Specification.
 

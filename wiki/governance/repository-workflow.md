@@ -22,7 +22,7 @@ sources:
   - id: checker
     resource: ../../tools/knowledge-docs/knowledge-docs.mjs
     title: knowledge-docs checker and stamper
-    git_blob: 2af4d08ca1b2cf4cda4938542f96c0a92d9b248d
+    git_blob: 3dd96e91ad18802b76472e3a0aaadcf455d040f2
 generated: { by: codex/gpt-6, at: 2026-12-05T10:33:35Z }
 
 ---
