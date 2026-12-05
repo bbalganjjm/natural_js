@@ -1,6 +1,6 @@
 {
   "name": "@bbalganjjm/natural_js",
-  "version": "2.0.0-rc.0",
+  "version": "2.0.0",
   "description": "CVC UI framework that attaches behavior to authored HTML.",
   "type": "module",
   "license": "Apache-2.0",

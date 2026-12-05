@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.0 (unpublished)
+
+- Prepared the stable local package from the same RC source and public exports. See the [migration guide](README.md#migrate-from-1x) for installation and upgrade steps.
+
 ## 2.0.0-rc.0 (unpublished)
 
 - Added the verified local release path for the ESM package. The [migration guide](README.md#migrate-from-1x) describes the 1.x transition and links the local build instructions.
