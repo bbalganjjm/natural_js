@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.0-rc.0 (unpublished)
+
+- Added the verified local release path for the ESM package. The [migration guide](README.md#migrate-from-1x) describes the 1.x transition and links the local build instructions.
+- The legacy surface audit and comparative binding benchmark read their inputs from the preserved 1.x Git commit.
+
 ## 2.0.0-beta.0 (unpublished candidate)
 
 - Rebuilt Natural-JS from strict TypeScript as an ESM package with five explicit entry points: root, page, data, UI, and communication.

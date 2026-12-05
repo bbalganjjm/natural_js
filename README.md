@@ -2,7 +2,7 @@
 
 Natural-JS attaches TypeScript UI behavior to authored HTML and CSS. Its CVC pattern pairs a view with a controller, and the page runner owns the controller's lifetime. Form, Grid and List can share one Rows store while each view keeps its own markup, state and focus.
 
-The development branch contains the unpublished `2.0.0-beta.0` candidate.
+Build and install the unpublished candidate from this checkout. The package manifest identifies its version.
 
 ## Run the examples
 
@@ -51,9 +51,11 @@ Keep the authored HTML and CSS. Move CVC controllers into ESM modules and connec
 
 Replace synchronous calls with awaited requests. Serve JSON with the appropriate CORS headers when migrating JSONP. Connect HTML and controllers explicitly, supply filter functions, and register application event listeners in their intended order.
 
-Use the build and installation steps below to try the unpublished candidate. Personal feature testing precedes publication. The detailed migration and verification records live in the local wiki and work documents.
+Use the build and installation steps below to try the unpublished candidate. The detailed migration and verification records live in the local wiki and work documents.
 
 ## Build and check
+
+Release checks use Node.js 24.18.0 and npm 11.16.0 on Windows. Browser checks cover Playwright Chromium, Firefox and WebKit and installed Chrome and Edge. Real macOS and iOS Safari are outside the 2.0 validation scope.
 
 ```sh
 npm run build
@@ -68,4 +70,4 @@ npm run test:browser
 
 ## License
 
-The 2.0 source and package use [Apache-2.0](LICENSE). The preserved [1.x source and guides](v1/) retain their [LGPL-2.1 license](v1/LICENSE) and are outside the 2.0 package.
+The 2.0 source and package use [Apache-2.0](LICENSE). The [archived 1.x source and guides](https://github.com/bbalganjjm/natural_js/tree/7a3be74487a53a98124739790d4d8ab395c62703/v1) retain their [LGPL-2.1 license](https://github.com/bbalganjjm/natural_js/blob/7a3be74487a53a98124739790d4d8ab395c62703/v1/LICENSE). The archive is preserved in Git history.

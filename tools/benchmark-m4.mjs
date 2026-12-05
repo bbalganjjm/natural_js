@@ -4,6 +4,7 @@ import os from "node:os";
 import { fileURLToPath } from "node:url";
 import { chromium, firefox, webkit } from "@playwright/test";
 import { createServer } from "vite";
+import { readLegacySource } from "./read-legacy-source.mjs";
 
 const schema = "natural-js-m4-benchmark/v1";
 const stages = ["initial", "rebind", "edit", "sort", "filter", "dispose"];
@@ -66,16 +67,12 @@ function summarizeLegacy(count, samples) {
   return { count, metrics };
 }
 
-async function legacyOneRun(browser, count) {
+async function legacyOneRun(browser, count, scripts) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   try {
     await page.goto("data:text/html,<html><body></body></html>");
-    for (const resource of [
-      "../v1/lib/jquery-3.7.1.min.js",
-      "../v1/dist/natural.js.es6.min.js",
-      "../v1/dist/natural.config.js"
-    ]) {
-      await page.addScriptTag({ path: fileURLToPath(new URL(resource, import.meta.url)) });
+    for (const content of scripts) {
+      await page.addScriptTag({ content });
     }
     return await page.evaluate(async (size) => {
       const N = window.N;
@@ -165,6 +162,8 @@ async function legacyOneRun(browser, count) {
 
 async function main() {
   const options = argumentsFrom(process.argv.slice(2));
+  const legacyScripts = ["v1/lib/jquery-3.7.1.min.js", "v1/dist/natural.js.es6.min.js", "v1/dist/natural.config.js"]
+    .map(readLegacySource);
   const configFile = fileURLToPath(new URL("../examples/vite/vite.config.ts", import.meta.url));
   const server = await createServer({
     configFile,
@@ -211,7 +210,7 @@ async function main() {
     for (const count of counts) {
       const samples = [];
       for (let index = 0; index < options.warmup + options.runs; index++) {
-        const sample = await legacyOneRun(browser, count);
+        const sample = await legacyOneRun(browser, count, legacyScripts);
         if (index >= options.warmup) samples.push(sample);
       }
       legacyScenarios.push(summarizeLegacy(count, samples));

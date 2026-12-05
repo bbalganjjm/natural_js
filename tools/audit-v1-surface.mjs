@@ -2,6 +2,7 @@ import { parseAst } from "vite";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { readLegacySource } from "./read-legacy-source.mjs";
 
 const root = new URL("../", import.meta.url);
 const names = ["natural.js.js", "natural.core.js", "natural.architecture.js", "natural.data.js",
@@ -38,7 +39,7 @@ function objectKeys(node, prefix = "") {
 
 const files = names.map(name => {
   const path = "v1/src/" + name;
-  const source = readFileSync(new URL(path, root), "utf8");
+  const source = readLegacySource(path);
   const ast = parseAst(source);
   const classes = [];
   function inspectClass(node, symbol) {
