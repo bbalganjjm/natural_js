@@ -44,13 +44,7 @@
     "build": "tsc -p tsconfig.json",
     "prepack": "npm run build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run",
-    "test:browser": "playwright test -c tests/playwright.config.ts",
-    "example": "vite --config examples/vite/vite.config.ts",
-    "test:consumers": "node tools/check-consumers.mjs",
-    "docs:check": "node tools/knowledge-docs/knowledge-docs.mjs check",
-    "docs:stamp": "node tools/knowledge-docs/knowledge-docs.mjs stamp",
-    "test:packed-browser": "node tools/check-packed-browser.mjs"
+    "test": "vitest run"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",

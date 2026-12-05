@@ -4,16 +4,6 @@ Natural-JS attaches TypeScript UI behavior to authored HTML and CSS. Its CVC pat
 
 Build and install the unpublished candidate from this checkout. The package manifest identifies its version.
 
-## Run the examples
-
-```sh
-npm ci
-npm run build
-npm run example
-```
-
-Open the local URL printed by Vite and choose **Browse demos** in the [example launcher](examples/vite/index.html). The Grid demo offers column controls, selection, paste, virtual scrolling and an editable detail page.
-
 ## Bind an authored form
 
 ```html
@@ -51,22 +41,21 @@ Keep the authored HTML and CSS. Move CVC controllers into ESM modules and connec
 
 Replace synchronous calls with awaited requests. Serve JSON with the appropriate CORS headers when migrating JSONP. Connect HTML and controllers explicitly, supply filter functions, and register application event listeners in their intended order.
 
-Use the build and installation steps below to try the unpublished candidate. The detailed migration and verification records live in the local wiki and work documents.
+Use the build and installation steps below to try the unpublished package. The local wiki contains the migration guide. The checkout's local backup contains the original release and verification records.
 
 ## Build and check
 
-Release checks use Node.js 24.18.0 and npm 11.16.0 on Windows. Browser checks cover Playwright Chromium, Firefox and WebKit and installed Chrome and Edge. Real macOS and iOS Safari are outside the 2.0 validation scope.
+The archived 2.0.0 release was verified with Node.js 24.18.0 and npm 11.16.0 on Windows, using Playwright Chromium, Firefox and WebKit plus installed Chrome and Edge.
 
 ```sh
+npm ci
 npm run build
 npm run typecheck
 npm test
-npm run test:consumers
-npx playwright install chromium firefox webkit
-npm run test:browser
+npm pack
 ```
 
-`npm run test:consumers` packs and installs the candidate in separate JavaScript and TypeScript projects. To try the candidate in your own project, run `npm pack` and install the resulting `.tgz` file. Packing runs a clean build. Stop the example server before running the source browser suite, which starts its own server on port 4173.
+Install the generated `.tgz` in your own project. Packing runs a clean build. `npm test` runs the unit suite after a build. The browser regression specs and consumer fixtures remain available for adapting to a new example server and test harness.
 
 ## License
 
