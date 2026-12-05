@@ -4,6 +4,18 @@ Natural-JS attaches TypeScript UI behavior to authored HTML and CSS. Its CVC pat
 
 Build and install the unpublished candidate from this checkout. The package manifest identifies its version.
 
+## Working with a coding agent
+
+Start with the [agent instructions](AGENTS.md) and [wiki index](wiki/index.md). The [API index](wiki/v2/index.md) links each feature to its contract, implementation and regression tests.
+
+An npm installation includes the same instructions, wiki and TypeScript source. To help an agent working in your application discover them, add the following line to your project's agent instructions or include it in your request.
+
+```text
+For Natural-JS tasks, read node_modules/@bbalganjjm/natural_js/AGENTS.md and node_modules/@bbalganjjm/natural_js/wiki/index.md, then follow the relevant topic.
+```
+
+Run maintenance commands and regression tests from a Git checkout. In the installed package, paths to tests and development tools refer to that checkout.
+
 ## Bind an authored form
 
 ```html
@@ -33,7 +45,7 @@ Register `form.dispose` with the page controller's `own` callback, or call it wh
 | `/comm` | Requests, response decoding and cancellation |
 | `/ui` | Form, Grid, List, native controls, dialogs, page containers and field rules |
 
-The [package manifest](package.json) defines the five entry points for ESM and TypeScript. The [source](src/) contains their declarations. Workspace maintainers can find the full API reference and 1.x migration guide in the local `wiki/` bundle.
+The [package manifest](package.json) defines the five entry points for ESM and TypeScript. The [source](src/) contains their declarations.
 
 ## Migrate from 1.x
 
@@ -41,7 +53,7 @@ Keep the authored HTML and CSS. Move CVC controllers into ESM modules and connec
 
 Replace synchronous calls with awaited requests. Serve JSON with the appropriate CORS headers when migrating JSONP. Connect HTML and controllers explicitly, supply filter functions, and register application event listeners in their intended order.
 
-Use the build and installation steps below to try the unpublished package. The local wiki contains the migration guide. The checkout's local backup contains the original release and verification records.
+The [migration guide](wiki/v2/migration.md) walks through converting a search, list and detail screen.
 
 ## Build and check
 
@@ -52,10 +64,13 @@ npm ci
 npm run build
 npm run typecheck
 npm test
+npm run docs:check
 npm pack
 ```
 
 Install the generated `.tgz` in your own project. Packing runs a clean build. `npm test` runs the unit suite after a build. The browser regression specs and consumer fixtures remain available for adapting to a new example server and test harness.
+
+After changing source code, run `npm run docs:check -- --changed` and compare each affected wiki page with its source. If you change the meaning of a page, run `npm run docs:stamp -- <wiki-page> --by <producer/version>` to record the author and refresh its source fingerprints. If the text still matches the changed source, run `npm run docs:stamp -- <wiki-page>` to refresh its fingerprints. Finish with `npm run docs:check`. See the [wiki maintenance workflow](wiki/governance/repository-workflow.md) for independent review.
 
 ## License
 

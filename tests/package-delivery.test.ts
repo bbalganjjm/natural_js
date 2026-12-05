@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, posix, sep } from "node:path";
 import { expect, test } from "vitest";
 import browserConfig from "./playwright.config.js";
 
@@ -41,6 +41,29 @@ test("M131-17 rebuilt and packed output excludes retired modules", () => {
 
 test("M131-18 source tests require the Playwright-owned server", () => {
   expect(browserConfig.webServer).toMatchObject({ reuseExistingServer: false });
+});
+
+test("npm consumers can follow the README to agent instructions and wiki topics", () => {
+  const result = spawnSync(process.execPath, [process.env.npm_execpath!, "pack", "--dry-run", "--ignore-scripts", "--json"], { encoding: "utf8" });
+  expect(result.status, result.stdout + result.stderr).toBe(0);
+  const [pack] = JSON.parse(result.stdout);
+  const paths = new Set<string>(pack.files.map((entry: { path: string }) => entry.path));
+  const readme = readFileSync("README.md", "utf8");
+  for (const path of ["AGENTS.md", "wiki/index.md", "wiki/v2/index.md", "wiki/governance/repository-workflow.md"]) {
+    expect(readme).toContain(`](${path})`);
+  }
+  const pages = ["AGENTS.md", ...globSync("wiki/**/*.md").map(path => path.split(sep).join("/"))];
+  for (const page of pages) {
+    expect(paths, page).toContain(page);
+    const prose = readFileSync(page, "utf8")
+      .replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[ \t]*\r?$/gm, "")
+      .replace(/`[^`\n]*`/g, "");
+    for (const [, href] of prose.matchAll(/\[[^\]\n]*\]\(([^)\s]+)\)/g)) {
+      const [target] = href.split("#");
+      if (!target || /^[a-z][\w+.-]*:/i.test(target)) continue;
+      expect(paths, `${page} links to ${href}`).toContain(posix.join(posix.dirname(page), target));
+    }
+  }
 });
 
 test("M131-19 the Git changelog links to the tracked migration entry", () => {

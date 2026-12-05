@@ -36,6 +36,8 @@
   "files": [
     "build/",
     "src/",
+    "AGENTS.md",
+    "wiki/",
     "README.md",
     "LICENSE"
   ],
@@ -44,7 +46,9 @@
     "build": "tsc -p tsconfig.json",
     "prepack": "npm run build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "docs:check": "node tools/knowledge-docs/knowledge-docs.mjs check",
+    "docs:stamp": "node tools/knowledge-docs/knowledge-docs.mjs stamp"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
