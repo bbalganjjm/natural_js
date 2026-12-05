@@ -21,89 +21,89 @@
 <section class="chapter-section"><h2>선택과 버튼</h2><p><code>select-owner</code>와 <code>choice-group-owner</code>는 컨트롤의 소유권과 선택지 상태를 관리한다. <code>row-options</code>는 각 행의 업무 데이터에서 그 행에 적용할 선택지를 꺼낸다.</p><dl><dt>bindSelect</dt><dd>앱이 작성한 <code>&lt;select&gt;</code>에 선택지를 추가하고 선택을 읽는다. 컨트롤의 표시는 문자열이다. 바인더가 선택지에 대응하는 원래 값의 타입을 보존한다.</dd><dt>bindChoiceGroup</dt><dd>앱이 작성한 <code>&lt;fieldset&gt;</code>과 템플릿에서 radio 또는 checkbox를 만든다. 단일 선택과 복수 선택에 맞춰 현재 값의 형태를 유지한다.</dd><dt>bindButton</dt><dd>버튼·버튼형 입력·링크의 비활성 상태를 다룬다. 바인딩을 해제하면 앱이 등록한 초기화 자원을 정리하고 바인더가 바꾼 속성을 복원한다.</dd></dl></section>
 <section class="chapter-section"><h2>날짜</h2><figure><div class="visual" role="region" tabindex="0" aria-label="직원을 선택하고 날짜 편집" style="--plot:1260px"><svg xmlns="http://www.w3.org/2000/svg" width="1260" height="468" viewBox="0 0 1260 468" role="img" aria-labelledby="controls-process-title controls-process-desc" data-diagram-type="process">
 <title id="controls-process-title">직원을 선택하고 날짜 편집</title><desc id="controls-process-desc">Tree가 선택한 RowId를 알린다. 앱이 Form을 연결하고 달력의 날짜를 맞춘다. 이후 사용자가 고른 날짜는 HTML 입력을 거쳐 Form에 전달된다. 값이 유효하고 기존 날짜와 다르면 Rows에 반영한다.</desc>
-<defs><marker id="controls-process-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" viewBox="0 0 7 7"><path d="M0 0 L7 3.5 L0 7 Z" fill="#4d606e"/></marker></defs>
-<rect x="16" y="56" width="1228" height="94" rx="0" fill="#eef4fc" stroke="#d9dedc"/>
-<text x="30" y="108" font-size="13" fill="#245a90" text-anchor="start" font-weight="700">UI 컨트롤</text>
-<rect x="16" y="150" width="1228" height="94" rx="0" fill="#f7f9f8" stroke="#d9dedc"/>
-<text x="30" y="202" font-size="13" fill="#41576a" text-anchor="start" font-weight="700">앱 컨트롤러</text>
-<rect x="16" y="244" width="1228" height="94" rx="0" fill="#eef4fc" stroke="#d9dedc"/>
-<text x="30" y="296" font-size="13" fill="#245a90" text-anchor="start" font-weight="700">FORM</text>
-<rect x="16" y="338" width="1228" height="94" rx="0" fill="#f7f9f8" stroke="#d9dedc"/>
-<text x="30" y="390" font-size="13" fill="#146959" text-anchor="start" font-weight="700">ROWS</text>
-<line x1="154" y1="56" x2="154" y2="432" stroke="#d9dedc"/>
-<path d="M330 102 H335 Q343 102 343 110 V188 Q343 196 351 196 H356" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#controls-process-arrow)"/>
-<path d="M510 196 H515 Q523 196 523 188 V110 Q523 102 531 102 H536" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#controls-process-arrow)" stroke-dasharray="5 4"/>
-<path d="M690 102 H695 Q703 102 703 110 V188 Q703 196 711 196 H716" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#controls-process-arrow)"/>
-<path d="M870 196 H875 Q883 196 883 204 V282 Q883 290 891 290 H896" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#controls-process-arrow)"/>
-<path d="M1050 290 H1055 Q1063 290 1063 298 V376 Q1063 384 1071 384 H1076" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#controls-process-arrow)"/>
-<rect x="241" y="12" width="24" height="20" rx="10" fill="#245a90" stroke="none"/>
+<defs><marker id="controls-process-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" viewBox="0 0 7 7"><path d="M0 0 L7 3.5 L0 7 Z" fill="var(--muted,#365948)"/></marker></defs>
+<rect x="16" y="56" width="1228" height="94" rx="0" fill="var(--diagram-ui-fill,#deeee5)" stroke="var(--rule,#bed2c3)"/>
+<text x="30" y="108" font-size="13" fill="var(--ui,#085842)" text-anchor="start" font-weight="700">UI 컨트롤</text>
+<rect x="16" y="150" width="1228" height="94" rx="0" fill="var(--diagram-lane,#eef5ef)" stroke="var(--rule,#bed2c3)"/>
+<text x="30" y="202" font-size="13" fill="var(--diagram-app,#385345)" text-anchor="start" font-weight="700">앱 컨트롤러</text>
+<rect x="16" y="244" width="1228" height="94" rx="0" fill="var(--diagram-ui-fill,#deeee5)" stroke="var(--rule,#bed2c3)"/>
+<text x="30" y="296" font-size="13" fill="var(--ui,#085842)" text-anchor="start" font-weight="700">FORM</text>
+<rect x="16" y="338" width="1228" height="94" rx="0" fill="var(--diagram-lane,#eef5ef)" stroke="var(--rule,#bed2c3)"/>
+<text x="30" y="390" font-size="13" fill="var(--data,#286336)" text-anchor="start" font-weight="700">ROWS</text>
+<line x1="154" y1="56" x2="154" y2="432" stroke="var(--rule,#bed2c3)"/>
+<path d="M330 102 H335 Q343 102 343 110 V188 Q343 196 351 196 H356" stroke="var(--muted,#365948)" stroke-width="1.5" fill="none" marker-end="url(#controls-process-arrow)"/>
+<path d="M510 196 H515 Q523 196 523 188 V110 Q523 102 531 102 H536" stroke="var(--muted,#365948)" stroke-width="1.5" fill="none" marker-end="url(#controls-process-arrow)" stroke-dasharray="5 4"/>
+<path d="M690 102 H695 Q703 102 703 110 V188 Q703 196 711 196 H716" stroke="var(--muted,#365948)" stroke-width="1.5" fill="none" marker-end="url(#controls-process-arrow)"/>
+<path d="M870 196 H875 Q883 196 883 204 V282 Q883 290 891 290 H896" stroke="var(--muted,#365948)" stroke-width="1.5" fill="none" marker-end="url(#controls-process-arrow)"/>
+<path d="M1050 290 H1055 Q1063 290 1063 298 V376 Q1063 384 1071 384 H1076" stroke="var(--muted,#365948)" stroke-width="1.5" fill="none" marker-end="url(#controls-process-arrow)"/>
+<rect x="241" y="12" width="24" height="20" rx="10" fill="var(--ui,#085842)" stroke="none"/>
 <text x="253" y="26" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="700">1</text>
-<text x="253" y="48" font-size="14" fill="#245a90" text-anchor="middle" font-weight="700">선택</text>
-<rect x="176" y="66" width="154" height="72" rx="4" fill="#ffffff" stroke="#245a90"/>
-<rect x="184" y="71" width="30" height="12" rx="2" fill="#eef4fc" stroke="none"/>
-<text x="199" y="80" font-size="9" fill="#245a90" text-anchor="middle" font-weight="700">UI</text>
-<text x="253" y="96" font-size="14" fill="#245a90" text-anchor="middle" font-weight="700">직원 선택</text>
-<text x="253" y="111" font-size="10" fill="#4d606e" text-anchor="middle" font-weight="400">Tree.onSelect</text>
-<rect x="254" y="118" width="68" height="14" rx="2" fill="#eef4fc" stroke="none"/>
-<text x="288" y="128" font-size="9" fill="#245a90" text-anchor="middle" font-weight="700">OUT RowId</text>
-<rect x="421" y="12" width="24" height="20" rx="10" fill="#41576a" stroke="none"/>
+<text x="253" y="48" font-size="14" fill="var(--ui,#085842)" text-anchor="middle" font-weight="700">선택</text>
+<rect x="176" y="66" width="154" height="72" rx="4" fill="#ffffff" stroke="var(--ui,#085842)"/>
+<rect x="184" y="71" width="30" height="12" rx="2" fill="var(--diagram-ui-fill,#deeee5)" stroke="none"/>
+<text x="199" y="80" font-size="9" fill="var(--ui,#085842)" text-anchor="middle" font-weight="700">UI</text>
+<text x="253" y="96" font-size="14" fill="var(--ui,#085842)" text-anchor="middle" font-weight="700">직원 선택</text>
+<text x="253" y="111" font-size="10" fill="var(--muted,#365948)" text-anchor="middle" font-weight="400">Tree.onSelect</text>
+<rect x="254" y="118" width="68" height="14" rx="2" fill="var(--diagram-ui-fill,#deeee5)" stroke="none"/>
+<text x="288" y="128" font-size="9" fill="var(--ui,#085842)" text-anchor="middle" font-weight="700">OUT RowId</text>
+<rect x="421" y="12" width="24" height="20" rx="10" fill="var(--diagram-app,#385345)" stroke="none"/>
 <text x="433" y="26" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="700">2</text>
-<text x="433" y="48" font-size="14" fill="#41576a" text-anchor="middle" font-weight="700">연결</text>
-<rect x="356" y="160" width="154" height="72" rx="4" fill="#ffffff" stroke="#41576a"/>
-<rect x="364" y="165" width="30" height="12" rx="2" fill="#edf3f6" stroke="none"/>
-<text x="379" y="174" font-size="9" fill="#41576a" text-anchor="middle" font-weight="700">APP</text>
-<text x="433" y="190" font-size="14" fill="#41576a" text-anchor="middle" font-weight="700">폼과 달력 연결</text>
-<text x="433" y="205" font-size="10" fill="#4d606e" text-anchor="middle" font-weight="400">bind / setValue</text>
-<rect x="364" y="212" width="68" height="14" rx="2" fill="#edf3f6" stroke="none"/>
-<text x="398" y="222" font-size="9" fill="#41576a" text-anchor="middle" font-weight="700">IN RowId</text>
-<rect x="601" y="12" width="24" height="20" rx="10" fill="#245a90" stroke="none"/>
+<text x="433" y="48" font-size="14" fill="var(--diagram-app,#385345)" text-anchor="middle" font-weight="700">연결</text>
+<rect x="356" y="160" width="154" height="72" rx="4" fill="#ffffff" stroke="var(--diagram-app,#385345)"/>
+<rect x="364" y="165" width="30" height="12" rx="2" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="379" y="174" font-size="9" fill="var(--diagram-app,#385345)" text-anchor="middle" font-weight="700">APP</text>
+<text x="433" y="190" font-size="14" fill="var(--diagram-app,#385345)" text-anchor="middle" font-weight="700">폼과 달력 연결</text>
+<text x="433" y="205" font-size="10" fill="var(--muted,#365948)" text-anchor="middle" font-weight="400">bind / setValue</text>
+<rect x="364" y="212" width="68" height="14" rx="2" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="398" y="222" font-size="9" fill="var(--diagram-app,#385345)" text-anchor="middle" font-weight="700">IN RowId</text>
+<rect x="601" y="12" width="24" height="20" rx="10" fill="var(--ui,#085842)" stroke="none"/>
 <text x="613" y="26" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="700">3</text>
-<text x="613" y="48" font-size="14" fill="#245a90" text-anchor="middle" font-weight="700">날짜 지정</text>
-<rect x="536" y="66" width="154" height="72" rx="4" fill="#ffffff" stroke="#245a90"/>
-<rect x="544" y="71" width="30" height="12" rx="2" fill="#eef4fc" stroke="none"/>
-<text x="559" y="80" font-size="9" fill="#245a90" text-anchor="middle" font-weight="700">UI</text>
-<text x="613" y="96" font-size="14" fill="#245a90" text-anchor="middle" font-weight="700">날짜 선택</text>
-<text x="613" y="111" font-size="10" fill="#4d606e" text-anchor="middle" font-weight="400">DatePicker.onChange</text>
-<rect x="614" y="118" width="68" height="14" rx="2" fill="#eef4fc" stroke="none"/>
-<text x="648" y="128" font-size="9" fill="#245a90" text-anchor="middle" font-weight="700">OUT ISO 날짜</text>
-<rect x="781" y="12" width="24" height="20" rx="10" fill="#41576a" stroke="none"/>
+<text x="613" y="48" font-size="14" fill="var(--ui,#085842)" text-anchor="middle" font-weight="700">날짜 지정</text>
+<rect x="536" y="66" width="154" height="72" rx="4" fill="#ffffff" stroke="var(--ui,#085842)"/>
+<rect x="544" y="71" width="30" height="12" rx="2" fill="var(--diagram-ui-fill,#deeee5)" stroke="none"/>
+<text x="559" y="80" font-size="9" fill="var(--ui,#085842)" text-anchor="middle" font-weight="700">UI</text>
+<text x="613" y="96" font-size="14" fill="var(--ui,#085842)" text-anchor="middle" font-weight="700">날짜 선택</text>
+<text x="613" y="111" font-size="10" fill="var(--muted,#365948)" text-anchor="middle" font-weight="400">DatePicker.onChange</text>
+<rect x="614" y="118" width="68" height="14" rx="2" fill="var(--diagram-ui-fill,#deeee5)" stroke="none"/>
+<text x="648" y="128" font-size="9" fill="var(--ui,#085842)" text-anchor="middle" font-weight="700">OUT ISO 날짜</text>
+<rect x="781" y="12" width="24" height="20" rx="10" fill="var(--diagram-app,#385345)" stroke="none"/>
 <text x="793" y="26" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="700">4</text>
-<text x="793" y="48" font-size="14" fill="#41576a" text-anchor="middle" font-weight="700">전달</text>
-<rect x="716" y="160" width="154" height="72" rx="4" fill="#ffffff" stroke="#41576a"/>
-<rect x="724" y="165" width="30" height="12" rx="2" fill="#edf3f6" stroke="none"/>
-<text x="739" y="174" font-size="9" fill="#41576a" text-anchor="middle" font-weight="700">APP</text>
-<text x="793" y="190" font-size="14" fill="#41576a" text-anchor="middle" font-weight="700">입력값 전달</text>
-<text x="793" y="205" font-size="10" fill="#4d606e" text-anchor="middle" font-weight="400">HTML 입력</text>
-<rect x="724" y="212" width="68" height="14" rx="2" fill="#edf3f6" stroke="none"/>
-<text x="758" y="222" font-size="9" fill="#41576a" text-anchor="middle" font-weight="700">IN ISO 날짜</text>
-<rect x="794" y="212" width="68" height="14" rx="2" fill="#edf3f6" stroke="none"/>
-<text x="828" y="222" font-size="9" fill="#41576a" text-anchor="middle" font-weight="700">OUT 입력</text>
-<rect x="961" y="12" width="24" height="20" rx="10" fill="#245a90" stroke="none"/>
+<text x="793" y="48" font-size="14" fill="var(--diagram-app,#385345)" text-anchor="middle" font-weight="700">전달</text>
+<rect x="716" y="160" width="154" height="72" rx="4" fill="#ffffff" stroke="var(--diagram-app,#385345)"/>
+<rect x="724" y="165" width="30" height="12" rx="2" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="739" y="174" font-size="9" fill="var(--diagram-app,#385345)" text-anchor="middle" font-weight="700">APP</text>
+<text x="793" y="190" font-size="14" fill="var(--diagram-app,#385345)" text-anchor="middle" font-weight="700">입력값 전달</text>
+<text x="793" y="205" font-size="10" fill="var(--muted,#365948)" text-anchor="middle" font-weight="400">HTML 입력</text>
+<rect x="724" y="212" width="68" height="14" rx="2" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="758" y="222" font-size="9" fill="var(--diagram-app,#385345)" text-anchor="middle" font-weight="700">IN ISO 날짜</text>
+<rect x="794" y="212" width="68" height="14" rx="2" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="828" y="222" font-size="9" fill="var(--diagram-app,#385345)" text-anchor="middle" font-weight="700">OUT 입력</text>
+<rect x="961" y="12" width="24" height="20" rx="10" fill="var(--ui,#085842)" stroke="none"/>
 <text x="973" y="26" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="700">5</text>
-<text x="973" y="48" font-size="14" fill="#245a90" text-anchor="middle" font-weight="700">검증</text>
-<rect x="896" y="254" width="154" height="72" rx="4" fill="#ffffff" stroke="#245a90"/>
-<rect x="904" y="259" width="30" height="12" rx="2" fill="#eef4fc" stroke="none"/>
-<text x="919" y="268" font-size="9" fill="#245a90" text-anchor="middle" font-weight="700">FRM</text>
-<text x="973" y="284" font-size="14" fill="#245a90" text-anchor="middle" font-weight="700">입력값 검증</text>
-<text x="973" y="299" font-size="10" fill="#4d606e" text-anchor="middle" font-weight="400">Form</text>
-<rect x="904" y="306" width="68" height="14" rx="2" fill="#eef4fc" stroke="none"/>
-<text x="938" y="316" font-size="9" fill="#245a90" text-anchor="middle" font-weight="700">IN 입력</text>
-<rect x="974" y="306" width="68" height="14" rx="2" fill="#eef4fc" stroke="none"/>
-<text x="1008" y="316" font-size="9" fill="#245a90" text-anchor="middle" font-weight="700">OUT 유효값</text>
-<rect x="1141" y="12" width="24" height="20" rx="10" fill="#146959" stroke="none"/>
+<text x="973" y="48" font-size="14" fill="var(--ui,#085842)" text-anchor="middle" font-weight="700">검증</text>
+<rect x="896" y="254" width="154" height="72" rx="4" fill="#ffffff" stroke="var(--ui,#085842)"/>
+<rect x="904" y="259" width="30" height="12" rx="2" fill="var(--diagram-ui-fill,#deeee5)" stroke="none"/>
+<text x="919" y="268" font-size="9" fill="var(--ui,#085842)" text-anchor="middle" font-weight="700">FRM</text>
+<text x="973" y="284" font-size="14" fill="var(--ui,#085842)" text-anchor="middle" font-weight="700">입력값 검증</text>
+<text x="973" y="299" font-size="10" fill="var(--muted,#365948)" text-anchor="middle" font-weight="400">Form</text>
+<rect x="904" y="306" width="68" height="14" rx="2" fill="var(--diagram-ui-fill,#deeee5)" stroke="none"/>
+<text x="938" y="316" font-size="9" fill="var(--ui,#085842)" text-anchor="middle" font-weight="700">IN 입력</text>
+<rect x="974" y="306" width="68" height="14" rx="2" fill="var(--diagram-ui-fill,#deeee5)" stroke="none"/>
+<text x="1008" y="316" font-size="9" fill="var(--ui,#085842)" text-anchor="middle" font-weight="700">OUT 유효값</text>
+<rect x="1141" y="12" width="24" height="20" rx="10" fill="var(--data,#286336)" stroke="none"/>
 <text x="1153" y="26" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="700">6</text>
-<text x="1153" y="48" font-size="14" fill="#146959" text-anchor="middle" font-weight="700">반영</text>
-<rect x="1076" y="348" width="154" height="72" rx="4" fill="#ffffff" stroke="#146959"/>
-<rect x="1084" y="353" width="30" height="12" rx="2" fill="#eaf5f1" stroke="none"/>
-<text x="1099" y="362" font-size="9" fill="#146959" text-anchor="middle" font-weight="700">ROW</text>
-<text x="1153" y="378" font-size="14" fill="#146959" text-anchor="middle" font-weight="700">변경값 저장</text>
-<text x="1153" y="393" font-size="10" fill="#4d606e" text-anchor="middle" font-weight="400">Rows.set</text>
-<rect x="1084" y="400" width="68" height="14" rx="2" fill="#eaf5f1" stroke="none"/>
-<text x="1118" y="410" font-size="9" fill="#146959" text-anchor="middle" font-weight="700">IN 유효값</text>
-<line x1="30" y1="449" x2="65" y2="449" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#controls-process-arrow)" stroke-dasharray="5 4"/>
-<text x="78" y="454" font-size="13" fill="#4d606e" text-anchor="start" font-weight="400">사용자가 달력을 열고 날짜를 고르는 동작을 점선으로 표시한다.</text>
+<text x="1153" y="48" font-size="14" fill="var(--data,#286336)" text-anchor="middle" font-weight="700">반영</text>
+<rect x="1076" y="348" width="154" height="72" rx="4" fill="#ffffff" stroke="var(--data,#286336)"/>
+<rect x="1084" y="353" width="30" height="12" rx="2" fill="var(--diagram-data-fill,#e1efdb)" stroke="none"/>
+<text x="1099" y="362" font-size="9" fill="var(--data,#286336)" text-anchor="middle" font-weight="700">ROW</text>
+<text x="1153" y="378" font-size="14" fill="var(--data,#286336)" text-anchor="middle" font-weight="700">변경값 저장</text>
+<text x="1153" y="393" font-size="10" fill="var(--muted,#365948)" text-anchor="middle" font-weight="400">Rows.set</text>
+<rect x="1084" y="400" width="68" height="14" rx="2" fill="var(--diagram-data-fill,#e1efdb)" stroke="none"/>
+<text x="1118" y="410" font-size="9" fill="var(--data,#286336)" text-anchor="middle" font-weight="700">IN 유효값</text>
+<line x1="30" y1="449" x2="65" y2="449" stroke="var(--muted,#365948)" stroke-width="1.5" fill="none" marker-end="url(#controls-process-arrow)" stroke-dasharray="5 4"/>
+<text x="78" y="454" font-size="13" fill="var(--muted,#365948)" text-anchor="start" font-weight="400">사용자가 달력을 열고 날짜를 고르는 동작을 점선으로 표시한다.</text>
 </svg></div><figcaption><strong>직원을 선택하고 날짜 편집.</strong> 직원 화면에서 컨트롤러는 선택한 행을 Form에 연결하고 달력에 행의 날짜를 표시한다. 사용자는 달력을 따로 연다. 다른 날짜를 고르면 앱이 HTML 입력에 값을 전달한다. Form은 입력값을 검증하고 유효한 변경을 Rows에 반영한다.</figcaption><p class="scroll-tip">도면을 좌우로 스크롤하면 전체 내용을 볼 수 있다.</p><details class="figure-notes"><summary>도면을 텍스트로 읽기</summary><ul><li>Tree가 선택한 RowId를 앱에 전달한다. 앱이 Form을 연결하고 달력의 표시값을 맞춘다.</li><li>사용자가 달력을 열고 다른 날짜를 고른다. 앱이 Form의 HTML 입력에 값을 전달한다. Form은 유효한 변경을 Rows에 반영한다.</li></ul></details></figure><dl><dt>bindDatePicker</dt><dd>앱이 작성한 달력에 날짜 탐색과 선택을 연결한다. 일 모드의 값은 <code>YYYY-MM-DD</code>, 월 모드는 <code>YYYY-MM</code>이다.</dd><dt>편집 필드 연결</dt><dd>Form·Grid·편집 List에서 <code>date-editor</code>가 입력 요소에 달력을 연결한다. 달력 선택은 해당 입력의 기존 편집 경로로 돌아온다. <code>date-gestures</code>는 달력의 제스처를 처리한다.</dd></dl></section>
-<section class="chapter-section"><h2>트리의 키와 체크</h2><figure><div class="visual" role="region" tabindex="0" aria-label="부서와 직원의 계층 예시" style="--plot:496px"><svg xmlns="http://www.w3.org/2000/svg" width="496" height="208" viewBox="0 0 496 208" role="img" aria-labelledby="controls-3-title controls-3-desc"><title id="controls-3-title">부서와 직원의 계층 예시</title><desc id="controls-3-desc">부서와 직원은 업무 키와 상위 키로 연결된다. 체크를 허용한 부서의 체크 동작은 체크 가능한 직원까지 반영된다.</desc><defs><marker id="controls-3-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" viewBox="0 0 7 7"><path d="M0 0 L7 3.5 L0 7 Z" fill="#4d606e"/></marker></defs><path d="M84 97.33333333333333 H98 Q104 97.33333333333333 104 91.33333333333333 V80.0 Q104 74.0 110 74.0 H172" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#controls-3-arrow)"/><path d="M276 67.33333333333333 H290 Q296 67.33333333333333 296 61.33333333333333 V50 Q296 44 302 44 H364" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#controls-3-arrow)"/><path d="M276 80.66666666666667 H302 Q308 80.66666666666667 308 86.66666666666667 V98 Q308 104 314 104 H364" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#controls-3-arrow)"/><path d="M84 110.66666666666667 H110 Q116 110.66666666666667 116 116.66666666666667 V158.0 Q116 164.0 122 164.0 H172" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#controls-3-arrow)"/><line x1="276" y1="164.0" x2="364" y2="164" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#controls-3-arrow)"/><rect x="20" y="84.0" width="64" height="40" rx="6" fill="#eef4fc" stroke="#245a90"/><text x="52.0" y="109.0" text-anchor="middle" font-size="16" font-weight="700" fill="#245a90">조직</text><rect x="172" y="54.0" width="104" height="40" rx="6" fill="#eef4fc" stroke="#245a90"/><text x="224.0" y="79.0" text-anchor="middle" font-size="16" font-weight="700" fill="#245a90">개발 부서</text><rect x="364" y="24" width="112" height="40" rx="6" fill="#eef4fc" stroke="#245a90"/><text x="420.0" y="49.0" text-anchor="middle" font-size="16" font-weight="700" fill="#245a90">직원 Ada</text><rect x="364" y="84" width="112" height="40" rx="6" fill="#eef4fc" stroke="#245a90"/><text x="420.0" y="109.0" text-anchor="middle" font-size="16" font-weight="700" fill="#245a90">직원 Lin</text><rect x="172" y="144.0" width="104" height="40" rx="6" fill="#eef4fc" stroke="#245a90"/><text x="224.0" y="169.0" text-anchor="middle" font-size="16" font-weight="700" fill="#245a90">운영 부서</text><rect x="364" y="144" width="112" height="40" rx="6" fill="#eef4fc" stroke="#245a90"/><text x="420.0" y="169.0" text-anchor="middle" font-size="16" font-weight="700" fill="#245a90">직원 Mina</text></svg></div><figcaption><strong>부서와 직원의 계층 예시.</strong> 부서와 직원은 업무 키와 상위 키로 연결된다. 체크를 허용한 부서의 체크 동작은 체크 가능한 직원까지 반영된다.</figcaption><p class="scroll-tip">도면을 좌우로 스크롤하면 전체 내용을 볼 수 있다.</p><details class="figure-notes"><summary>도면을 텍스트로 읽기</summary><ul><li>조직 → 개발 부서 → 직원 Ada</li><li>조직 → 개발 부서 → 직원 Lin</li><li>조직 → 운영 부서 → 직원 Mina</li></ul></details></figure><dl><dt>bindTree</dt><dd>Rows에서 업무 키와 상위 키를 읽어 계층을 만든다. 펼침·접힘, 키보드 이동, 선택을 관리한다. 콜백은 해당 행의 <code>RowId</code>를 전달한다.</dd><dt>tree-checks</dt><dd>부모 항목의 체크 상태를 체크할 수 있는 하위 말단 항목에 반영한다. 그중 일부만 체크하면 부모를 부분 체크 상태로 표시한다.</dd></dl></section>
+<section class="chapter-section"><h2>트리의 키와 체크</h2><figure><div class="visual" role="region" tabindex="0" aria-label="부서와 직원의 계층 예시" style="--plot:496px"><svg xmlns="http://www.w3.org/2000/svg" width="496" height="208" viewBox="0 0 496 208" role="img" aria-labelledby="controls-3-title controls-3-desc"><title id="controls-3-title">부서와 직원의 계층 예시</title><desc id="controls-3-desc">부서와 직원은 업무 키와 상위 키로 연결된다. 체크를 허용한 부서의 체크 동작은 체크 가능한 직원까지 반영된다.</desc><defs><marker id="controls-3-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" viewBox="0 0 7 7"><path d="M0 0 L7 3.5 L0 7 Z" fill="var(--muted,#365948)"/></marker></defs><path d="M84 97.33333333333333 H98 Q104 97.33333333333333 104 91.33333333333333 V80.0 Q104 74.0 110 74.0 H172" stroke="var(--muted,#365948)" stroke-width="1.5" fill="none" marker-end="url(#controls-3-arrow)"/><path d="M276 67.33333333333333 H290 Q296 67.33333333333333 296 61.33333333333333 V50 Q296 44 302 44 H364" stroke="var(--muted,#365948)" stroke-width="1.5" fill="none" marker-end="url(#controls-3-arrow)"/><path d="M276 80.66666666666667 H302 Q308 80.66666666666667 308 86.66666666666667 V98 Q308 104 314 104 H364" stroke="var(--muted,#365948)" stroke-width="1.5" fill="none" marker-end="url(#controls-3-arrow)"/><path d="M84 110.66666666666667 H110 Q116 110.66666666666667 116 116.66666666666667 V158.0 Q116 164.0 122 164.0 H172" stroke="var(--muted,#365948)" stroke-width="1.5" fill="none" marker-end="url(#controls-3-arrow)"/><line x1="276" y1="164.0" x2="364" y2="164" stroke="var(--muted,#365948)" stroke-width="1.5" fill="none" marker-end="url(#controls-3-arrow)"/><rect x="20" y="84.0" width="64" height="40" rx="6" fill="var(--diagram-ui-fill,#deeee5)" stroke="var(--ui,#085842)"/><text x="52.0" y="109.0" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ui,#085842)">조직</text><rect x="172" y="54.0" width="104" height="40" rx="6" fill="var(--diagram-ui-fill,#deeee5)" stroke="var(--ui,#085842)"/><text x="224.0" y="79.0" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ui,#085842)">개발 부서</text><rect x="364" y="24" width="112" height="40" rx="6" fill="var(--diagram-ui-fill,#deeee5)" stroke="var(--ui,#085842)"/><text x="420.0" y="49.0" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ui,#085842)">직원 Ada</text><rect x="364" y="84" width="112" height="40" rx="6" fill="var(--diagram-ui-fill,#deeee5)" stroke="var(--ui,#085842)"/><text x="420.0" y="109.0" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ui,#085842)">직원 Lin</text><rect x="172" y="144.0" width="104" height="40" rx="6" fill="var(--diagram-ui-fill,#deeee5)" stroke="var(--ui,#085842)"/><text x="224.0" y="169.0" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ui,#085842)">운영 부서</text><rect x="364" y="144" width="112" height="40" rx="6" fill="var(--diagram-ui-fill,#deeee5)" stroke="var(--ui,#085842)"/><text x="420.0" y="169.0" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ui,#085842)">직원 Mina</text></svg></div><figcaption><strong>부서와 직원의 계층 예시.</strong> 부서와 직원은 업무 키와 상위 키로 연결된다. 체크를 허용한 부서의 체크 동작은 체크 가능한 직원까지 반영된다.</figcaption><p class="scroll-tip">도면을 좌우로 스크롤하면 전체 내용을 볼 수 있다.</p><details class="figure-notes"><summary>도면을 텍스트로 읽기</summary><ul><li>조직 → 개발 부서 → 직원 Ada</li><li>조직 → 개발 부서 → 직원 Lin</li><li>조직 → 운영 부서 → 직원 Mina</li></ul></details></figure><dl><dt>bindTree</dt><dd>Rows에서 업무 키와 상위 키를 읽어 계층을 만든다. 펼침·접힘, 키보드 이동, 선택을 관리한다. 콜백은 해당 행의 <code>RowId</code>를 전달한다.</dd><dt>tree-checks</dt><dd>부모 항목의 체크 상태를 체크할 수 있는 하위 말단 항목에 반영한다. 그중 일부만 체크하면 부모를 부분 체크 상태로 표시한다.</dd></dl></section>
 
 <section class="chapter-section"><h2>근거 자료</h2><ul class="sources"><li><strong>구현 소스</strong> <a href="../../src/ui/select.ts">ui/select.ts</a> <a href="../../src/ui/select-owner.ts">ui/select-owner.ts</a> <a href="../../src/ui/choice-group.ts">ui/choice-group.ts</a> <a href="../../src/ui/choice-group-owner.ts">ui/choice-group-owner.ts</a> <a href="../../src/ui/row-options.ts">ui/row-options.ts</a> <a href="../../src/ui/button.ts">ui/button.ts</a> <a href="../../src/ui/datepicker.ts">ui/datepicker.ts</a> <a href="../../src/ui/date-editor.ts">ui/date-editor.ts</a> <a href="../../src/ui/date-gestures.ts">ui/date-gestures.ts</a> <a href="../../src/ui/tree.ts">ui/tree.ts</a> <a href="../../src/ui/tree-checks.ts">ui/tree-checks.ts</a></li><li><strong>설계 근거</strong> <a href="../../wiki/v2/select.md">bindSelect</a> <a href="../../wiki/v2/choice-group.md">bindChoiceGroup</a> <a href="../../wiki/v2/button.md">bindButton</a> <a href="../../wiki/v2/datepicker.md">bindDatePicker</a> <a href="../../wiki/v2/tree.md">bindTree</a></li><li><strong>관련 사례</strong> <a href="../../wiki/v2/choice-groups-example.md">Authored choice groups in two CVC layouts</a> <a href="../../wiki/v2/tree-date-example.md">Tree and DatePicker in two CVC layouts</a></li></ul><p>examples/vite/의 예제 원본은 보관 커밋 <code>7c1aa18</code>에 있다.</p></section>
 <nav class="chapter-turn" aria-label="이전·다음 장"><a href="collections_ko_KR.html">← Grid·List·Pagination</a><a href="containers_ko_KR.html">페이지 컨테이너 →</a></nav>

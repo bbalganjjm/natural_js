@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ko-KR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>화면에서 확인과 알림 표시 · Natural-JS 2.0</title>
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="alternate" hreflang="en-US" href="feedback_en_US.html">
+<link rel="canonical" href="feedback_en_US.html">
+<!-- Korean translation. English source: feedback_en_US.html. -->
+</head>
+<body>
+<a class="skip" href="#main">본문으로 이동</a>
+<header><div class="band"><a class="brand" href="../index_ko_KR.html">Natural-JS 2.0</a><nav class="locale" aria-label="언어"><a lang="en-US" hreflang="en-US" href="feedback_en_US.html">English</a><span lang="ko-KR" aria-current="page">한국어</span></nav></div></header>
+<div class="layout">
+<nav class="sidebar" aria-label="사용 가이드"><h2>사용 가이드</h2><ol><li><a href="index_ko_KR.html"><span class="number"></span><span>사용 가이드</span></a></li><li><a href="getting-started_ko_KR.html"><span class="number">01</span><span>시작하기</span></a></li><li><a href="framework-error_ko_KR.html"><span class="number">02</span><span>프레임워크 오류 처리</span></a></li><li><a href="page_ko_KR.html"><span class="number">03</span><span>CVC 페이지 열기와 정리</span></a></li><li><a href="data_ko_KR.html"><span class="number">04</span><span>Rows와 변경 데이터 사용</span></a></li><li><a href="comm_ko_KR.html"><span class="number">05</span><span>HTTP로 데이터 조회와 저장</span></a></li><li><a href="form_ko_KR.html"><span class="number">06</span><span>Form에서 레코드 편집</span></a></li><li><a href="rules_ko_KR.html"><span class="number">07</span><span>필드 규칙과 마스크 적용</span></a></li><li><a href="grid_ko_KR.html"><span class="number">08</span><span>Grid에서 행 편집과 페이지 이동</span></a></li><li><a href="list_ko_KR.html"><span class="number">09</span><span>간결한 List 구성</span></a></li><li><a href="selection_ko_KR.html"><span class="number">10</span><span>Select와 선택 그룹 연결</span></a></li><li><a href="pagination-button_ko_KR.html"><span class="number">11</span><span>결과 페이지 이동과 버튼 제어</span></a></li><li><a href="tree_ko_KR.html"><span class="number">12</span><span>Tree에서 항목 선택</span></a></li><li><a href="datepicker_ko_KR.html"><span class="number">13</span><span>날짜와 월 선택</span></a></li><li><a href="popup_ko_KR.html"><span class="number">14</span><span>Popup에서 CVC 페이지 열기</span></a></li><li><a href="tabs_ko_KR.html"><span class="number">15</span><span>정해진 Tabs 전환</span></a></li><li><a href="documents_ko_KR.html"><span class="number">16</span><span>동적 Documents 관리</span></a></li><li><a href="feedback_ko_KR.html" aria-current="page"><span class="number">17</span><span>화면에서 확인과 알림 표시</span></a></li></ol></nav>
+<main id="main" class="api-main">
+<nav class="api-breadcrumb" aria-label="문서 위치"><a href="index_ko_KR.html">사용 가이드</a></nav>
+<h1>화면에서 확인과 알림 표시</h1>
+<p class="lead">사용자가 다음에 할 일에 맞춰 피드백 컴포넌트를 고른다. 확인에는 Alert, HTML에 작성한 컨트롤을 열 때는 Dialog, 한 영역의 상태에는 Message, 알림 목록에는 Notify를 사용한다.</p>
+<nav class="api-local" aria-label="이 장의 목차"><a href="#confirm-an-action">Alert로 항목을 제거하기 전에 확인받기</a> <a href="#open-authored-controls">Dialog로 HTML에 작성한 편집 화면 열기</a> <a href="#show-one-status-message">Message로 주변 영역에 저장 결과 표시하기</a> <a href="#announce-background-work">Notify 목록에 백그라운드 작업 결과 알리기</a></nav>
+<section class="chapter-section" id="confirm-an-action"><h2>Alert로 항목을 제거하기 전에 확인받기</h2><ol><li>이름을 붙인 dialog에 텍스트 영역, 확인 버튼 하나, 취소 버튼을 둔다. 취소 버튼에 초기 포커스를 준다.</li><li>사용자가 제거를 요청하면 대화상자를 연다. result를 기다리고 action이 ok일 때만 변경한다.</li><li>대화상자가 열린 채 CVC 페이지를 제거할 수 있다면 컨트롤러의 own에 대화상자의 dispose를 등록한다.</li></ol>
+<h3>HTML 예제</h3><pre class="api-code"><code class="language-html">&lt;button type=&quot;button&quot; data-remove&gt;Remove selected item&lt;/button&gt;
+&lt;dialog data-confirm aria-label=&quot;Confirm removal&quot;&gt;
+  &lt;p data-alert-message&gt;&lt;/p&gt;
+  &lt;button type=&quot;button&quot; data-alert-cancel autofocus&gt;Keep item&lt;/button&gt;
+  &lt;button type=&quot;button&quot; data-alert-ok&gt;Remove item&lt;/button&gt;
+&lt;/dialog&gt;
+&lt;p data-removal-status role=&quot;status&quot;&gt;&lt;/p&gt;</code></pre><h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import { openAlert } from &quot;@bbalganjjm/natural_js/ui&quot;;
+
+const dialog = document.querySelector&lt;HTMLDialogElement&gt;(&quot;[data-confirm]&quot;)!;
+const status = document.querySelector&lt;HTMLElement&gt;(&quot;[data-removal-status]&quot;)!;
+document.querySelector(&quot;[data-remove]&quot;)!.addEventListener(&quot;click&quot;, async () =&gt; {
+  const alert = openAlert(dialog, { message: &quot;Remove the selected item?&quot; });
+  const { action } = await alert.result;
+  status.textContent = action === &quot;ok&quot; ? &quot;Removal confirmed.&quot; : &quot;Item kept.&quot;;
+});</code></pre><p><strong>예상 결과</strong> 대화상자를 닫고 자원을 정리하면 action을 받는다. 실제 앱에서는 확인 상태를 표시하는 지점에서 제거 작업도 수행한다.</p><p class="api-related"><strong>관련 API</strong> <a href="../api/feedback_ko_KR.html#openAlert"><code>openAlert</code></a> <a href="../api/feedback_ko_KR.html#AlertHandle"><code>AlertHandle</code></a></p></section>
+<section class="chapter-section" id="open-authored-controls"><h2>Dialog로 HTML에 작성한 편집 화면 열기</h2><ol><li>문서에 연결된 닫힌 dialog에 접근성 이름을 붙인다. 사용자가 수정할 폼이나 컨트롤을 넣는다.</li><li>대화상자를 한 번 바인딩한다. 사용자가 열 때 show를 호출하고 앱에서 닫을 때 hide를 호출한다. method가 dialog인 네이티브 폼으로도 닫을 수 있다.</li><li>편집 화면을 다시 열 수 있는 동안 바인딩을 유지한다. 소유 뷰를 제거할 때 정리한다. dialog 요소 하나에는 바인딩 하나만 둔다.</li></ol>
+<h3>HTML 예제</h3><pre class="api-code"><code class="language-html">&lt;button type=&quot;button&quot; data-open-details&gt;Open details&lt;/button&gt;
+&lt;dialog data-details aria-label=&quot;Employee details&quot;&gt;
+  &lt;p&gt;&lt;label&gt;Name &lt;input type=&quot;text&quot;&gt;&lt;/label&gt;&lt;/p&gt;
+  &lt;form method=&quot;dialog&quot;&gt;&lt;button type=&quot;submit&quot;&gt;Close&lt;/button&gt;&lt;/form&gt;
+&lt;/dialog&gt;</code></pre><h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import { bindDialog } from &quot;@bbalganjjm/natural_js/ui&quot;;
+
+const editor = bindDialog(document.querySelector&lt;HTMLDialogElement&gt;(&quot;[data-details]&quot;)!);
+const opener = document.querySelector&lt;HTMLButtonElement&gt;(&quot;[data-open-details]&quot;)!;
+opener.addEventListener(&quot;click&quot;, () =&gt; {
+  opener.focus();
+  editor.show();
+});</code></pre><p><strong>예상 결과</strong> Open details를 누르면 모달 편집 화면이 열린다. 닫아도 같은 입력 요소를 유지한다. 다시 열면 이전에 입력한 내용을 볼 수 있다.</p><p class="api-related"><strong>관련 API</strong> <a href="../api/feedback_ko_KR.html#bindDialog"><code>bindDialog</code></a> <a href="../api/feedback_ko_KR.html#DialogHandle"><code>DialogHandle</code></a></p></section>
+<section class="chapter-section" id="show-one-status-message"><h2>Message로 주변 영역에 저장 결과 표시하기</h2><ol><li>상태를 설명할 작업 옆에 내용 영역을 둔다. 사용자가 메시지를 지울 수 있어야 하면 별도의 닫기 버튼을 둔다.</li><li>show에 텍스트나 수동 HTML 템플릿을 전달한다. values로 {0} 같은 자리에 텍스트를 넣는다. 메시지가 자동으로 사라져도 되는 경우에만 timeout을 지정한다.</li><li>영역을 유지하면서 현재 메시지를 제거하려면 clear를 호출한다. 영역의 소유권, 리스너와 타이머를 해제하려면 dispose를 호출한다.</li></ol>
+<h3>HTML 예제</h3><pre class="api-code"><code class="language-html">&lt;aside data-save-feedback&gt;
+  &lt;p data-message-content&gt;&lt;/p&gt;
+  &lt;button type=&quot;button&quot; data-message-dismiss&gt;Dismiss&lt;/button&gt;
+&lt;/aside&gt;</code></pre><h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import { bindMessage } from &quot;@bbalganjjm/natural_js/ui&quot;;
+
+const feedback = bindMessage(document.querySelector&lt;HTMLElement&gt;(&quot;[data-save-feedback]&quot;)!);
+
+// Call this after the server confirms the save.
+export function showSaved(name: string) {
+  feedback.show(&quot;Saved {0}.&quot;, { values: [name] });
+}
+showSaved(&quot;Jin&quot;);</code></pre><p><strong>예상 결과</strong> 영역에 Saved Jin.을 표시한다. Dismiss를 누르면 현재 메시지를 제거한다. 다음 show도 같은 알림용 내용 요소를 쓴다.</p><p class="api-related"><strong>관련 API</strong> <a href="../api/feedback_ko_KR.html#bindMessage"><code>bindMessage</code></a> <a href="../api/feedback_ko_KR.html#MessageHandle"><code>MessageHandle</code></a></p></section>
+<section class="chapter-section" id="announce-background-work"><h2>Notify 목록에 백그라운드 작업 결과 알리기</h2><ol><li>알림 영역에 이름을 붙이고 목록 항목 템플릿 하나를 작성한다. 항목에는 텍스트 영역 하나와 선택적으로 닫기·동작 컨트롤을 둔다.</li><li>목록 바깥에 status와 alert 요소를 따로 둔다. 두 낭독 영역을 화면에서 숨기려면 시각적으로만 숨기는 CSS를 쓴다. 보조 기술에서는 계속 읽을 수 있게 둔다.</li><li>즉시 알려야 할 결과에만 urgent를 지정한다. 소유 화면이 사라질 때 알림 영역을 정리한다.</li></ol>
+<h3>HTML 예제</h3><pre class="api-code"><code class="language-html">&lt;style&gt;
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+&lt;/style&gt;
+&lt;section data-notify aria-label=&quot;Notifications&quot;&gt;
+  &lt;ol data-notify-list&gt;
+    &lt;li data-notify-template&gt;
+      &lt;span data-notify-message&gt;&lt;/span&gt;
+      &lt;button type=&quot;button&quot; data-notify-close&gt;Dismiss&lt;/button&gt;
+    &lt;/li&gt;
+  &lt;/ol&gt;
+  &lt;p class=&quot;visually-hidden&quot; data-notify-status role=&quot;status&quot;&gt;&lt;/p&gt;
+  &lt;p class=&quot;visually-hidden&quot; data-notify-alert role=&quot;alert&quot;&gt;&lt;/p&gt;
+&lt;/section&gt;</code></pre><h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import { bindNotify } from &quot;@bbalganjjm/natural_js/ui&quot;;
+
+const notifications = bindNotify(document.querySelector&lt;HTMLElement&gt;(&quot;[data-notify]&quot;)!);
+notifications.show(&quot;Employee file imported.&quot;, { timeout: 4000 });
+notifications.show(&quot;One row needs review.&quot;, { urgent: true });</code></pre><p><strong>예상 결과</strong> 일반 알림은 마우스를 올리거나 포커스를 두어 일시 정지한 시간을 빼고 4초 뒤 사라진다. 긴급 알림은 닫거나 목록을 비울 때까지 유지한다. 새 알림은 현재 키보드 포커스를 옮기지 않는다.</p><p class="api-related"><strong>관련 API</strong> <a href="../api/feedback_ko_KR.html#bindNotify"><code>bindNotify</code></a> <a href="../api/feedback_ko_KR.html#NotifyHandle"><code>NotifyHandle</code></a></p></section>
+</main>
+</div>
+</body>
+</html>

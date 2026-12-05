@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page results and control actions · Natural-JS 2.0</title>
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="alternate" hreflang="ko-KR" href="pagination-button_ko_KR.html">
+<!-- English source document. -->
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="band"><a class="brand" href="../index_en_US.html">Natural-JS 2.0</a><nav class="locale" aria-label="Language"><span lang="en-US" aria-current="page">English</span><a lang="ko-KR" hreflang="ko-KR" href="pagination-button_ko_KR.html">한국어</a></nav></div></header>
+<div class="layout">
+<nav class="sidebar" aria-label="User guides"><h2>User guides</h2><ol><li><a href="index_en_US.html"><span class="number"></span><span>User guides</span></a></li><li><a href="getting-started_en_US.html"><span class="number">01</span><span>Getting started</span></a></li><li><a href="framework-error_en_US.html"><span class="number">02</span><span>Handle framework errors</span></a></li><li><a href="page_en_US.html"><span class="number">03</span><span>Mount and dispose a CVC page</span></a></li><li><a href="data_en_US.html"><span class="number">04</span><span>Work with Rows and changes</span></a></li><li><a href="comm_en_US.html"><span class="number">05</span><span>Load and save over HTTP</span></a></li><li><a href="form_en_US.html"><span class="number">06</span><span>Edit a record with Form</span></a></li><li><a href="rules_en_US.html"><span class="number">07</span><span>Apply field rules and masks</span></a></li><li><a href="grid_en_US.html"><span class="number">08</span><span>Edit and page a Grid</span></a></li><li><a href="list_en_US.html"><span class="number">09</span><span>Build a compact List</span></a></li><li><a href="selection_en_US.html"><span class="number">10</span><span>Bind Select and choice groups</span></a></li><li><a href="pagination-button_en_US.html" aria-current="page"><span class="number">11</span><span>Page results and control actions</span></a></li><li><a href="tree_en_US.html"><span class="number">12</span><span>Select items in a Tree</span></a></li><li><a href="datepicker_en_US.html"><span class="number">13</span><span>Choose dates and months</span></a></li><li><a href="popup_en_US.html"><span class="number">14</span><span>Open a CVC page in Popup</span></a></li><li><a href="tabs_en_US.html"><span class="number">15</span><span>Switch between declared Tabs</span></a></li><li><a href="documents_en_US.html"><span class="number">16</span><span>Manage dynamic Documents</span></a></li><li><a href="feedback_en_US.html"><span class="number">17</span><span>Confirm and notify in the UI</span></a></li></ol></nav>
+<main id="main" class="api-main">
+<nav class="api-breadcrumb" aria-label="Document location"><a href="index_en_US.html">User guides</a></nav>
+<h1>Page results and control actions</h1>
+<p class="lead">Confirm requested pages in the app and manage the availability of native actions.</p>
+<nav class="api-local" aria-label="On this page"><a href="#controlled-page">Confirm each page request</a> <a href="#availability">Block an unavailable action</a></nav>
+<section class="chapter-section" id="controlled-page"><h2>Confirm each page request</h2><p>Keep one confirmed page state. Set total to the number of matching records.</p><ol><li>Author buttons with the relevant data-page markers and a status element.</li><li>In onPage apply the requested page to the data view or fetch it from the server.</li><li>Call set with the confirmed response and total. Keep the previous confirmed state if the query fails.</li></ol>
+<h3>Authored HTML</h3><pre class="api-code"><code class="language-html">&lt;nav id=&quot;pager&quot; aria-label=&quot;Pages&quot;&gt;
+  &lt;button type=&quot;button&quot; data-page-prev&gt;Previous&lt;/button&gt;
+  &lt;button type=&quot;button&quot; data-page-next&gt;Next&lt;/button&gt;
+  &lt;span data-page-status&gt;&lt;/span&gt;
+&lt;/nav&gt;</code></pre><h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import { bindPagination } from &quot;@bbalganjjm/natural_js/ui&quot;;
+
+const pager = bindPagination(document.querySelector&lt;HTMLElement&gt;(&quot;#pager&quot;)!, {
+  state: { page: 1, size: 20, total: 73 },
+  onPage(request) {
+    // Update the application’s data view before confirming.
+    pager.set({ ...request, total: pager.state().total });
+  },
+});</code></pre><p class="api-related"><strong>Related API</strong> <a href="../api/pagination-button_en_US.html#bindPagination"><code>bindPagination</code></a> <a href="../api/pagination-button_en_US.html#PageInput"><code>PageInput</code></a> <a href="../api/pagination-button_en_US.html#PaginationHandle--set"><code>PaginationHandle.set</code></a></p></section>
+<section class="chapter-section" id="availability"><h2>Block an unavailable action</h2><p>Use an authored button with a name that describes its action.</p><ol><li>Bind Button and set disabled while an operation is pending.</li><li>Restore availability in finally when the action can be repeated. Register disposal and listener cleanup with the page.</li></ol>
+<h3>Authored HTML</h3><pre class="api-code"><code class="language-html">&lt;button id=&quot;save&quot; type=&quot;button&quot;&gt;Save&lt;/button&gt;</code></pre><h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import { bindButton } from &quot;@bbalganjjm/natural_js/ui&quot;;
+
+const button = bindButton(document.querySelector&lt;HTMLButtonElement&gt;(&quot;#save&quot;)!);
+async function save(run: () =&gt; Promise&lt;void&gt;) {
+  if (button.disabled()) return;
+  button.setDisabled(true);
+  try { await run(); }
+  finally { button.setDisabled(false); }
+}</code></pre><p class="api-related"><strong>Related API</strong> <a href="../api/pagination-button_en_US.html#bindButton"><code>bindButton</code></a> <a href="../api/pagination-button_en_US.html#ButtonHandle--setDisabled"><code>ButtonHandle.setDisabled</code></a> <a href="../api/page_en_US.html#PageContext--own"><code>PageContext.own</code></a></p></section>
+</main>
+</div>
+</body>
+</html>

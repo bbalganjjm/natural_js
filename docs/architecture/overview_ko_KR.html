@@ -20,151 +20,151 @@
 <p class="lead">Natural-JS는 앱이 작성한 HTML과 CSS에 동작을 연결한다. CVC는 뷰와 컨트롤러를 연결한다. UI는 DOM에 동작을 붙인다. Rows는 확정된 데이터를 관리하며 COMM은 HTTP 요청을 처리한다.</p>
 <section class="chapter-section opening" aria-label="시스템 경계"><figure><div class="visual" role="region" tabindex="0" aria-label="Natural-JS 논리 구성도" style="--plot:1120px"><svg xmlns="http://www.w3.org/2000/svg" width="1120" height="518" viewBox="0 0 1120 518" role="img" aria-labelledby="overview-1-title overview-1-desc" data-diagram-type="high-level">
 <title id="overview-1-title">Natural-JS 논리 구성도</title><desc id="overview-1-desc">앱은 컨트롤러와 마크업을 제공한다. Natural-JS는 브라우저에서 실행된다. UI 컨테이너는 CVC 페이지를 열고 데이터 UI는 Rows를 읽거나 변경을 구독한다. 브라우저 API와 공통 코드가 실행을 지원한다.</desc>
-<defs><marker id="overview-1-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" viewBox="0 0 7 7"><path d="M0 0 L7 3.5 L0 7 Z" fill="#4d606e"/></marker></defs>
-<polygon points="24,20 212,20 224,36 212,52 24,52" fill="#41576a"/>
+<defs><marker id="overview-1-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" viewBox="0 0 7 7"><path d="M0 0 L7 3.5 L0 7 Z" fill="var(--muted,#365948)"/></marker></defs>
+<polygon points="24,20 212,20 224,36 212,52 24,52" fill="var(--diagram-app,#385345)"/>
 <text x="124.0" y="41" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">애플리케이션</text>
-<polygon points="224,20 404,20 416,36 404,52 224,52 236,36" fill="#64438f"/>
+<polygon points="224,20 404,20 416,36 404,52 224,52 236,36" fill="var(--page,#325527)"/>
 <text x="320.0" y="41" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">CVC / PAGE</text>
-<polygon points="416,20 664,20 676,36 664,52 416,52 428,36" fill="#245a90"/>
+<polygon points="416,20 664,20 676,36 664,52 416,52 428,36" fill="var(--ui,#085842)"/>
 <text x="546.0" y="41" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">UI</text>
-<polygon points="676,20 848,20 860,36 848,52 676,52 688,36" fill="#146959"/>
+<polygon points="676,20 848,20 860,36 848,52 676,52 688,36" fill="var(--data,#286336)"/>
 <text x="768.0" y="41" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">DATA</text>
-<polygon points="860,20 1096,20 1096,52 860,52 872,36" fill="#86511d"/>
+<polygon points="860,20 1096,20 1096,52 860,52 872,36" fill="var(--comm,#43551e)"/>
 <text x="978.0" y="41" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">COMM</text>
-<rect x="24" y="64" width="184" height="216" rx="6" fill="#fbfcfc" stroke="#b9c7c9" stroke-dasharray="6 4"/>
-<rect x="224" y="64" width="872" height="328" rx="6" fill="#f7faf9" stroke="#b9c7c9"/>
-<rect x="244" y="308" width="832" height="68" rx="6" fill="#eef4fc" stroke="#c1d0e3"/>
-<rect x="24" y="296" width="184" height="96" rx="6" fill="#fbfcfc" stroke="#b9c7c9" stroke-dasharray="6 4"/>
-<line x1="192" y1="130" x2="244" y2="130" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#overview-1-arrow)"/>
-<line x1="314.0" y1="156" x2="314.0" y2="194" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#overview-1-arrow)"/>
-<line x1="532.0" y1="156" x2="532.0" y2="194" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#overview-1-arrow)"/>
-<line x1="752.0" y1="156" x2="752.0" y2="194" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#overview-1-arrow)"/>
-<line x1="970.0" y1="156" x2="970.0" y2="194" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#overview-1-arrow)"/>
-<line x1="192" y1="220" x2="244" y2="220" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#overview-1-arrow)"/>
-<line x1="424" y1="240" x2="384" y2="240" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#overview-1-arrow)"/>
-<line x1="640" y1="240" x2="680" y2="240" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#overview-1-arrow)"/>
-<line x1="532" y1="270" x2="532" y2="308" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#overview-1-arrow)"/>
-<line x1="250" y1="500" x2="286" y2="500" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#overview-1-arrow)"/>
-<text x="38" y="87" font-size="12" font-weight="700" fill="#4d606e" text-anchor="start">앱이 작성한 코드</text>
-<text x="244" y="87" font-size="13" font-weight="700" fill="#4d606e" text-anchor="start">NATURAL-JS · 브라우저 실행 영역</text>
-<rect x="40" y="104" width="152" height="52" rx="6" fill="#edf3f6" stroke="#41576a"/>
-<text x="116.0" y="125.0" font-size="15" font-weight="700" fill="#41576a" text-anchor="middle">컨트롤러</text>
-<text x="116.0" y="145.0" font-size="13" font-weight="400" fill="#192936" text-anchor="middle">업무 정책</text>
-<rect x="40" y="194" width="152" height="52" rx="6" fill="#edf3f6" stroke="#41576a"/>
-<text x="116.0" y="215.0" font-size="15" font-weight="700" fill="#41576a" text-anchor="middle">HTML / CSS</text>
-<text x="116.0" y="235.0" font-size="13" font-weight="400" fill="#192936" text-anchor="middle">마크업과 화면 배치</text>
-<rect x="244" y="104" width="832" height="52" rx="6" fill="#edf3f6" stroke="#41576a"/>
-<text x="660.0" y="125.0" font-size="15" font-weight="700" fill="#41576a" text-anchor="middle">패키지 공개 진입점</text>
-<text x="660.0" y="145.0" font-size="13" font-weight="400" fill="#192936" text-anchor="middle">.   ·   /page   ·   /ui   ·   /data   ·   /comm</text>
+<rect x="24" y="64" width="184" height="216" rx="6" fill="var(--diagram-paper,#f8fbf8)" stroke="var(--rule,#bed2c3)" stroke-dasharray="6 4"/>
+<rect x="224" y="64" width="872" height="328" rx="6" fill="var(--diagram-paper,#f8fbf8)" stroke="var(--rule,#bed2c3)"/>
+<rect x="244" y="308" width="832" height="68" rx="6" fill="var(--diagram-ui-fill,#deeee5)" stroke="var(--rule,#bed2c3)"/>
+<rect x="24" y="296" width="184" height="96" rx="6" fill="var(--diagram-paper,#f8fbf8)" stroke="var(--rule,#bed2c3)" stroke-dasharray="6 4"/>
+<line x1="192" y1="130" x2="244" y2="130" stroke="var(--muted,#365948)" stroke-width="1.5" fill="none" marker-end="url(#overview-1-arrow)"/>
+<line x1="314.0" y1="156" x2="314.0" y2="194" stroke="var(--muted,#365948)" stroke-width="1.5" fill="none" marker-end="url(#overview-1-arrow)"/>
+<line x1="532.0" y1="156" x2="532.0" y2="194" stroke="var(--muted,#365948)" stroke-width="1.5" fill="none" marker-end="url(#overview-1-arrow)"/>
+<line x1="752.0" y1="156" x2="752.0" y2="194" stroke="var(--muted,#365948)" stroke-width="1.5" fill="none" marker-end="url(#overview-1-arrow)"/>
+<line x1="970.0" y1="156" x2="970.0" y2="194" stroke="var(--muted,#365948)" stroke-width="1.5" fill="none" marker-end="url(#overview-1-arrow)"/>
+<line x1="192" y1="220" x2="244" y2="220" stroke="var(--muted,#365948)" stroke-width="1.5" fill="none" marker-end="url(#overview-1-arrow)"/>
+<line x1="424" y1="240" x2="384" y2="240" stroke="var(--muted,#365948)" stroke-width="1.5" fill="none" marker-end="url(#overview-1-arrow)"/>
+<line x1="640" y1="240" x2="680" y2="240" stroke="var(--muted,#365948)" stroke-width="1.5" fill="none" marker-end="url(#overview-1-arrow)"/>
+<line x1="532" y1="270" x2="532" y2="308" stroke="var(--muted,#365948)" stroke-width="1.5" fill="none" marker-end="url(#overview-1-arrow)"/>
+<line x1="250" y1="500" x2="286" y2="500" stroke="var(--muted,#365948)" stroke-width="1.5" fill="none" marker-end="url(#overview-1-arrow)"/>
+<text x="38" y="87" font-size="12" font-weight="700" fill="var(--muted,#365948)" text-anchor="start">앱이 작성한 코드</text>
+<text x="244" y="87" font-size="13" font-weight="700" fill="var(--muted,#365948)" text-anchor="start">NATURAL-JS · 브라우저 실행 영역</text>
+<rect x="40" y="104" width="152" height="52" rx="6" fill="var(--diagram-app-fill,#e3eee6)" stroke="var(--diagram-app,#385345)"/>
+<text x="116.0" y="125.0" font-size="15" font-weight="700" fill="var(--diagram-app,#385345)" text-anchor="middle">컨트롤러</text>
+<text x="116.0" y="145.0" font-size="13" font-weight="400" fill="var(--ink,#142f24)" text-anchor="middle">업무 정책</text>
+<rect x="40" y="194" width="152" height="52" rx="6" fill="var(--diagram-app-fill,#e3eee6)" stroke="var(--diagram-app,#385345)"/>
+<text x="116.0" y="215.0" font-size="15" font-weight="700" fill="var(--diagram-app,#385345)" text-anchor="middle">HTML / CSS</text>
+<text x="116.0" y="235.0" font-size="13" font-weight="400" fill="var(--ink,#142f24)" text-anchor="middle">마크업과 화면 배치</text>
+<rect x="244" y="104" width="832" height="52" rx="6" fill="var(--diagram-app-fill,#e3eee6)" stroke="var(--diagram-app,#385345)"/>
+<text x="660.0" y="125.0" font-size="15" font-weight="700" fill="var(--diagram-app,#385345)" text-anchor="middle">패키지 공개 진입점</text>
+<text x="660.0" y="145.0" font-size="13" font-weight="400" fill="var(--ink,#142f24)" text-anchor="middle">.   ·   /page   ·   /ui   ·   /data   ·   /comm</text>
 <a href="cvc_ko_KR.html" aria-label="CVC">
-<rect x="244" y="194" width="140" height="76" rx="6" fill="#f4eff9" stroke="#64438f"/>
-<text x="314.0" y="217.0" font-size="15" font-weight="700" fill="#64438f" text-anchor="middle">CVC</text>
-<text x="314.0" y="237.0" font-size="13" font-weight="400" fill="#192936" text-anchor="middle">뷰와 컨트롤러</text>
-<text x="314.0" y="257.0" font-size="13" font-weight="400" fill="#192936" text-anchor="middle">페이지 수명</text>
+<rect x="244" y="194" width="140" height="76" rx="6" fill="var(--diagram-page-fill,#edf2e0)" stroke="var(--page,#325527)"/>
+<text x="314.0" y="217.0" font-size="15" font-weight="700" fill="var(--page,#325527)" text-anchor="middle">CVC</text>
+<text x="314.0" y="237.0" font-size="13" font-weight="400" fill="var(--ink,#142f24)" text-anchor="middle">뷰와 컨트롤러</text>
+<text x="314.0" y="257.0" font-size="13" font-weight="400" fill="var(--ink,#142f24)" text-anchor="middle">페이지 수명</text>
 </a>
 <a href="form_ko_KR.html" aria-label="UI">
-<rect x="424" y="194" width="216" height="76" rx="6" fill="#eef4fc" stroke="#245a90"/>
-<text x="532.0" y="217.0" font-size="15" font-weight="700" fill="#245a90" text-anchor="middle">UI</text>
-<text x="532.0" y="237.0" font-size="13" font-weight="400" fill="#192936" text-anchor="middle">HTML에 동작 연결</text>
-<text x="532.0" y="257.0" font-size="13" font-weight="400" fill="#192936" text-anchor="middle">필드 규칙과 컴포넌트</text>
+<rect x="424" y="194" width="216" height="76" rx="6" fill="var(--diagram-ui-fill,#deeee5)" stroke="var(--ui,#085842)"/>
+<text x="532.0" y="217.0" font-size="15" font-weight="700" fill="var(--ui,#085842)" text-anchor="middle">UI</text>
+<text x="532.0" y="237.0" font-size="13" font-weight="400" fill="var(--ink,#142f24)" text-anchor="middle">HTML에 동작 연결</text>
+<text x="532.0" y="257.0" font-size="13" font-weight="400" fill="var(--ink,#142f24)" text-anchor="middle">필드 규칙과 컴포넌트</text>
 </a>
 <a href="data_ko_KR.html" aria-label="Rows">
-<rect x="680" y="194" width="144" height="76" rx="6" fill="#eaf5f1" stroke="#146959"/>
-<text x="752.0" y="217.0" font-size="15" font-weight="700" fill="#146959" text-anchor="middle">Rows</text>
-<text x="752.0" y="237.0" font-size="13" font-weight="400" fill="#192936" text-anchor="middle">고정 RowId</text>
-<text x="752.0" y="257.0" font-size="13" font-weight="400" fill="#192936" text-anchor="middle">스냅샷과 변경</text>
+<rect x="680" y="194" width="144" height="76" rx="6" fill="var(--diagram-data-fill,#e1efdb)" stroke="var(--data,#286336)"/>
+<text x="752.0" y="217.0" font-size="15" font-weight="700" fill="var(--data,#286336)" text-anchor="middle">Rows</text>
+<text x="752.0" y="237.0" font-size="13" font-weight="400" fill="var(--ink,#142f24)" text-anchor="middle">고정 RowId</text>
+<text x="752.0" y="257.0" font-size="13" font-weight="400" fill="var(--ink,#142f24)" text-anchor="middle">스냅샷과 변경</text>
 </a>
 <a href="comm_ko_KR.html" aria-label="Communicator">
-<rect x="864" y="194" width="212" height="76" rx="6" fill="#f9f1e3" stroke="#86511d"/>
-<text x="970.0" y="217.0" font-size="15" font-weight="700" fill="#86511d" text-anchor="middle">Communicator</text>
-<text x="970.0" y="237.0" font-size="13" font-weight="400" fill="#192936" text-anchor="middle">요청과 응답</text>
-<text x="970.0" y="257.0" font-size="13" font-weight="400" fill="#192936" text-anchor="middle">취소</text>
+<rect x="864" y="194" width="212" height="76" rx="6" fill="var(--diagram-comm-fill,#edf0d8)" stroke="var(--comm,#43551e)"/>
+<text x="970.0" y="217.0" font-size="15" font-weight="700" fill="var(--comm,#43551e)" text-anchor="middle">Communicator</text>
+<text x="970.0" y="237.0" font-size="13" font-weight="400" fill="var(--ink,#142f24)" text-anchor="middle">요청과 응답</text>
+<text x="970.0" y="257.0" font-size="13" font-weight="400" fill="var(--ink,#142f24)" text-anchor="middle">취소</text>
 </a>
-<text x="556" y="293" font-size="13" font-weight="400" fill="#4d606e" text-anchor="start">UI 컨테이너는 페이지를 연다. 데이터 UI는 Rows를 읽거나 변경을 구독한다.</text>
-<text x="258" y="346" font-size="13" font-weight="700" fill="#245a90" text-anchor="start">UI 영역</text>
+<text x="556" y="293" font-size="13" font-weight="400" fill="var(--muted,#365948)" text-anchor="start">UI 컨테이너는 페이지를 연다. 데이터 UI는 Rows를 읽거나 변경을 구독한다.</text>
+<text x="258" y="346" font-size="13" font-weight="700" fill="var(--ui,#085842)" text-anchor="start">UI 영역</text>
 <a href="form_ko_KR.html" aria-label="폼·필드">
-<rect x="366" y="322" width="120" height="40" rx="6" fill="#eef4fc" stroke="#245a90"/>
-<text x="426.0" y="347.0" font-size="15" font-weight="700" fill="#245a90" text-anchor="middle">폼·필드</text>
+<rect x="366" y="322" width="120" height="40" rx="6" fill="var(--diagram-ui-fill,#deeee5)" stroke="var(--ui,#085842)"/>
+<text x="426.0" y="347.0" font-size="15" font-weight="700" fill="var(--ui,#085842)" text-anchor="middle">폼·필드</text>
 </a>
 <a href="collections_ko_KR.html" aria-label="Grid · List">
-<rect x="494" y="322" width="128" height="40" rx="6" fill="#eef4fc" stroke="#245a90"/>
-<text x="558.0" y="347.0" font-size="15" font-weight="700" fill="#245a90" text-anchor="middle">Grid · List</text>
+<rect x="494" y="322" width="128" height="40" rx="6" fill="var(--diagram-ui-fill,#deeee5)" stroke="var(--ui,#085842)"/>
+<text x="558.0" y="347.0" font-size="15" font-weight="700" fill="var(--ui,#085842)" text-anchor="middle">Grid · List</text>
 </a>
 <a href="controls_ko_KR.html" aria-label="입력·선택">
-<rect x="630" y="322" width="120" height="40" rx="6" fill="#eef4fc" stroke="#245a90"/>
-<text x="690.0" y="347.0" font-size="15" font-weight="700" fill="#245a90" text-anchor="middle">입력·선택</text>
+<rect x="630" y="322" width="120" height="40" rx="6" fill="var(--diagram-ui-fill,#deeee5)" stroke="var(--ui,#085842)"/>
+<text x="690.0" y="347.0" font-size="15" font-weight="700" fill="var(--ui,#085842)" text-anchor="middle">입력·선택</text>
 </a>
 <a href="containers_ko_KR.html" aria-label="컨테이너">
-<rect x="758" y="322" width="128" height="40" rx="6" fill="#eef4fc" stroke="#245a90"/>
-<text x="822.0" y="347.0" font-size="15" font-weight="700" fill="#245a90" text-anchor="middle">컨테이너</text>
+<rect x="758" y="322" width="128" height="40" rx="6" fill="var(--diagram-ui-fill,#deeee5)" stroke="var(--ui,#085842)"/>
+<text x="822.0" y="347.0" font-size="15" font-weight="700" fill="var(--ui,#085842)" text-anchor="middle">컨테이너</text>
 </a>
 <a href="feedback_ko_KR.html" aria-label="대화상자·알림">
-<rect x="894" y="322" width="152" height="40" rx="6" fill="#eef4fc" stroke="#245a90"/>
-<text x="970.0" y="347.0" font-size="15" font-weight="700" fill="#245a90" text-anchor="middle">대화상자·알림</text>
+<rect x="894" y="322" width="152" height="40" rx="6" fill="var(--diagram-ui-fill,#deeee5)" stroke="var(--ui,#085842)"/>
+<text x="970.0" y="347.0" font-size="15" font-weight="700" fill="var(--ui,#085842)" text-anchor="middle">대화상자·알림</text>
 </a>
-<text x="38" y="317" font-size="12" font-weight="700" fill="#4d606e" text-anchor="start">선택적 HTTP 연결</text>
-<rect x="40" y="328" width="152" height="48" rx="6" fill="#edf3f6" stroke="#41576a"/>
-<text x="116.0" y="347.0" font-size="15" font-weight="700" fill="#41576a" text-anchor="middle">HTML 뷰 URL</text>
-<text x="116.0" y="367.0" font-size="13" font-weight="400" fill="#192936" text-anchor="middle">업무 API</text>
-<rect x="24" y="408" width="1072" height="36" rx="6" fill="#edf2f3" stroke="#b9c7c9"/>
-<text x="40" y="431" font-size="14" font-weight="700" fill="#192936" text-anchor="start">브라우저 API</text>
-<text x="215" y="431" font-size="14" font-weight="400" fill="#192936" text-anchor="start">DOM · Native HTML · Fetch · AbortSignal</text>
+<text x="38" y="317" font-size="12" font-weight="700" fill="var(--muted,#365948)" text-anchor="start">선택적 HTTP 연결</text>
+<rect x="40" y="328" width="152" height="48" rx="6" fill="var(--diagram-app-fill,#e3eee6)" stroke="var(--diagram-app,#385345)"/>
+<text x="116.0" y="347.0" font-size="15" font-weight="700" fill="var(--diagram-app,#385345)" text-anchor="middle">HTML 뷰 URL</text>
+<text x="116.0" y="367.0" font-size="13" font-weight="400" fill="var(--ink,#142f24)" text-anchor="middle">업무 API</text>
+<rect x="24" y="408" width="1072" height="36" rx="6" fill="var(--diagram-app-fill,#e3eee6)" stroke="var(--rule,#bed2c3)"/>
+<text x="40" y="431" font-size="14" font-weight="700" fill="var(--ink,#142f24)" text-anchor="start">브라우저 API</text>
+<text x="215" y="431" font-size="14" font-weight="400" fill="var(--ink,#142f24)" text-anchor="start">DOM · Native HTML · Fetch · AbortSignal</text>
 <a href="components_ko_KR.html" aria-label="공통 구현">
-<rect x="24" y="450" width="1072" height="36" rx="6" fill="#edf2f3" stroke="#b9c7c9"/>
-<text x="40" y="473" font-size="14" font-weight="700" fill="#192936" text-anchor="start">공통 구현</text>
-<text x="215" y="473" font-size="14" font-weight="400" fill="#192936" text-anchor="start">FrameworkError · sameJson</text>
+<rect x="24" y="450" width="1072" height="36" rx="6" fill="var(--diagram-app-fill,#e3eee6)" stroke="var(--rule,#bed2c3)"/>
+<text x="40" y="473" font-size="14" font-weight="700" fill="var(--ink,#142f24)" text-anchor="start">공통 구현</text>
+<text x="215" y="473" font-size="14" font-weight="400" fill="var(--ink,#142f24)" text-anchor="start">FrameworkError · sameJson</text>
 </a>
-<text x="26" y="505" font-size="13" font-weight="400" fill="#4d606e" text-anchor="start">실행 중 호출·바인딩 관계</text>
+<text x="26" y="505" font-size="13" font-weight="400" fill="var(--muted,#365948)" text-anchor="start">실행 중 호출·바인딩 관계</text>
 </svg></div><figcaption><strong>Natural-JS 논리 구성도.</strong> 브라우저에서 앱은 페이지·UI·데이터·통신 API를 호출한다. UI 컨테이너는 페이지 런타임을 재사용한다. 데이터에 연결된 UI는 Rows를 읽는다. 모듈은 공통 오류 구현과 브라우저 자원을 사용한다.</figcaption><p class="scroll-tip">도면을 좌우로 스크롤하면 전체 내용을 볼 수 있다.</p></figure></section>
 <section class="chapter-section"><h2>여러 화면에서 같은 직원 정보 편집</h2><p>컨트롤러가 하나의 Rows를 Form·Grid·List에 전달한다. 사용자가 저장하면 컨트롤러가 입력을 검증하고 확정된 변경 목록에서 전송할 값을 고른다.</p><figure><div class="visual" role="region" tabindex="0" aria-label="직원 정보 편집과 저장" style="--plot:1100px"><svg xmlns="http://www.w3.org/2000/svg" width="1100" height="450" viewBox="0 0 1100 450" role="img" aria-labelledby="overview-2-title overview-2-desc" data-diagram-type="process">
 <title id="overview-2-title">직원 정보 편집과 저장</title><desc id="overview-2-desc">Grid나 List에서 직원을 선택한다. Form은 유효한 편집을 Rows에 반영한다. 저장할 때 컨트롤러는 변경을 검증하고 전송할 값을 골라 COMM에 요청한다.</desc>
-<defs><marker id="overview-2-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" viewBox="0 0 7 7"><path d="M0 0 L7 3.5 L0 7 Z" fill="#4d606e"/></marker></defs>
-<rect x="20" y="60" width="1060" height="92" rx="0" fill="#eef4fc" stroke="#d9dedc"/>
-<rect x="20" y="152" width="1060" height="92" rx="0" fill="#f6f8f8" stroke="#d9dedc"/>
-<rect x="20" y="244" width="1060" height="92" rx="0" fill="#edf3f6" stroke="#d9dedc"/>
-<rect x="20" y="336" width="1060" height="92" rx="0" fill="#f6f8f8" stroke="#d9dedc"/>
-<rect x="184" y="20" width="24" height="20" rx="10" fill="#245a90" stroke="none"/>
-<rect x="368" y="20" width="24" height="20" rx="10" fill="#245a90" stroke="none"/>
-<rect x="552" y="20" width="24" height="20" rx="10" fill="#146959" stroke="none"/>
-<rect x="736" y="20" width="24" height="20" rx="10" fill="#41576a" stroke="none"/>
-<rect x="920" y="20" width="24" height="20" rx="10" fill="#86511d" stroke="none"/>
-<line x1="328" y1="97" x2="360" y2="97" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#overview-2-arrow)"/>
-<path d="M512 97 H520.0 Q528.0 97 528.0 105 V181 Q528.0 189 536.0 189 H544" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#overview-2-arrow)"/>
-<path d="M696 189 H704.0 Q712.0 189 712.0 197 V273 Q712.0 281 720.0 281 H728" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#overview-2-arrow)"/>
-<path d="M880 281 H888.0 Q896.0 281 896.0 289 V365 Q896.0 373 904.0 373 H912" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#overview-2-arrow)"/>
-<text x="32" y="110" font-size="13" font-weight="700" fill="#245a90" text-anchor="start">FORM / GRID / LIST</text>
-<text x="32" y="202" font-size="13" font-weight="700" fill="#146959" text-anchor="start">ROWS</text>
-<text x="32" y="294" font-size="13" font-weight="700" fill="#41576a" text-anchor="start">앱 컨트롤러</text>
-<text x="32" y="386" font-size="13" font-weight="700" fill="#86511d" text-anchor="start">COMM</text>
+<defs><marker id="overview-2-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" viewBox="0 0 7 7"><path d="M0 0 L7 3.5 L0 7 Z" fill="var(--muted,#365948)"/></marker></defs>
+<rect x="20" y="60" width="1060" height="92" rx="0" fill="var(--diagram-ui-fill,#deeee5)" stroke="var(--rule,#bed2c3)"/>
+<rect x="20" y="152" width="1060" height="92" rx="0" fill="var(--diagram-lane,#eef5ef)" stroke="var(--rule,#bed2c3)"/>
+<rect x="20" y="244" width="1060" height="92" rx="0" fill="var(--diagram-app-fill,#e3eee6)" stroke="var(--rule,#bed2c3)"/>
+<rect x="20" y="336" width="1060" height="92" rx="0" fill="var(--diagram-lane,#eef5ef)" stroke="var(--rule,#bed2c3)"/>
+<rect x="184" y="20" width="24" height="20" rx="10" fill="var(--ui,#085842)" stroke="none"/>
+<rect x="368" y="20" width="24" height="20" rx="10" fill="var(--ui,#085842)" stroke="none"/>
+<rect x="552" y="20" width="24" height="20" rx="10" fill="var(--data,#286336)" stroke="none"/>
+<rect x="736" y="20" width="24" height="20" rx="10" fill="var(--diagram-app,#385345)" stroke="none"/>
+<rect x="920" y="20" width="24" height="20" rx="10" fill="var(--comm,#43551e)" stroke="none"/>
+<line x1="328" y1="97" x2="360" y2="97" stroke="var(--muted,#365948)" stroke-width="1.5" fill="none" marker-end="url(#overview-2-arrow)"/>
+<path d="M512 97 H520.0 Q528.0 97 528.0 105 V181 Q528.0 189 536.0 189 H544" stroke="var(--muted,#365948)" stroke-width="1.5" fill="none" marker-end="url(#overview-2-arrow)"/>
+<path d="M696 189 H704.0 Q712.0 189 712.0 197 V273 Q712.0 281 720.0 281 H728" stroke="var(--muted,#365948)" stroke-width="1.5" fill="none" marker-end="url(#overview-2-arrow)"/>
+<path d="M880 281 H888.0 Q896.0 281 896.0 289 V365 Q896.0 373 904.0 373 H912" stroke="var(--muted,#365948)" stroke-width="1.5" fill="none" marker-end="url(#overview-2-arrow)"/>
+<text x="32" y="110" font-size="13" font-weight="700" fill="var(--ui,#085842)" text-anchor="start">FORM / GRID / LIST</text>
+<text x="32" y="202" font-size="13" font-weight="700" fill="var(--data,#286336)" text-anchor="start">ROWS</text>
+<text x="32" y="294" font-size="13" font-weight="700" fill="var(--diagram-app,#385345)" text-anchor="start">앱 컨트롤러</text>
+<text x="32" y="386" font-size="13" font-weight="700" fill="var(--comm,#43551e)" text-anchor="start">COMM</text>
 <text x="196" y="34" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
-<text x="216" y="35" font-size="14" font-weight="700" fill="#245a90" text-anchor="start">선택</text>
-<rect x="176" y="70" width="152" height="54" rx="6" fill="#eef4fc" stroke="#245a90"/>
-<text x="252.0" y="92.0" font-size="15" font-weight="700" fill="#245a90" text-anchor="middle">직원 선택</text>
-<text x="252.0" y="112.0" font-size="13" font-weight="400" fill="#192936" text-anchor="middle">Grid / List</text>
-<text x="252" y="142" font-size="12" font-weight="700" fill="#245a90" text-anchor="middle">RowId</text>
+<text x="216" y="35" font-size="14" font-weight="700" fill="var(--ui,#085842)" text-anchor="start">선택</text>
+<rect x="176" y="70" width="152" height="54" rx="6" fill="var(--diagram-ui-fill,#deeee5)" stroke="var(--ui,#085842)"/>
+<text x="252.0" y="92.0" font-size="15" font-weight="700" fill="var(--ui,#085842)" text-anchor="middle">직원 선택</text>
+<text x="252.0" y="112.0" font-size="13" font-weight="400" fill="var(--ink,#142f24)" text-anchor="middle">Grid / List</text>
+<text x="252" y="142" font-size="12" font-weight="700" fill="var(--ui,#085842)" text-anchor="middle">RowId</text>
 <text x="380" y="34" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
-<text x="400" y="35" font-size="14" font-weight="700" fill="#245a90" text-anchor="start">편집</text>
-<rect x="360" y="70" width="152" height="54" rx="6" fill="#eef4fc" stroke="#245a90"/>
-<text x="436.0" y="92.0" font-size="15" font-weight="700" fill="#245a90" text-anchor="middle">선택한 행 편집</text>
-<text x="436.0" y="112.0" font-size="13" font-weight="400" fill="#192936" text-anchor="middle">Form</text>
-<text x="436" y="142" font-size="12" font-weight="700" fill="#245a90" text-anchor="middle">입력 초안</text>
+<text x="400" y="35" font-size="14" font-weight="700" fill="var(--ui,#085842)" text-anchor="start">편집</text>
+<rect x="360" y="70" width="152" height="54" rx="6" fill="var(--diagram-ui-fill,#deeee5)" stroke="var(--ui,#085842)"/>
+<text x="436.0" y="92.0" font-size="15" font-weight="700" fill="var(--ui,#085842)" text-anchor="middle">선택한 행 편집</text>
+<text x="436.0" y="112.0" font-size="13" font-weight="400" fill="var(--ink,#142f24)" text-anchor="middle">Form</text>
+<text x="436" y="142" font-size="12" font-weight="700" fill="var(--ui,#085842)" text-anchor="middle">입력 초안</text>
 <text x="564" y="34" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
-<text x="584" y="35" font-size="14" font-weight="700" fill="#146959" text-anchor="start">반영</text>
-<rect x="544" y="162" width="152" height="54" rx="6" fill="#eaf5f1" stroke="#146959"/>
-<text x="620.0" y="184.0" font-size="15" font-weight="700" fill="#146959" text-anchor="middle">검증된 값 반영</text>
-<text x="620.0" y="204.0" font-size="13" font-weight="400" fill="#192936" text-anchor="middle">Rows</text>
-<text x="620" y="234" font-size="12" font-weight="700" fill="#146959" text-anchor="middle">변경된 행</text>
+<text x="584" y="35" font-size="14" font-weight="700" fill="var(--data,#286336)" text-anchor="start">반영</text>
+<rect x="544" y="162" width="152" height="54" rx="6" fill="var(--diagram-data-fill,#e1efdb)" stroke="var(--data,#286336)"/>
+<text x="620.0" y="184.0" font-size="15" font-weight="700" fill="var(--data,#286336)" text-anchor="middle">검증된 값 반영</text>
+<text x="620.0" y="204.0" font-size="13" font-weight="400" fill="var(--ink,#142f24)" text-anchor="middle">Rows</text>
+<text x="620" y="234" font-size="12" font-weight="700" fill="var(--data,#286336)" text-anchor="middle">변경된 행</text>
 <text x="748" y="34" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">4</text>
-<text x="768" y="35" font-size="14" font-weight="700" fill="#41576a" text-anchor="start">저장 준비</text>
-<rect x="728" y="254" width="152" height="54" rx="6" fill="#edf3f6" stroke="#41576a"/>
-<text x="804.0" y="276.0" font-size="15" font-weight="700" fill="#41576a" text-anchor="middle">검증 후 전송값 선택</text>
-<text x="804.0" y="296.0" font-size="13" font-weight="400" fill="#192936" text-anchor="middle">changes()</text>
-<text x="804" y="326" font-size="12" font-weight="700" fill="#41576a" text-anchor="middle">요청 본문</text>
+<text x="768" y="35" font-size="14" font-weight="700" fill="var(--diagram-app,#385345)" text-anchor="start">저장 준비</text>
+<rect x="728" y="254" width="152" height="54" rx="6" fill="var(--diagram-app-fill,#e3eee6)" stroke="var(--diagram-app,#385345)"/>
+<text x="804.0" y="276.0" font-size="15" font-weight="700" fill="var(--diagram-app,#385345)" text-anchor="middle">검증 후 전송값 선택</text>
+<text x="804.0" y="296.0" font-size="13" font-weight="400" fill="var(--ink,#142f24)" text-anchor="middle">changes()</text>
+<text x="804" y="326" font-size="12" font-weight="700" fill="var(--diagram-app,#385345)" text-anchor="middle">요청 본문</text>
 <text x="932" y="34" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">5</text>
-<text x="952" y="35" font-size="14" font-weight="700" fill="#86511d" text-anchor="start">전송</text>
-<rect x="912" y="346" width="152" height="54" rx="6" fill="#f9f1e3" stroke="#86511d"/>
-<text x="988.0" y="368.0" font-size="15" font-weight="700" fill="#86511d" text-anchor="middle">HTTP 요청 전송</text>
-<text x="988.0" y="388.0" font-size="13" font-weight="400" fill="#192936" text-anchor="middle">COMM</text>
+<text x="952" y="35" font-size="14" font-weight="700" fill="var(--comm,#43551e)" text-anchor="start">전송</text>
+<rect x="912" y="346" width="152" height="54" rx="6" fill="var(--diagram-comm-fill,#edf0d8)" stroke="var(--comm,#43551e)"/>
+<text x="988.0" y="368.0" font-size="15" font-weight="700" fill="var(--comm,#43551e)" text-anchor="middle">HTTP 요청 전송</text>
+<text x="988.0" y="388.0" font-size="13" font-weight="400" fill="var(--ink,#142f24)" text-anchor="middle">COMM</text>
 </svg></div><figcaption><strong>직원 정보 편집과 저장.</strong> 선택한 직원을 Form에 연결해 Rows에 변경을 반영한다. 저장을 누르면 앱이 전송할 업무 데이터를 골라 요청한다.</figcaption><p class="scroll-tip">도면을 좌우로 스크롤하면 전체 내용을 볼 수 있다.</p><details class="figure-notes"><summary>도면을 텍스트로 읽기</summary><ul><li>Grid / List에서 선택 → 컨트롤러가 RowId 전달 → Form에서 편집 → Rows에 반영</li><li>저장 동작 → 변경된 행 검증 → 요청 본문 구성 → COMM이 전송</li></ul></details></figure></section>
 <section class="chapter-section"><h2>책임 범위</h2><dl><dt>앱</dt><dd>업무 키와 정책, HTML·CSS를 정의한다. 어떤 뷰가 데이터를 공유할지도 앱이 정한다.</dd><dt>프레임워크</dt><dd>컨트롤러 수명, DOM 바인딩, Rows 확정값, 요청 처리를 맡는다. 기능 영역마다 별도의 공개 진입점을 제공한다.</dd><dt>브라우저</dt><dd>DOM 이벤트, 네이티브 HTML 컨트롤, Fetch와 취소 기능을 제공한다. 앱은 배치가 다른 HTML에도 같은 컨트롤러를 연결할 수 있다.</dd></dl></section>
 

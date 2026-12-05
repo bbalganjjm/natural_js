@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko-KR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>정해진 Tabs 전환 · Natural-JS 2.0</title>
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="alternate" hreflang="en-US" href="tabs_en_US.html">
+<link rel="canonical" href="tabs_en_US.html">
+<!-- Korean translation. English source: tabs_en_US.html. -->
+</head>
+<body>
+<a class="skip" href="#main">본문으로 이동</a>
+<header><div class="band"><a class="brand" href="../index_ko_KR.html">Natural-JS 2.0</a><nav class="locale" aria-label="언어"><a lang="en-US" hreflang="en-US" href="tabs_en_US.html">English</a><span lang="ko-KR" aria-current="page">한국어</span></nav></div></header>
+<div class="layout">
+<nav class="sidebar" aria-label="사용 가이드"><h2>사용 가이드</h2><ol><li><a href="index_ko_KR.html"><span class="number"></span><span>사용 가이드</span></a></li><li><a href="getting-started_ko_KR.html"><span class="number">01</span><span>시작하기</span></a></li><li><a href="framework-error_ko_KR.html"><span class="number">02</span><span>프레임워크 오류 처리</span></a></li><li><a href="page_ko_KR.html"><span class="number">03</span><span>CVC 페이지 열기와 정리</span></a></li><li><a href="data_ko_KR.html"><span class="number">04</span><span>Rows와 변경 데이터 사용</span></a></li><li><a href="comm_ko_KR.html"><span class="number">05</span><span>HTTP로 데이터 조회와 저장</span></a></li><li><a href="form_ko_KR.html"><span class="number">06</span><span>Form에서 레코드 편집</span></a></li><li><a href="rules_ko_KR.html"><span class="number">07</span><span>필드 규칙과 마스크 적용</span></a></li><li><a href="grid_ko_KR.html"><span class="number">08</span><span>Grid에서 행 편집과 페이지 이동</span></a></li><li><a href="list_ko_KR.html"><span class="number">09</span><span>간결한 List 구성</span></a></li><li><a href="selection_ko_KR.html"><span class="number">10</span><span>Select와 선택 그룹 연결</span></a></li><li><a href="pagination-button_ko_KR.html"><span class="number">11</span><span>결과 페이지 이동과 버튼 제어</span></a></li><li><a href="tree_ko_KR.html"><span class="number">12</span><span>Tree에서 항목 선택</span></a></li><li><a href="datepicker_ko_KR.html"><span class="number">13</span><span>날짜와 월 선택</span></a></li><li><a href="popup_ko_KR.html"><span class="number">14</span><span>Popup에서 CVC 페이지 열기</span></a></li><li><a href="tabs_ko_KR.html" aria-current="page"><span class="number">15</span><span>정해진 Tabs 전환</span></a></li><li><a href="documents_ko_KR.html"><span class="number">16</span><span>동적 Documents 관리</span></a></li><li><a href="feedback_ko_KR.html"><span class="number">17</span><span>화면에서 확인과 알림 표시</span></a></li></ol></nav>
+<main id="main" class="api-main">
+<nav class="api-breadcrumb" aria-label="문서 위치"><a href="index_ko_KR.html">사용 가이드</a></nav>
+<h1>정해진 Tabs 전환</h1>
+<p class="lead">뷰의 목록이 HTML에서 고정될 때 각 탭에 CVC 정의를 연결한다.</p>
+<nav class="api-local" aria-label="이 장의 목차"><a href="#prepare-keyed-tabs">HTML에 작성한 탭 두 개 전환하기</a></nav>
+<section class="chapter-section" id="prepare-keyed-tabs"><h2>HTML에 작성한 탭 두 개 전환하기</h2><ol><li>탭 목록에 접근성 이름을 붙인다. data-tab 버튼과 data-panel의 키를 맞추고 오류 영역을 하나 둔다.</li><li>키마다 pages 항목을 만든다. 바인더가 뷰를 활성화하기 전에 초기화하도록 prepare에서 전달받은 mount 함수를 사용한다.</li><li>tabs.ready가 끝나면 필요에 따라 키를 선택한다. 탭 그룹을 제거할 때 tabs.dispose를 호출한다.</li></ol>
+<h3>HTML 예제</h3><pre class="api-code"><code class="language-html">&lt;section data-tabs&gt;
+  &lt;div role=&quot;tablist&quot; aria-label=&quot;Employee workspace&quot;&gt;
+    &lt;button type=&quot;button&quot; role=&quot;tab&quot; data-tab=&quot;people&quot;&gt;People&lt;/button&gt;
+    &lt;button type=&quot;button&quot; role=&quot;tab&quot; data-tab=&quot;help&quot;&gt;Help&lt;/button&gt;
+  &lt;/div&gt;
+  &lt;section role=&quot;tabpanel&quot; data-panel=&quot;people&quot; hidden&gt;&lt;/section&gt;
+  &lt;section role=&quot;tabpanel&quot; data-panel=&quot;help&quot; hidden&gt;&lt;/section&gt;
+  &lt;p data-tab-error role=&quot;alert&quot; hidden&gt;&lt;/p&gt;
+&lt;/section&gt;</code></pre><h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import type { PageDefinition } from &quot;@bbalganjjm/natural_js/page&quot;;
+import { bindTabs } from &quot;@bbalganjjm/natural_js/ui&quot;;
+
+function panel(text: string): PageDefinition {
+  return {
+    view: () =&gt; {
+      const paragraph = document.createElement(&quot;p&quot;);
+      paragraph.textContent = text;
+      return paragraph;
+    },
+    controller: () =&gt; ({}),
+  };
+}
+
+const tabs = bindTabs(document.querySelector&lt;HTMLElement&gt;(&quot;[data-tabs]&quot;)!, {
+  initial: &quot;people&quot;,
+  pages: {
+    people: { prepare: mount =&gt; mount(panel(&quot;Employee records&quot;)) },
+    help: { prepare: mount =&gt; mount(panel(&quot;Choose a row to edit it&quot;)), preload: true },
+  },
+});
+await tabs.ready;
+await tabs.select(&quot;help&quot;);</code></pre><p><strong>예상 결과</strong> select가 끝나면 Help 패널이 표시된다. 방향키로 탭 사이의 포커스를 옮기고 Enter나 Space로 포커스된 탭을 활성화한다.</p><p class="api-related"><strong>관련 API</strong> <a href="../api/tabs_ko_KR.html#bindTabs"><code>bindTabs</code></a> <a href="../api/tabs_ko_KR.html#TabHandle"><code>TabHandle</code></a> <a href="../api/page_ko_KR.html#PageDefinition"><code>PageDefinition</code></a></p></section>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Select items in a Tree · Natural-JS 2.0</title>
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="alternate" hreflang="ko-KR" href="tree_ko_KR.html">
+<!-- English source document. -->
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="band"><a class="brand" href="../index_en_US.html">Natural-JS 2.0</a><nav class="locale" aria-label="Language"><span lang="en-US" aria-current="page">English</span><a lang="ko-KR" hreflang="ko-KR" href="tree_ko_KR.html">한국어</a></nav></div></header>
+<div class="layout">
+<nav class="sidebar" aria-label="User guides"><h2>User guides</h2><ol><li><a href="index_en_US.html"><span class="number"></span><span>User guides</span></a></li><li><a href="getting-started_en_US.html"><span class="number">01</span><span>Getting started</span></a></li><li><a href="framework-error_en_US.html"><span class="number">02</span><span>Handle framework errors</span></a></li><li><a href="page_en_US.html"><span class="number">03</span><span>Mount and dispose a CVC page</span></a></li><li><a href="data_en_US.html"><span class="number">04</span><span>Work with Rows and changes</span></a></li><li><a href="comm_en_US.html"><span class="number">05</span><span>Load and save over HTTP</span></a></li><li><a href="form_en_US.html"><span class="number">06</span><span>Edit a record with Form</span></a></li><li><a href="rules_en_US.html"><span class="number">07</span><span>Apply field rules and masks</span></a></li><li><a href="grid_en_US.html"><span class="number">08</span><span>Edit and page a Grid</span></a></li><li><a href="list_en_US.html"><span class="number">09</span><span>Build a compact List</span></a></li><li><a href="selection_en_US.html"><span class="number">10</span><span>Bind Select and choice groups</span></a></li><li><a href="pagination-button_en_US.html"><span class="number">11</span><span>Page results and control actions</span></a></li><li><a href="tree_en_US.html" aria-current="page"><span class="number">12</span><span>Select items in a Tree</span></a></li><li><a href="datepicker_en_US.html"><span class="number">13</span><span>Choose dates and months</span></a></li><li><a href="popup_en_US.html"><span class="number">14</span><span>Open a CVC page in Popup</span></a></li><li><a href="tabs_en_US.html"><span class="number">15</span><span>Switch between declared Tabs</span></a></li><li><a href="documents_en_US.html"><span class="number">16</span><span>Manage dynamic Documents</span></a></li><li><a href="feedback_en_US.html"><span class="number">17</span><span>Confirm and notify in the UI</span></a></li></ol></nav>
+<main id="main" class="api-main">
+<nav class="api-breadcrumb" aria-label="Document location"><a href="index_en_US.html">User guides</a></nav>
+<h1>Select items in a Tree</h1>
+<p class="lead">Display records as a hierarchy without changing their underlying load order or identity.</p>
+<nav class="api-local" aria-label="On this page"><a href="#select-domain-key">Open a record from a hierarchy</a></nav>
+<section class="chapter-section" id="select-domain-key"><h2>Open a record from a hierarchy</h2><p>Every record needs a unique business key. Use null as the parent of a root.</p><ol><li>Write the repeatable list item, its accessible label and a direct empty child list.</li><li>Extract the key and parent from each snapshot. Use selectKey for a deep link or use onSelect to open a detail Form by RowId.</li><li>For checkbox workflows author data-tree-check. Read checkedIds(&quot;leaves&quot;) when the action applies to leaf records.</li></ol>
+<h3>Authored HTML</h3><pre class="api-code"><code class="language-html">&lt;ul id=&quot;team&quot; aria-label=&quot;Team&quot;&gt;
+  &lt;li data-row-template&gt;
+    &lt;button type=&quot;button&quot; data-tree-toggle aria-label=&quot;Toggle children&quot;&gt;&lt;/button&gt;
+    &lt;span data-tree-label data-field=&quot;name&quot;&gt;&lt;/span&gt;
+    &lt;ul data-tree-children&gt;&lt;/ul&gt;
+  &lt;/li&gt;
+&lt;/ul&gt;</code></pre><h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import { createRows } from &quot;@bbalganjjm/natural_js/data&quot;;
+import { bindTree } from &quot;@bbalganjjm/natural_js/ui&quot;;
+
+const rows = createRows&lt;{ key: string; parent: string | null; name: string }&gt;([
+  { key: &quot;team&quot;, parent: null, name: &quot;Platform&quot; },
+  { key: &quot;ada&quot;, parent: &quot;team&quot;, name: &quot;Ada&quot; },
+]);
+const tree = bindTree(document.querySelector&lt;HTMLUListElement&gt;(&quot;#team&quot;)!, {
+  rows,
+  key: row =&gt; row.key,
+  parent: row =&gt; row.parent,
+  onSelect({ row }) { console.log(row?.value.name); },
+});
+tree.selectKey(&quot;ada&quot;);</code></pre><p class="api-related"><strong>Related API</strong> <a href="../api/tree_en_US.html#bindTree"><code>bindTree</code></a> <a href="../api/tree_en_US.html#TreeHandle"><code>TreeHandle</code></a> <a href="../api/data_en_US.html#RowId"><code>RowId</code></a></p></section>
+</main>
+</div>
+</body>
+</html>

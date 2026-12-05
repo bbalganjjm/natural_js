@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko-KR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HTTP로 데이터 조회와 저장 · Natural-JS 2.0</title>
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="alternate" hreflang="en-US" href="comm_en_US.html">
+<link rel="canonical" href="comm_en_US.html">
+<!-- Korean translation. English source: comm_en_US.html. -->
+</head>
+<body>
+<a class="skip" href="#main">본문으로 이동</a>
+<header><div class="band"><a class="brand" href="../index_ko_KR.html">Natural-JS 2.0</a><nav class="locale" aria-label="언어"><a lang="en-US" hreflang="en-US" href="comm_en_US.html">English</a><span lang="ko-KR" aria-current="page">한국어</span></nav></div></header>
+<div class="layout">
+<nav class="sidebar" aria-label="사용 가이드"><h2>사용 가이드</h2><ol><li><a href="index_ko_KR.html"><span class="number"></span><span>사용 가이드</span></a></li><li><a href="getting-started_ko_KR.html"><span class="number">01</span><span>시작하기</span></a></li><li><a href="framework-error_ko_KR.html"><span class="number">02</span><span>프레임워크 오류 처리</span></a></li><li><a href="page_ko_KR.html"><span class="number">03</span><span>CVC 페이지 열기와 정리</span></a></li><li><a href="data_ko_KR.html"><span class="number">04</span><span>Rows와 변경 데이터 사용</span></a></li><li><a href="comm_ko_KR.html" aria-current="page"><span class="number">05</span><span>HTTP로 데이터 조회와 저장</span></a></li><li><a href="form_ko_KR.html"><span class="number">06</span><span>Form에서 레코드 편집</span></a></li><li><a href="rules_ko_KR.html"><span class="number">07</span><span>필드 규칙과 마스크 적용</span></a></li><li><a href="grid_ko_KR.html"><span class="number">08</span><span>Grid에서 행 편집과 페이지 이동</span></a></li><li><a href="list_ko_KR.html"><span class="number">09</span><span>간결한 List 구성</span></a></li><li><a href="selection_ko_KR.html"><span class="number">10</span><span>Select와 선택 그룹 연결</span></a></li><li><a href="pagination-button_ko_KR.html"><span class="number">11</span><span>결과 페이지 이동과 버튼 제어</span></a></li><li><a href="tree_ko_KR.html"><span class="number">12</span><span>Tree에서 항목 선택</span></a></li><li><a href="datepicker_ko_KR.html"><span class="number">13</span><span>날짜와 월 선택</span></a></li><li><a href="popup_ko_KR.html"><span class="number">14</span><span>Popup에서 CVC 페이지 열기</span></a></li><li><a href="tabs_ko_KR.html"><span class="number">15</span><span>정해진 Tabs 전환</span></a></li><li><a href="documents_ko_KR.html"><span class="number">16</span><span>동적 Documents 관리</span></a></li><li><a href="feedback_ko_KR.html"><span class="number">17</span><span>화면에서 확인과 알림 표시</span></a></li></ol></nav>
+<main id="main" class="api-main">
+<nav class="api-breadcrumb" aria-label="문서 위치"><a href="index_ko_KR.html">사용 가이드</a></nav>
+<h1>HTTP로 데이터 조회와 저장</h1>
+<p class="lead">앱의 요청에는 Communicator를 사용한다. CVC 페이지와 함께 끝내야 하는 작업에는 그 페이지의 signal을 전달한다.</p>
+<nav class="api-local" aria-label="이 장의 목차"><a href="#read-json">상대 URL로 레코드 불러오기</a> <a href="#send-and-decode">204를 반환하는 엔드포인트에 JSON 보내기</a></nav>
+<section class="chapter-section" id="read-json"><h2>상대 URL로 레코드 불러오기</h2><ol><li>슬래시로 끝나는 기본 URL을 지정해 Communicator를 만든다. 요청에는 그 기준에 대한 상대 경로를 전달한다.</li><li>페이지나 작업의 signal을 전달한다. 서버가 JSON을 반환하면 기본 디코더를 쓴다.</li><li>서버 응답 형식을 앱에서 보장할 수 없다면 응답 값을 검사한다. 제네릭 결과 타입은 앱이 기대하는 형태를 나타낸다.</li></ol>
+<h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import { createCommunicator } from &quot;@bbalganjjm/natural_js/comm&quot;;
+
+type Employee = { employeeId: number; name: string };
+const comm = createCommunicator({ baseURL: new URL(&quot;/api/&quot;, location.href) });
+
+export function loadEmployee(employeeId: number, signal: AbortSignal) {
+  return comm.request&lt;Employee&gt;({
+    url: `employees/${employeeId}`,
+    signal,
+  });
+}</code></pre><p><strong>예상 결과</strong> loadEmployee에 42를 전달하면 GET /api/employees/42 요청을 보낸다. 이 서버 엔드포인트는 직원 한 명의 정보를 JSON으로 반환하도록 구성한다.</p><p class="api-related"><strong>관련 API</strong> <a href="../api/comm_ko_KR.html#createCommunicator"><code>createCommunicator</code></a> <a href="../api/comm_ko_KR.html#Communicator"><code>Communicator</code></a> <a href="../api/comm_ko_KR.html#RequestOptions"><code>RequestOptions</code></a></p></section>
+<section class="chapter-section" id="send-and-decode"><h2>204를 반환하는 엔드포인트에 JSON 보내기</h2><ol><li>JSON 요청에는 json을 지정한다. FormData 같은 네이티브 요청 본문에는 body를 지정한다. 요청 한 번에는 둘 중 하나를 쓴다.</li><li>본문 없는 성공 응답에는 별도 디코더를 지정한다. 기본 JSON 디코더는 본문을 필요로 한다.</li><li>HTTP 성공 상태가 아닌 응답은 요청 실패로 처리한다. 앱이 복구할 수 있는 상황이면 FrameworkError를 확인한다.</li></ol>
+<h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import { createCommunicator } from &quot;@bbalganjjm/natural_js/comm&quot;;
+
+const comm = createCommunicator();
+
+export function saveName(employeeId: number, name: string, signal: AbortSignal) {
+  return comm.request&lt;void&gt;({
+    url: new URL(`/api/employees/${employeeId}`, location.href),
+    method: &quot;PATCH&quot;,
+    json: { name },
+    signal,
+    decode: () =&gt; undefined,
+  });
+}</code></pre><p><strong>예상 결과</strong> 204 응답은 JSON 파싱 없이 완료한다. 요청이 취소되면 AbortError, HTTP 실패 응답이면 REQUEST_HTTP로 거부한다.</p><p class="api-related"><strong>관련 API</strong> <a href="../api/comm_ko_KR.html#RequestOptions"><code>RequestOptions</code></a> <a href="../api/framework-error_ko_KR.html#FrameworkError"><code>FrameworkError</code></a></p></section>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko-KR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rows와 변경 데이터 사용 · Natural-JS 2.0</title>
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="alternate" hreflang="en-US" href="data_en_US.html">
+<link rel="canonical" href="data_en_US.html">
+<!-- Korean translation. English source: data_en_US.html. -->
+</head>
+<body>
+<a class="skip" href="#main">본문으로 이동</a>
+<header><div class="band"><a class="brand" href="../index_ko_KR.html">Natural-JS 2.0</a><nav class="locale" aria-label="언어"><a lang="en-US" hreflang="en-US" href="data_en_US.html">English</a><span lang="ko-KR" aria-current="page">한국어</span></nav></div></header>
+<div class="layout">
+<nav class="sidebar" aria-label="사용 가이드"><h2>사용 가이드</h2><ol><li><a href="index_ko_KR.html"><span class="number"></span><span>사용 가이드</span></a></li><li><a href="getting-started_ko_KR.html"><span class="number">01</span><span>시작하기</span></a></li><li><a href="framework-error_ko_KR.html"><span class="number">02</span><span>프레임워크 오류 처리</span></a></li><li><a href="page_ko_KR.html"><span class="number">03</span><span>CVC 페이지 열기와 정리</span></a></li><li><a href="data_ko_KR.html" aria-current="page"><span class="number">04</span><span>Rows와 변경 데이터 사용</span></a></li><li><a href="comm_ko_KR.html"><span class="number">05</span><span>HTTP로 데이터 조회와 저장</span></a></li><li><a href="form_ko_KR.html"><span class="number">06</span><span>Form에서 레코드 편집</span></a></li><li><a href="rules_ko_KR.html"><span class="number">07</span><span>필드 규칙과 마스크 적용</span></a></li><li><a href="grid_ko_KR.html"><span class="number">08</span><span>Grid에서 행 편집과 페이지 이동</span></a></li><li><a href="list_ko_KR.html"><span class="number">09</span><span>간결한 List 구성</span></a></li><li><a href="selection_ko_KR.html"><span class="number">10</span><span>Select와 선택 그룹 연결</span></a></li><li><a href="pagination-button_ko_KR.html"><span class="number">11</span><span>결과 페이지 이동과 버튼 제어</span></a></li><li><a href="tree_ko_KR.html"><span class="number">12</span><span>Tree에서 항목 선택</span></a></li><li><a href="datepicker_ko_KR.html"><span class="number">13</span><span>날짜와 월 선택</span></a></li><li><a href="popup_ko_KR.html"><span class="number">14</span><span>Popup에서 CVC 페이지 열기</span></a></li><li><a href="tabs_ko_KR.html"><span class="number">15</span><span>정해진 Tabs 전환</span></a></li><li><a href="documents_ko_KR.html"><span class="number">16</span><span>동적 Documents 관리</span></a></li><li><a href="feedback_ko_KR.html"><span class="number">17</span><span>화면에서 확인과 알림 표시</span></a></li></ol></nav>
+<main id="main" class="api-main">
+<nav class="api-breadcrumb" aria-label="문서 위치"><a href="index_ko_KR.html">사용 가이드</a></nav>
+<h1>Rows와 변경 데이터 사용</h1>
+<p class="lead">원본 형태의 레코드는 Rows 하나에 둔다. 같은 수정 결과를 봐야 하는 컴포넌트에 이 인스턴스를 전달한다.</p>
+<nav class="api-local" aria-label="이 장의 목차"><a href="#edit-a-record">RowId로 행을 읽고 수정하기</a> <a href="#save-and-reconcile">저장할 데이터를 만들고 서버의 확정 레코드로 갱신하기</a></nav>
+<section class="chapter-section" id="edit-a-record"><h2>RowId로 행을 읽고 수정하기</h2><ol><li>JSON과 호환되는 값을 담은 일반 객체를 전달한다. URL과 서버 요청에서 사용할 employeeId 같은 업무 키는 따로 둔다.</li><li>스냅샷에서 RowId를 얻는다. 저장소의 값을 바꾸려면 set 또는 setMany를 호출한다. 원본과 현재 스냅샷은 읽기 전용으로 사용한다.</li><li>변경에 반응해야 하는 화면만 구독한다. 소유자가 제거될 때 구독을 해제하고 Rows를 정리한다.</li></ol>
+<h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import { createRows } from &quot;@bbalganjjm/natural_js/data&quot;;
+
+const rows = createRows([
+  { employeeId: 42, name: &quot;Jin&quot;, team: &quot;Support&quot; },
+  { employeeId: 51, name: &quot;Ari&quot;, team: &quot;Sales&quot; },
+]);
+const jin = rows.entries()[0];
+const unsubscribe = rows.subscribe(event =&gt; console.log(event.type));
+
+rows.set(jin.id, &quot;team&quot;, &quot;Operations&quot;);
+console.log(rows.get(jin.id)?.value.team);
+console.log(rows.original(jin.id)?.team);
+
+unsubscribe();
+rows.dispose();</code></pre><p><strong>예상 결과</strong> 현재 팀은 Operations이며 원본 팀은 Support로 남는다. 구독자는 변경 이벤트를 받는다.</p><p class="api-related"><strong>관련 API</strong> <a href="../api/data_ko_KR.html#createRows"><code>createRows</code></a> <a href="../api/data_ko_KR.html#Rows"><code>Rows</code></a> <a href="../api/data_ko_KR.html#RowId"><code>RowId</code></a> <a href="../api/data_ko_KR.html#RowsEvent"><code>RowsEvent</code></a></p></section>
+<section class="chapter-section" id="save-and-reconcile"><h2>저장할 데이터를 만들고 서버의 확정 레코드로 갱신하기</h2><ol><li>changes()로 추가·수정·삭제된 행을 얻는다. 각 행의 값을 서버 계약에 맞게 변환하고 업무 키로 레코드를 식별한다.</li><li>저장이 실패하면 저장 대기 중인 수정 내용을 유지한다. 서버가 저장을 확정한 레코드 목록을 반환하면 그 목록으로 저장소를 교체한다.</li><li>전체 교체 뒤에도 선택을 유지해야 하면 업무 키를 보관한다. 사용자가 수정을 취소할 때만 revert를 호출한다.</li></ol>
+<h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import { createRows } from &quot;@bbalganjjm/natural_js/data&quot;;
+import { createCommunicator } from &quot;@bbalganjjm/natural_js/comm&quot;;
+
+type Employee = { employeeId: number; name: string; team: string };
+const rows = createRows&lt;Employee&gt;([{ employeeId: 42, name: &quot;Jin&quot;, team: &quot;Support&quot; }]);
+const entry = rows.entries()[0];
+rows.set(entry.id, &quot;team&quot;, &quot;Operations&quot;);
+const comm = createCommunicator();
+
+export async function saveEmployees(signal: AbortSignal) {
+  const changes = rows.changes().map(({ status, value }) =&gt; ({ status, employee: value }));
+  if (!changes.length) return;
+  const accepted = await comm.request&lt;Employee[]&gt;({
+    method: &quot;POST&quot;,
+    url: new URL(&quot;/api/employees&quot;, location.href),
+    json: { changes },
+    signal,
+  });
+  signal.throwIfAborted();
+  rows.replace(accepted);
+}</code></pre><p><strong>예상 결과</strong> 이 코드는 저장 성공 응답에 전체 Employee 배열이 있는 경우에 사용한다. replace 뒤에는 changes()가 빈 배열을 반환한다. 선택을 유지하는 화면에서는 employeeId로 새 RowId를 찾는다.</p><p class="api-related"><strong>관련 API</strong> <a href="../api/data_ko_KR.html#Rows"><code>Rows</code></a> <a href="../api/data_ko_KR.html#RowChange"><code>RowChange</code></a> <a href="../api/comm_ko_KR.html#Communicator"><code>Communicator</code></a></p></section>
+</main>
+</div>
+</body>
+</html>

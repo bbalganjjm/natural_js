@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Edit a record with Form · Natural-JS 2.0</title>
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="alternate" hreflang="ko-KR" href="form_ko_KR.html">
+<!-- English source document. -->
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="band"><a class="brand" href="../index_en_US.html">Natural-JS 2.0</a><nav class="locale" aria-label="Language"><span lang="en-US" aria-current="page">English</span><a lang="ko-KR" hreflang="ko-KR" href="form_ko_KR.html">한국어</a></nav></div></header>
+<div class="layout">
+<nav class="sidebar" aria-label="User guides"><h2>User guides</h2><ol><li><a href="index_en_US.html"><span class="number"></span><span>User guides</span></a></li><li><a href="getting-started_en_US.html"><span class="number">01</span><span>Getting started</span></a></li><li><a href="framework-error_en_US.html"><span class="number">02</span><span>Handle framework errors</span></a></li><li><a href="page_en_US.html"><span class="number">03</span><span>Mount and dispose a CVC page</span></a></li><li><a href="data_en_US.html"><span class="number">04</span><span>Work with Rows and changes</span></a></li><li><a href="comm_en_US.html"><span class="number">05</span><span>Load and save over HTTP</span></a></li><li><a href="form_en_US.html" aria-current="page"><span class="number">06</span><span>Edit a record with Form</span></a></li><li><a href="rules_en_US.html"><span class="number">07</span><span>Apply field rules and masks</span></a></li><li><a href="grid_en_US.html"><span class="number">08</span><span>Edit and page a Grid</span></a></li><li><a href="list_en_US.html"><span class="number">09</span><span>Build a compact List</span></a></li><li><a href="selection_en_US.html"><span class="number">10</span><span>Bind Select and choice groups</span></a></li><li><a href="pagination-button_en_US.html"><span class="number">11</span><span>Page results and control actions</span></a></li><li><a href="tree_en_US.html"><span class="number">12</span><span>Select items in a Tree</span></a></li><li><a href="datepicker_en_US.html"><span class="number">13</span><span>Choose dates and months</span></a></li><li><a href="popup_en_US.html"><span class="number">14</span><span>Open a CVC page in Popup</span></a></li><li><a href="tabs_en_US.html"><span class="number">15</span><span>Switch between declared Tabs</span></a></li><li><a href="documents_en_US.html"><span class="number">16</span><span>Manage dynamic Documents</span></a></li><li><a href="feedback_en_US.html"><span class="number">17</span><span>Confirm and notify in the UI</span></a></li></ol></nav>
+<main id="main" class="api-main">
+<nav class="api-breadcrumb" aria-label="Document location"><a href="index_en_US.html">User guides</a></nav>
+<h1>Edit a record with Form</h1>
+<p class="lead">Bind a detail editor to a selected record, or read a local form for search and filters.</p>
+<nav class="api-local" aria-label="On this page"><a href="#edit-row">Edit a selected record</a> <a href="#read-local">Read a search form</a></nav>
+<section class="chapter-section" id="edit-row"><h2>Edit a selected record</h2><p>Start with an existing Rows, one stable RowId and a connected form.</p><ol><li>Mark each field with its raw path. Put any matching data-error-for target next to the input.</li><li>Pass the same Rows to every view that needs the edit. Bind the Form to the selected RowId.</li><li>Call validate before saving. A valid draft can commit during validation, so read changes after it returns.</li><li>Register the handle with PageContext.own when it belongs to a CVC page.</li></ol>
+<h3>Authored HTML</h3><pre class="api-code"><code class="language-html">&lt;form id=&quot;detail&quot;&gt;
+  &lt;label&gt;Email &lt;input data-field=&quot;profile.email&quot; type=&quot;email&quot; required&gt;&lt;/label&gt;
+  &lt;output data-error-for=&quot;profile.email&quot;&gt;&lt;/output&gt;
+&lt;/form&gt;</code></pre><h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import { createRows } from &quot;@bbalganjjm/natural_js/data&quot;;
+import { bindForm } from &quot;@bbalganjjm/natural_js/ui&quot;;
+
+const rows = createRows([{ profile: { email: &quot;ada@example.com&quot; } }]);
+const form = bindForm(document.querySelector&lt;HTMLElement&gt;(&quot;#detail&quot;)!, { rows });
+form.bind(rows.entries()[0].id);
+// Run this branch from the application&#x27;s Save handler.
+if (form.validate().valid) console.log(rows.changes());</code></pre><p><strong>Expected result</strong> The current valid email is a raw value in Rows. The field displays validation errors beside the input.</p><p class="api-related"><strong>Related API</strong> <a href="../api/form_en_US.html#bindForm"><code>bindForm</code></a> <a href="../api/form_en_US.html#FormHandle"><code>FormHandle</code></a> <a href="../api/data_en_US.html#Rows"><code>Rows</code></a> <a href="../api/page_en_US.html#PageContext"><code>PageContext</code></a></p></section>
+<section class="chapter-section" id="read-local"><h2>Read a search form</h2><p>Bind a separate authored search form inside the current page.</p><ol><li>Give the search input a field name, for example data-field=&quot;query&quot;.</li><li>Validate and read the local values inside the Search action. Let the caller decide whether to filter Rows or query a service.</li></ol>
+<h3>Authored HTML</h3><pre class="api-code"><code class="language-html">&lt;form id=&quot;search&quot; role=&quot;search&quot;&gt;
+  &lt;label&gt;Employee name &lt;input name=&quot;query&quot; data-field=&quot;query&quot;&gt;&lt;/label&gt;
+&lt;/form&gt;</code></pre><h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import { bindForm } from &quot;@bbalganjjm/natural_js/ui&quot;;
+
+const search = bindForm(document.querySelector&lt;HTMLElement&gt;(&quot;#search&quot;)!);
+if (search.validate().valid) console.log(search.read().query);</code></pre><p class="api-related"><strong>Related API</strong> <a href="../api/form_en_US.html#bindForm"><code>bindForm</code></a> <a href="../api/form_en_US.html#FormHandle--read"><code>FormHandle.read</code></a> <a href="../api/grid_en_US.html#GridHandle--setFilter"><code>GridHandle.setFilter</code></a></p></section>
+</main>
+</div>
+</body>
+</html>

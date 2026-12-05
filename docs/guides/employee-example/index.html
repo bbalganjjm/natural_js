@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Employee editor · Natural-JS</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "@bbalganjjm/natural_js/page": "/natural-js/page/index.js",
+        "@bbalganjjm/natural_js/data": "/natural-js/data/index.js",
+        "@bbalganjjm/natural_js/ui": "/natural-js/ui/index.js",
+        "@bbalganjjm/natural_js/comm": "/natural-js/comm/index.js"
+      }
+    }
+  </script>
+  <script type="module" src="./main.mjs"></script>
+</head>
+<body>
+  <div id="app"></div>
+
+  <template id="employee-view">
+    <main>
+      <h1>Employee editor</h1>
+      <p>Choose Edit to open an employee in the form. You can also edit the name directly in the table.</p>
+      <div id="editors">
+        <table>
+          <caption>Employees</caption>
+          <thead>
+            <tr><th scope="col">Employee</th><th scope="col">Name</th><th scope="col">Team</th></tr>
+          </thead>
+          <tbody>
+            <tr data-row-template>
+              <th scope="row"><button type="button" data-select-row>Edit <span data-field="employeeId"></span></button></th>
+              <td><input aria-label="Grid name" data-field="name" required><output data-error-for="name"></output></td>
+              <td data-field="team"></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <form novalidate>
+          <h2>Edit selected employee</h2>
+          <label>Name <input data-field="name" required></label>
+          <output data-error-for="name"></output>
+          <label>Team <input data-field="team" required></label>
+          <output data-error-for="team"></output>
+          <button type="submit" disabled>Save changes</button>
+        </form>
+      </div>
+      <p id="save-status" role="status">Loading employees…</p>
+    </main>
+  </template>
+</body>
+</html>

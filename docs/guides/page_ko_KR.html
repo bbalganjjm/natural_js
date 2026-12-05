@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ko-KR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CVC 페이지 열기와 정리 · Natural-JS 2.0</title>
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="alternate" hreflang="en-US" href="page_en_US.html">
+<link rel="canonical" href="page_en_US.html">
+<!-- Korean translation. English source: page_en_US.html. -->
+</head>
+<body>
+<a class="skip" href="#main">본문으로 이동</a>
+<header><div class="band"><a class="brand" href="../index_ko_KR.html">Natural-JS 2.0</a><nav class="locale" aria-label="언어"><a lang="en-US" hreflang="en-US" href="page_en_US.html">English</a><span lang="ko-KR" aria-current="page">한국어</span></nav></div></header>
+<div class="layout">
+<nav class="sidebar" aria-label="사용 가이드"><h2>사용 가이드</h2><ol><li><a href="index_ko_KR.html"><span class="number"></span><span>사용 가이드</span></a></li><li><a href="getting-started_ko_KR.html"><span class="number">01</span><span>시작하기</span></a></li><li><a href="framework-error_ko_KR.html"><span class="number">02</span><span>프레임워크 오류 처리</span></a></li><li><a href="page_ko_KR.html" aria-current="page"><span class="number">03</span><span>CVC 페이지 열기와 정리</span></a></li><li><a href="data_ko_KR.html"><span class="number">04</span><span>Rows와 변경 데이터 사용</span></a></li><li><a href="comm_ko_KR.html"><span class="number">05</span><span>HTTP로 데이터 조회와 저장</span></a></li><li><a href="form_ko_KR.html"><span class="number">06</span><span>Form에서 레코드 편집</span></a></li><li><a href="rules_ko_KR.html"><span class="number">07</span><span>필드 규칙과 마스크 적용</span></a></li><li><a href="grid_ko_KR.html"><span class="number">08</span><span>Grid에서 행 편집과 페이지 이동</span></a></li><li><a href="list_ko_KR.html"><span class="number">09</span><span>간결한 List 구성</span></a></li><li><a href="selection_ko_KR.html"><span class="number">10</span><span>Select와 선택 그룹 연결</span></a></li><li><a href="pagination-button_ko_KR.html"><span class="number">11</span><span>결과 페이지 이동과 버튼 제어</span></a></li><li><a href="tree_ko_KR.html"><span class="number">12</span><span>Tree에서 항목 선택</span></a></li><li><a href="datepicker_ko_KR.html"><span class="number">13</span><span>날짜와 월 선택</span></a></li><li><a href="popup_ko_KR.html"><span class="number">14</span><span>Popup에서 CVC 페이지 열기</span></a></li><li><a href="tabs_ko_KR.html"><span class="number">15</span><span>정해진 Tabs 전환</span></a></li><li><a href="documents_ko_KR.html"><span class="number">16</span><span>동적 Documents 관리</span></a></li><li><a href="feedback_ko_KR.html"><span class="number">17</span><span>화면에서 확인과 알림 표시</span></a></li></ol></nav>
+<main id="main" class="api-main">
+<nav class="api-breadcrumb" aria-label="문서 위치"><a href="index_ko_KR.html">사용 가이드</a></nav>
+<h1>CVC 페이지 열기와 정리</h1>
+<p class="lead">HTML 뷰를 열고 CVC 컨트롤러 인스턴스마다 전용 루트와 취소 신호, 정리 작업을 지정한다.</p>
+<nav class="api-local" aria-label="이 장의 목차"><a href="#mount-a-view">뷰를 열고 반환값 받기</a> <a href="#inspect-fetched-html">가져온 HTML을 마운트 전에 검사하기</a></nav>
+<section class="chapter-section" id="mount-a-view"><h2>뷰를 열고 반환값 받기</h2><ol><li>템플릿 안에 뷰의 루트 요소를 하나 두고 마운트 호스트는 비운다. 팩터리는 마운트할 때마다 새 요소를 반환한다.</li><li>컨트롤러의 root 안에서 컨트롤을 찾는다. 리스너와 요청에 signal을 전달한다. 다른 자원의 정리 함수는 own에 등록한다.</li><li>ready를 기다리기 전에 반환값을 구독한다. 호스트를 제거하기 전 dispose를 호출한다. reload는 새 컨트롤러 인스턴스를 만든다.</li></ol>
+<h3>HTML 예제</h3><pre class="api-code"><code class="language-html">&lt;template id=&quot;report-view&quot;&gt;
+  &lt;section aria-label=&quot;Report&quot;&gt;
+    &lt;h2 data-title&gt;&lt;/h2&gt;
+    &lt;button type=&quot;button&quot; data-copy&gt;Choose this report&lt;/button&gt;
+  &lt;/section&gt;
+&lt;/template&gt;
+&lt;div id=&quot;report-host&quot;&gt;&lt;/div&gt;
+&lt;p id=&quot;report-result&quot; role=&quot;status&quot;&gt;&lt;/p&gt;
+&lt;button type=&quot;button&quot; id=&quot;remove-report&quot;&gt;Remove report&lt;/button&gt;</code></pre><h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import { mountPage } from &quot;@bbalganjjm/natural_js/page&quot;;
+
+const host = document.querySelector&lt;HTMLElement&gt;(&quot;#report-host&quot;)!;
+const template = document.querySelector&lt;HTMLTemplateElement&gt;(&quot;#report-view&quot;)!;
+const result = document.querySelector&lt;HTMLElement&gt;(&quot;#report-result&quot;)!;
+
+const page = mountPage&lt;{ title: string }, string&gt;(host, {
+  view: () =&gt; template.content.firstElementChild!.cloneNode(true) as HTMLElement,
+  controller({ root, input, output, signal }) {
+    return {
+      init() {
+        root.querySelector(&quot;[data-title]&quot;)!.textContent = input.title;
+        root.querySelector(&quot;[data-copy]&quot;)!.addEventListener(
+          &quot;click&quot;, () =&gt; output(input.title), { signal },
+        );
+      },
+    };
+  },
+}, { title: &quot;Open invoices&quot; });
+
+const unsubscribe = page.onOutput(title =&gt; {
+  result.textContent = title;
+});
+await page.ready;
+
+document.querySelector(&quot;#remove-report&quot;)!.addEventListener(&quot;click&quot;, async () =&gt; {
+  unsubscribe();
+  await page.dispose();
+}, { once: true });</code></pre><p><strong>예상 결과</strong> Choose this report를 누르면 상태 영역에 Open invoices가 표시된다. Remove report를 누르면 생성한 뷰와 컨트롤러 리스너가 정리된다.</p><p class="api-related"><strong>관련 API</strong> <a href="../api/page_ko_KR.html#mountPage"><code>mountPage</code></a> <a href="../api/page_ko_KR.html#PageDefinition"><code>PageDefinition</code></a> <a href="../api/page_ko_KR.html#PageContext"><code>PageContext</code></a> <a href="../api/page_ko_KR.html#PageHandle"><code>PageHandle</code></a></p></section>
+<section class="chapter-section" id="inspect-fetched-html"><h2>가져온 HTML을 마운트 전에 검사하기</h2><ol><li>HTTP로 orders.html을 제공한다. 응답에는 루트 요소가 하나 있어야 한다. 컨트롤러는 ESM 파일에 두고 동시에 표시하는 뷰의 ID는 문서 안에서 겹치지 않게 한다.</li><li>이관할 소스를 먼저 확인하려면 검사기를 직접 호출한다. 로드가 끝나고 파싱을 시작하기 전에 검사하려면 inspectHtml에 연결한다.</li><li>Blocker 또는 Critical 진단이 나오면 마운트를 멈추려면 abortOnError를 설정한다. CVC 런타임은 원본 뷰 마크업 검사도 수행한다.</li></ol>
+<h3>HTML 예제</h3><pre class="api-code"><code class="language-html">&lt;div id=&quot;orders&quot;&gt;&lt;/div&gt;</code></pre><h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import { createHtmlInspector, mountPage } from &quot;@bbalganjjm/natural_js/page&quot;;
+
+const inspectHtml = createHtmlInspector({
+  rules: [&quot;unscoped-query&quot;, &quot;direct-value-write&quot;],
+  onFinding: finding =&gt; console.warn(finding.rule, finding.line, finding.message),
+  abortOnError: true,
+});
+const orders = mountPage(document.querySelector&lt;HTMLElement&gt;(&quot;#orders&quot;)!, {
+  view: new URL(&quot;./orders.html&quot;, import.meta.url),
+  inspectHtml,
+  controller() {
+    return {};
+  },
+});
+await orders.ready;</code></pre><p><strong>예상 결과</strong> 실행 코드가 없고 유효한 뷰는 검사 뒤에 열린다. 차단할 진단은 ready가 거부되기 전에 보고한다. 네트워크 실패와 구분하려면 프레임워크 오류 코드를 확인한다.</p><p class="api-related"><strong>관련 API</strong> <a href="../api/page_ko_KR.html#createHtmlInspector"><code>createHtmlInspector</code></a> <a href="../api/page_ko_KR.html#PageDefinition"><code>PageDefinition</code></a> <a href="../api/framework-error_ko_KR.html#FrameworkError"><code>FrameworkError</code></a></p></section>
+</main>
+</div>
+</body>
+</html>

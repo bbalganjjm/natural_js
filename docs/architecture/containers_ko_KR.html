@@ -21,158 +21,158 @@
 <section class="chapter-section"><h2>페이지를 여는 네 가지 진입점</h2><dl><dt>openPopup</dt><dd>네이티브 HTML dialog에서 페이지를 한 번 연다. 활성 페이지가 처음으로 값을 출력하면 팝업을 닫는다. 정리가 끝나면 result에 그 값을 돌려준다. 일반 닫기에서 출력이 없으면 result는 undefined로 끝난다.</dd><dt>bindPopup</dt><dd>같은 dialog에 반복해서 페이지를 연다. 기본 retain은 닫은 뒤에도 컨트롤러를 보관한다. recreate는 닫을 때 정리하고 다음 열기에서 새 컨트롤러를 만든다. preload는 숨긴 채 초기화한다.</dd><dt>bindTabs</dt><dd>HTML에 적은 고정 키로 버튼과 패널을 연결한다. 방향키는 탭 포커스를 옮기고 Enter나 Space가 페이지를 선택한다. 미리 준비한 페이지와 다시 방문할 페이지를 유지할 수 있다.</dd><dt>bindDocuments</dt><dd>앱이 동적으로 키와 제목을 준다. MDI는 여러 문서를 탭에 두고 SDI는 한 패널에서 문서를 교체한다. 앱은 전환이나 닫기를 거부할 수 있다. 같은 키는 기존 문서를 선택하고 reload는 컨트롤러를 새로 만든다.</dd></dl></section>
 <section class="chapter-section"><h2>작업공간 안에서 공유하는 데이터</h2><p>작업공간 예제에서 앱은 공간마다 Rows와 알림 영역을 따로 만든다. 한 공간의 본문·문서·팝업은 같은 Rows를 편집한다. 각 마운트의 output 구독과 컨트롤러는 해당 인스턴스에 속한다. 닫기 전에 변경을 확인하는 규칙은 앱의 beforeClose가 정한다.</p><figure><div class="visual" role="region" tabindex="0" aria-label="두 작업공간의 편집 화면 열기" style="--plot:944px"><svg xmlns="http://www.w3.org/2000/svg" width="944" height="301" viewBox="0 0 944 301" role="img" aria-labelledby="workspace-process-title workspace-process-desc" data-diagram-type="process">
 <title id="workspace-process-title">두 작업공간의 편집 화면 열기</title><desc id="workspace-process-desc">작업공간마다 전용 Rows와 알림 영역을 만든다. 본문·문서·팝업은 같은 편집 화면 정의와 해당 작업공간의 Rows로 마운트한다.</desc>
-<defs><marker id="workspace-process-arrow" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto" viewBox="0 0 6 6"><path d="M0 0 L6 3 L0 6 Z" fill="#506575"/></marker></defs>
-<rect x="16" y="58" width="912" height="100" rx="0" fill="#f4f8fa" stroke="none"/>
-<path d="M16 58 H928" fill="none" stroke="#d6e0e4"/>
-<text x="26" y="103" fill="#192c3a" font-size="13" font-weight="700" text-anchor="start">작업공간 A</text>
-<text x="26" y="122" fill="#506575" font-size="11" font-weight="400" text-anchor="start">앱 컨트롤러</text>
-<rect x="16" y="158" width="912" height="100" rx="0" fill="#fbfcfd" stroke="none"/>
-<path d="M16 158 H928" fill="none" stroke="#d6e0e4"/>
-<text x="26" y="203" fill="#192c3a" font-size="13" font-weight="700" text-anchor="start">작업공간 B</text>
-<text x="26" y="222" fill="#506575" font-size="11" font-weight="400" text-anchor="start">앱 컨트롤러</text>
-<path d="M16 258 H928 M144 58 V258" fill="none" stroke="#d6e0e4"/>
-<rect x="254.0" y="10" width="26" height="18" rx="9" fill="#f0f4f6" stroke="none"/>
-<text x="267.0" y="23" fill="#506575" font-size="11" font-weight="700" text-anchor="middle">01</text>
-<text x="267.0" y="46" fill="#506575" font-size="15" font-weight="700" text-anchor="middle">작업공간 준비</text>
-<rect x="514.0" y="10" width="26" height="18" rx="9" fill="#ecf4fa" stroke="none"/>
-<text x="527.0" y="23" fill="#256092" font-size="11" font-weight="700" text-anchor="middle">02</text>
-<text x="527.0" y="46" fill="#256092" font-size="15" font-weight="700" text-anchor="middle">편집 화면 열기</text>
-<rect x="774.0" y="10" width="26" height="18" rx="9" fill="#f0f4f6" stroke="none"/>
-<text x="787.0" y="23" fill="#506575" font-size="11" font-weight="700" text-anchor="middle">03</text>
-<text x="787.0" y="46" fill="#506575" font-size="15" font-weight="700" text-anchor="middle">값 편집</text>
-<path d="M382 108.0 H412" stroke="#506575" stroke-width="1.4" fill="none" marker-end="url(#workspace-process-arrow)"/>
-<path d="M642 108.0 H672" stroke="#506575" stroke-width="1.4" fill="none" marker-end="url(#workspace-process-arrow)"/>
-<path d="M382 208.0 H412" stroke="#506575" stroke-width="1.4" fill="none" marker-end="url(#workspace-process-arrow)"/>
-<path d="M642 208.0 H672" stroke="#506575" stroke-width="1.4" fill="none" marker-end="url(#workspace-process-arrow)"/>
-<rect x="152" y="70" width="230" height="76" rx="5" fill="#ffffff" stroke="#b6c7d0"/>
-<rect x="160" y="77" width="39" height="14" rx="3" fill="#edf3f6" stroke="none"/>
-<text x="179.5" y="87" fill="#41576a" font-size="9" font-weight="700" text-anchor="middle">APP</text>
-<text x="267.0" y="107" fill="#192c3a" font-size="14" font-weight="700" text-anchor="middle">Rows A 생성</text>
-<text x="267.0" y="124" fill="#506575" font-size="12" font-weight="400" text-anchor="middle">Notify A 바인딩</text>
-<rect x="332" y="129" width="42" height="13" rx="3" fill="#edf3f6" stroke="none"/>
-<text x="353" y="139" fill="#41576a" font-size="9" font-weight="700" text-anchor="middle">ROWS A</text>
-<rect x="412" y="70" width="230" height="76" rx="5" fill="#ffffff" stroke="#694994"/>
-<rect x="420" y="77" width="39" height="14" rx="3" fill="#f1edf8" stroke="none"/>
-<text x="439.5" y="87" fill="#694994" font-size="9" font-weight="700" text-anchor="middle">CVC</text>
-<text x="527.0" y="107" fill="#192c3a" font-size="14" font-weight="700" text-anchor="middle">편집 화면 마운트</text>
-<text x="527.0" y="124" fill="#506575" font-size="12" font-weight="400" text-anchor="middle">본문 · Documents · Popup</text>
-<rect x="420" y="129" width="42" height="13" rx="3" fill="#f0f4f6" stroke="none"/>
-<text x="441" y="139" fill="#506575" font-size="9" font-weight="700" text-anchor="middle">ROWS A</text>
-<rect x="592" y="129" width="42" height="13" rx="3" fill="#f1edf8" stroke="none"/>
-<text x="613" y="139" fill="#694994" font-size="9" font-weight="700" text-anchor="middle">VIEW</text>
-<rect x="672" y="70" width="230" height="76" rx="5" fill="#ffffff" stroke="#b6c7d0"/>
-<rect x="680" y="77" width="39" height="14" rx="3" fill="#e8f4f0" stroke="none"/>
-<text x="699.5" y="87" fill="#14755f" font-size="9" font-weight="700" text-anchor="middle">ROWS</text>
-<text x="787.0" y="107" fill="#192c3a" font-size="14" font-weight="700" text-anchor="middle">Rows A 편집</text>
-<text x="787.0" y="124" fill="#506575" font-size="12" font-weight="400" text-anchor="middle">작업공간 안에서 공유</text>
-<rect x="680" y="129" width="42" height="13" rx="3" fill="#f0f4f6" stroke="none"/>
-<text x="701" y="139" fill="#506575" font-size="9" font-weight="700" text-anchor="middle">VIEW</text>
-<rect x="152" y="170" width="230" height="76" rx="5" fill="#ffffff" stroke="#b6c7d0"/>
-<rect x="160" y="177" width="39" height="14" rx="3" fill="#edf3f6" stroke="none"/>
-<text x="179.5" y="187" fill="#41576a" font-size="9" font-weight="700" text-anchor="middle">APP</text>
-<text x="267.0" y="207" fill="#192c3a" font-size="14" font-weight="700" text-anchor="middle">Rows B 생성</text>
-<text x="267.0" y="224" fill="#506575" font-size="12" font-weight="400" text-anchor="middle">Notify B 바인딩</text>
-<rect x="332" y="229" width="42" height="13" rx="3" fill="#edf3f6" stroke="none"/>
-<text x="353" y="239" fill="#41576a" font-size="9" font-weight="700" text-anchor="middle">ROWS B</text>
-<rect x="412" y="170" width="230" height="76" rx="5" fill="#ffffff" stroke="#694994"/>
-<rect x="420" y="177" width="39" height="14" rx="3" fill="#f1edf8" stroke="none"/>
-<text x="439.5" y="187" fill="#694994" font-size="9" font-weight="700" text-anchor="middle">CVC</text>
-<text x="527.0" y="207" fill="#192c3a" font-size="14" font-weight="700" text-anchor="middle">편집 화면 마운트</text>
-<text x="527.0" y="224" fill="#506575" font-size="12" font-weight="400" text-anchor="middle">본문 · Documents · Popup</text>
-<rect x="420" y="229" width="42" height="13" rx="3" fill="#f0f4f6" stroke="none"/>
-<text x="441" y="239" fill="#506575" font-size="9" font-weight="700" text-anchor="middle">ROWS B</text>
-<rect x="592" y="229" width="42" height="13" rx="3" fill="#f1edf8" stroke="none"/>
-<text x="613" y="239" fill="#694994" font-size="9" font-weight="700" text-anchor="middle">VIEW</text>
-<rect x="672" y="170" width="230" height="76" rx="5" fill="#ffffff" stroke="#b6c7d0"/>
-<rect x="680" y="177" width="39" height="14" rx="3" fill="#e8f4f0" stroke="none"/>
-<text x="699.5" y="187" fill="#14755f" font-size="9" font-weight="700" text-anchor="middle">ROWS</text>
-<text x="787.0" y="207" fill="#192c3a" font-size="14" font-weight="700" text-anchor="middle">Rows B 편집</text>
-<text x="787.0" y="224" fill="#506575" font-size="12" font-weight="400" text-anchor="middle">작업공간 안에서 공유</text>
-<rect x="680" y="229" width="42" height="13" rx="3" fill="#f0f4f6" stroke="none"/>
-<text x="701" y="239" fill="#506575" font-size="9" font-weight="700" text-anchor="middle">VIEW</text>
-<text x="23" y="281" fill="#506575" font-size="11" font-weight="400" text-anchor="start">ROWS A / B  작업공간별 저장소      ·      VIEW  해당 작업공간에서 마운트한 편집 화면</text>
+<defs><marker id="workspace-process-arrow" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto" viewBox="0 0 6 6"><path d="M0 0 L6 3 L0 6 Z" fill="var(--muted,#365948)"/></marker></defs>
+<rect x="16" y="58" width="912" height="100" rx="0" fill="var(--diagram-lane,#eef5ef)" stroke="none"/>
+<path d="M16 58 H928" fill="none" stroke="var(--rule,#bed2c3)"/>
+<text x="26" y="103" fill="var(--ink,#142f24)" font-size="13" font-weight="700" text-anchor="start">작업공간 A</text>
+<text x="26" y="122" fill="var(--muted,#365948)" font-size="11" font-weight="400" text-anchor="start">앱 컨트롤러</text>
+<rect x="16" y="158" width="912" height="100" rx="0" fill="var(--diagram-paper,#f8fbf8)" stroke="none"/>
+<path d="M16 158 H928" fill="none" stroke="var(--rule,#bed2c3)"/>
+<text x="26" y="203" fill="var(--ink,#142f24)" font-size="13" font-weight="700" text-anchor="start">작업공간 B</text>
+<text x="26" y="222" fill="var(--muted,#365948)" font-size="11" font-weight="400" text-anchor="start">앱 컨트롤러</text>
+<path d="M16 258 H928 M144 58 V258" fill="none" stroke="var(--rule,#bed2c3)"/>
+<rect x="254.0" y="10" width="26" height="18" rx="9" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="267.0" y="23" fill="var(--muted,#365948)" font-size="11" font-weight="700" text-anchor="middle">01</text>
+<text x="267.0" y="46" fill="var(--muted,#365948)" font-size="15" font-weight="700" text-anchor="middle">작업공간 준비</text>
+<rect x="514.0" y="10" width="26" height="18" rx="9" fill="var(--diagram-ui-fill,#deeee5)" stroke="none"/>
+<text x="527.0" y="23" fill="var(--ui,#085842)" font-size="11" font-weight="700" text-anchor="middle">02</text>
+<text x="527.0" y="46" fill="var(--ui,#085842)" font-size="15" font-weight="700" text-anchor="middle">편집 화면 열기</text>
+<rect x="774.0" y="10" width="26" height="18" rx="9" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="787.0" y="23" fill="var(--muted,#365948)" font-size="11" font-weight="700" text-anchor="middle">03</text>
+<text x="787.0" y="46" fill="var(--muted,#365948)" font-size="15" font-weight="700" text-anchor="middle">값 편집</text>
+<path d="M382 108.0 H412" stroke="var(--muted,#365948)" stroke-width="1.4" fill="none" marker-end="url(#workspace-process-arrow)"/>
+<path d="M642 108.0 H672" stroke="var(--muted,#365948)" stroke-width="1.4" fill="none" marker-end="url(#workspace-process-arrow)"/>
+<path d="M382 208.0 H412" stroke="var(--muted,#365948)" stroke-width="1.4" fill="none" marker-end="url(#workspace-process-arrow)"/>
+<path d="M642 208.0 H672" stroke="var(--muted,#365948)" stroke-width="1.4" fill="none" marker-end="url(#workspace-process-arrow)"/>
+<rect x="152" y="70" width="230" height="76" rx="5" fill="#ffffff" stroke="var(--rule,#bed2c3)"/>
+<rect x="160" y="77" width="39" height="14" rx="3" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="179.5" y="87" fill="var(--diagram-app,#385345)" font-size="9" font-weight="700" text-anchor="middle">APP</text>
+<text x="267.0" y="107" fill="var(--ink,#142f24)" font-size="14" font-weight="700" text-anchor="middle">Rows A 생성</text>
+<text x="267.0" y="124" fill="var(--muted,#365948)" font-size="12" font-weight="400" text-anchor="middle">Notify A 바인딩</text>
+<rect x="332" y="129" width="42" height="13" rx="3" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="353" y="139" fill="var(--diagram-app,#385345)" font-size="9" font-weight="700" text-anchor="middle">ROWS A</text>
+<rect x="412" y="70" width="230" height="76" rx="5" fill="#ffffff" stroke="var(--page,#325527)"/>
+<rect x="420" y="77" width="39" height="14" rx="3" fill="var(--diagram-page-fill,#edf2e0)" stroke="none"/>
+<text x="439.5" y="87" fill="var(--page,#325527)" font-size="9" font-weight="700" text-anchor="middle">CVC</text>
+<text x="527.0" y="107" fill="var(--ink,#142f24)" font-size="14" font-weight="700" text-anchor="middle">편집 화면 마운트</text>
+<text x="527.0" y="124" fill="var(--muted,#365948)" font-size="12" font-weight="400" text-anchor="middle">본문 · Documents · Popup</text>
+<rect x="420" y="129" width="42" height="13" rx="3" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="441" y="139" fill="var(--muted,#365948)" font-size="9" font-weight="700" text-anchor="middle">ROWS A</text>
+<rect x="592" y="129" width="42" height="13" rx="3" fill="var(--diagram-page-fill,#edf2e0)" stroke="none"/>
+<text x="613" y="139" fill="var(--page,#325527)" font-size="9" font-weight="700" text-anchor="middle">VIEW</text>
+<rect x="672" y="70" width="230" height="76" rx="5" fill="#ffffff" stroke="var(--rule,#bed2c3)"/>
+<rect x="680" y="77" width="39" height="14" rx="3" fill="var(--diagram-data-fill,#e1efdb)" stroke="none"/>
+<text x="699.5" y="87" fill="var(--data,#286336)" font-size="9" font-weight="700" text-anchor="middle">ROWS</text>
+<text x="787.0" y="107" fill="var(--ink,#142f24)" font-size="14" font-weight="700" text-anchor="middle">Rows A 편집</text>
+<text x="787.0" y="124" fill="var(--muted,#365948)" font-size="12" font-weight="400" text-anchor="middle">작업공간 안에서 공유</text>
+<rect x="680" y="129" width="42" height="13" rx="3" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="701" y="139" fill="var(--muted,#365948)" font-size="9" font-weight="700" text-anchor="middle">VIEW</text>
+<rect x="152" y="170" width="230" height="76" rx="5" fill="#ffffff" stroke="var(--rule,#bed2c3)"/>
+<rect x="160" y="177" width="39" height="14" rx="3" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="179.5" y="187" fill="var(--diagram-app,#385345)" font-size="9" font-weight="700" text-anchor="middle">APP</text>
+<text x="267.0" y="207" fill="var(--ink,#142f24)" font-size="14" font-weight="700" text-anchor="middle">Rows B 생성</text>
+<text x="267.0" y="224" fill="var(--muted,#365948)" font-size="12" font-weight="400" text-anchor="middle">Notify B 바인딩</text>
+<rect x="332" y="229" width="42" height="13" rx="3" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="353" y="239" fill="var(--diagram-app,#385345)" font-size="9" font-weight="700" text-anchor="middle">ROWS B</text>
+<rect x="412" y="170" width="230" height="76" rx="5" fill="#ffffff" stroke="var(--page,#325527)"/>
+<rect x="420" y="177" width="39" height="14" rx="3" fill="var(--diagram-page-fill,#edf2e0)" stroke="none"/>
+<text x="439.5" y="187" fill="var(--page,#325527)" font-size="9" font-weight="700" text-anchor="middle">CVC</text>
+<text x="527.0" y="207" fill="var(--ink,#142f24)" font-size="14" font-weight="700" text-anchor="middle">편집 화면 마운트</text>
+<text x="527.0" y="224" fill="var(--muted,#365948)" font-size="12" font-weight="400" text-anchor="middle">본문 · Documents · Popup</text>
+<rect x="420" y="229" width="42" height="13" rx="3" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="441" y="239" fill="var(--muted,#365948)" font-size="9" font-weight="700" text-anchor="middle">ROWS B</text>
+<rect x="592" y="229" width="42" height="13" rx="3" fill="var(--diagram-page-fill,#edf2e0)" stroke="none"/>
+<text x="613" y="239" fill="var(--page,#325527)" font-size="9" font-weight="700" text-anchor="middle">VIEW</text>
+<rect x="672" y="170" width="230" height="76" rx="5" fill="#ffffff" stroke="var(--rule,#bed2c3)"/>
+<rect x="680" y="177" width="39" height="14" rx="3" fill="var(--diagram-data-fill,#e1efdb)" stroke="none"/>
+<text x="699.5" y="187" fill="var(--data,#286336)" font-size="9" font-weight="700" text-anchor="middle">ROWS</text>
+<text x="787.0" y="207" fill="var(--ink,#142f24)" font-size="14" font-weight="700" text-anchor="middle">Rows B 편집</text>
+<text x="787.0" y="224" fill="var(--muted,#365948)" font-size="12" font-weight="400" text-anchor="middle">작업공간 안에서 공유</text>
+<rect x="680" y="229" width="42" height="13" rx="3" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="701" y="239" fill="var(--muted,#365948)" font-size="9" font-weight="700" text-anchor="middle">VIEW</text>
+<text x="23" y="281" fill="var(--muted,#365948)" font-size="11" font-weight="400" text-anchor="start">ROWS A / B  작업공간별 저장소      ·      VIEW  해당 작업공간에서 마운트한 편집 화면</text>
 </svg></div><figcaption><strong>두 작업공간의 편집 화면 열기.</strong> 앱은 A와 B에 Rows와 알림 영역을 각각 만든다. 편집 화면을 열 때 해당 작업공간의 Rows를 전달한다.</figcaption><p class="scroll-tip">도면을 좌우로 스크롤하면 전체 내용을 볼 수 있다.</p><details class="figure-notes"><summary>도면을 텍스트로 읽기</summary><ul><li>작업공간마다 Rows를 생성하고 알림 영역을 바인딩한다.</li><li>본문·Documents·Popup에서 편집 화면을 열 때 같은 페이지 정의를 마운트한다.</li><li>편집 화면에서 변경한 값은 해당 작업공간의 Rows에 반영한다.</li></ul></details></figure></section>
 <section class="chapter-section"><h2>문서 전환과 요청의 수명</h2><p>Tabs와 Documents는 내부 tab-pages에서 페이지 전환과 보관 절차를 공유한다. 대상 페이지를 열지 못하면 이전 페이지를 다시 활성화할 수 있다. 이후에 들어온 전환은 진행 중인 전환을 취소할 수 있다.</p><figure><div class="visual" role="region" tabindex="0" aria-label="유지하던 문서로 전환" style="--plot:1164px"><svg xmlns="http://www.w3.org/2000/svg" width="1164" height="501" viewBox="0 0 1164 501" role="img" aria-labelledby="document-switch-process-title document-switch-process-desc" data-diagram-type="process">
 <title id="document-switch-process-title">유지하던 문서로 전환</title><desc id="document-switch-process-desc">앱이 문서 키를 선택하면 Documents가 전환 허용 여부를 확인한다. 허용되면 이전 페이지를 비활성화하고 보관한 대상 페이지를 활성화한다. 활성화가 끝나면 선택을 확정해 알린다.</desc>
-<defs><marker id="document-switch-process-arrow" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto" viewBox="0 0 6 6"><path d="M0 0 L6 3 L0 6 Z" fill="#506575"/></marker></defs>
-<rect x="16" y="58" width="1132" height="100" rx="0" fill="#f4f8fa" stroke="none"/>
-<path d="M16 58 H1148" fill="none" stroke="#d6e0e4"/>
-<text x="26" y="103" fill="#192c3a" font-size="13" font-weight="700" text-anchor="start">앱</text>
-<text x="26" y="122" fill="#506575" font-size="11" font-weight="400" text-anchor="start">문서 선택 요청</text>
-<rect x="16" y="158" width="1132" height="100" rx="0" fill="#fbfcfd" stroke="none"/>
-<path d="M16 158 H1148" fill="none" stroke="#d6e0e4"/>
-<text x="26" y="203" fill="#192c3a" font-size="13" font-weight="700" text-anchor="start">Documents</text>
-<text x="26" y="222" fill="#506575" font-size="11" font-weight="400" text-anchor="start">tab-pages</text>
-<rect x="16" y="258" width="1132" height="100" rx="0" fill="#f4f8fa" stroke="none"/>
-<path d="M16 258 H1148" fill="none" stroke="#d6e0e4"/>
-<text x="26" y="303" fill="#192c3a" font-size="13" font-weight="700" text-anchor="start">이전 페이지</text>
-<text x="26" y="322" fill="#506575" font-size="11" font-weight="400" text-anchor="start">CVC 인스턴스</text>
-<rect x="16" y="358" width="1132" height="100" rx="0" fill="#fbfcfd" stroke="none"/>
-<path d="M16 358 H1148" fill="none" stroke="#d6e0e4"/>
-<text x="26" y="403" fill="#192c3a" font-size="13" font-weight="700" text-anchor="start">대상 페이지</text>
-<text x="26" y="422" fill="#506575" font-size="11" font-weight="400" text-anchor="start">보관한 인스턴스</text>
-<path d="M16 458 H1148 M144 58 V458" fill="none" stroke="#d6e0e4"/>
-<rect x="224.0" y="10" width="26" height="18" rx="9" fill="#f0f4f6" stroke="none"/>
-<text x="237.0" y="23" fill="#506575" font-size="11" font-weight="700" text-anchor="middle">01</text>
-<text x="237.0" y="46" fill="#506575" font-size="15" font-weight="700" text-anchor="middle">선택</text>
-<rect x="424.0" y="10" width="26" height="18" rx="9" fill="#ecf4fa" stroke="none"/>
-<text x="437.0" y="23" fill="#256092" font-size="11" font-weight="700" text-anchor="middle">02</text>
-<text x="437.0" y="46" fill="#256092" font-size="15" font-weight="700" text-anchor="middle">허용 확인</text>
-<rect x="624.0" y="10" width="26" height="18" rx="9" fill="#f0f4f6" stroke="none"/>
-<text x="637.0" y="23" fill="#506575" font-size="11" font-weight="700" text-anchor="middle">03</text>
-<text x="637.0" y="46" fill="#506575" font-size="15" font-weight="700" text-anchor="middle">비활성화</text>
-<rect x="824.0" y="10" width="26" height="18" rx="9" fill="#f0f4f6" stroke="none"/>
-<text x="837.0" y="23" fill="#506575" font-size="11" font-weight="700" text-anchor="middle">04</text>
-<text x="837.0" y="46" fill="#506575" font-size="15" font-weight="700" text-anchor="middle">활성화</text>
-<rect x="1024.0" y="10" width="26" height="18" rx="9" fill="#f0f4f6" stroke="none"/>
-<text x="1037.0" y="23" fill="#506575" font-size="11" font-weight="700" text-anchor="middle">05</text>
-<text x="1037.0" y="46" fill="#506575" font-size="15" font-weight="700" text-anchor="middle">확정</text>
-<path d="M322 108.0 H329.0 Q337.0 108.0 337.0 116.0 V200.0 Q337.0 208.0 345.0 208.0 H352" stroke="#506575" stroke-width="1.4" fill="none" marker-end="url(#document-switch-process-arrow)"/>
-<path d="M522 208.0 H529.0 Q537.0 208.0 537.0 216.0 V300.0 Q537.0 308.0 545.0 308.0 H552" stroke="#506575" stroke-width="1.4" fill="none" marker-end="url(#document-switch-process-arrow)"/>
-<path d="M722 308.0 H729.0 Q737.0 308.0 737.0 316.0 V400.0 Q737.0 408.0 745.0 408.0 H752" stroke="#506575" stroke-width="1.4" fill="none" marker-end="url(#document-switch-process-arrow)"/>
-<path d="M922 408.0 H929.0 Q937.0 408.0 937.0 400.0 V216.0 Q937.0 208.0 945.0 208.0 H952" stroke="#506575" stroke-width="1.4" fill="none" marker-end="url(#document-switch-process-arrow)"/>
-<rect x="152" y="70" width="170" height="76" rx="5" fill="#ffffff" stroke="#b6c7d0"/>
-<rect x="160" y="77" width="39" height="14" rx="3" fill="#edf3f6" stroke="none"/>
-<text x="179.5" y="87" fill="#41576a" font-size="9" font-weight="700" text-anchor="middle">APP</text>
-<text x="237.0" y="107" fill="#192c3a" font-size="14" font-weight="700" text-anchor="middle">문서 선택</text>
-<text x="237.0" y="124" fill="#506575" font-size="12" font-weight="400" text-anchor="middle">select(key)</text>
-<rect x="272" y="129" width="42" height="13" rx="3" fill="#edf3f6" stroke="none"/>
-<text x="293" y="139" fill="#41576a" font-size="9" font-weight="700" text-anchor="middle">KEY</text>
-<rect x="352" y="170" width="170" height="76" rx="5" fill="#ffffff" stroke="#256092"/>
-<rect x="360" y="177" width="39" height="14" rx="3" fill="#ecf4fa" stroke="none"/>
-<text x="379.5" y="187" fill="#256092" font-size="9" font-weight="700" text-anchor="middle">DOC</text>
-<text x="437.0" y="207" fill="#192c3a" font-size="14" font-weight="700" text-anchor="middle">전환 가드 실행</text>
-<text x="437.0" y="224" fill="#506575" font-size="12" font-weight="400" text-anchor="middle">비활성화 · 활성화</text>
-<rect x="360" y="229" width="42" height="13" rx="3" fill="#f0f4f6" stroke="none"/>
-<text x="381" y="239" fill="#506575" font-size="9" font-weight="700" text-anchor="middle">KEY</text>
-<rect x="472" y="229" width="42" height="13" rx="3" fill="#ecf4fa" stroke="none"/>
-<text x="493" y="239" fill="#256092" font-size="9" font-weight="700" text-anchor="middle">OK</text>
-<rect x="552" y="270" width="170" height="76" rx="5" fill="#ffffff" stroke="#b6c7d0"/>
-<rect x="560" y="277" width="39" height="14" rx="3" fill="#f1edf8" stroke="none"/>
-<text x="579.5" y="287" fill="#694994" font-size="9" font-weight="700" text-anchor="middle">CVC</text>
-<text x="637.0" y="307" fill="#192c3a" font-size="14" font-weight="700" text-anchor="middle">deactivate()</text>
-<text x="637.0" y="324" fill="#506575" font-size="12" font-weight="400" text-anchor="middle">이전 페이지에서 나감</text>
-<rect x="560" y="329" width="42" height="13" rx="3" fill="#f0f4f6" stroke="none"/>
-<text x="581" y="339" fill="#506575" font-size="9" font-weight="700" text-anchor="middle">OK</text>
-<rect x="672" y="329" width="42" height="13" rx="3" fill="#f1edf8" stroke="none"/>
-<text x="693" y="339" fill="#694994" font-size="9" font-weight="700" text-anchor="middle">IDLE</text>
-<rect x="752" y="370" width="170" height="76" rx="5" fill="#ffffff" stroke="#b6c7d0"/>
-<rect x="760" y="377" width="39" height="14" rx="3" fill="#f1edf8" stroke="none"/>
-<text x="779.5" y="387" fill="#694994" font-size="9" font-weight="700" text-anchor="middle">CVC</text>
-<text x="837.0" y="407" fill="#192c3a" font-size="14" font-weight="700" text-anchor="middle">ready · activate()</text>
-<text x="837.0" y="424" fill="#506575" font-size="12" font-weight="400" text-anchor="middle">보관한 페이지 재개</text>
-<rect x="760" y="429" width="42" height="13" rx="3" fill="#f0f4f6" stroke="none"/>
-<text x="781" y="439" fill="#506575" font-size="9" font-weight="700" text-anchor="middle">IDLE</text>
-<rect x="872" y="429" width="42" height="13" rx="3" fill="#f1edf8" stroke="none"/>
-<text x="893" y="439" fill="#694994" font-size="9" font-weight="700" text-anchor="middle">ACTIVE</text>
-<rect x="952" y="170" width="170" height="76" rx="5" fill="#ffffff" stroke="#b6c7d0"/>
-<rect x="960" y="177" width="39" height="14" rx="3" fill="#ecf4fa" stroke="none"/>
-<text x="979.5" y="187" fill="#256092" font-size="9" font-weight="700" text-anchor="middle">DOC</text>
-<text x="1037.0" y="207" fill="#192c3a" font-size="14" font-weight="700" text-anchor="middle">선택 확정</text>
-<text x="1037.0" y="224" fill="#506575" font-size="12" font-weight="400" text-anchor="middle">전환 콜백 호출</text>
-<rect x="960" y="229" width="42" height="13" rx="3" fill="#f0f4f6" stroke="none"/>
-<text x="981" y="239" fill="#506575" font-size="9" font-weight="700" text-anchor="middle">ACTIVE</text>
-<text x="23" y="481" fill="#506575" font-size="11" font-weight="400" text-anchor="start">KEY  대상 문서      ·      OK  가드 통과      ·      IDLE  이전 페이지 비활성      ·      ACTIVE  대상 페이지 활성</text>
+<defs><marker id="document-switch-process-arrow" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto" viewBox="0 0 6 6"><path d="M0 0 L6 3 L0 6 Z" fill="var(--muted,#365948)"/></marker></defs>
+<rect x="16" y="58" width="1132" height="100" rx="0" fill="var(--diagram-lane,#eef5ef)" stroke="none"/>
+<path d="M16 58 H1148" fill="none" stroke="var(--rule,#bed2c3)"/>
+<text x="26" y="103" fill="var(--ink,#142f24)" font-size="13" font-weight="700" text-anchor="start">앱</text>
+<text x="26" y="122" fill="var(--muted,#365948)" font-size="11" font-weight="400" text-anchor="start">문서 선택 요청</text>
+<rect x="16" y="158" width="1132" height="100" rx="0" fill="var(--diagram-paper,#f8fbf8)" stroke="none"/>
+<path d="M16 158 H1148" fill="none" stroke="var(--rule,#bed2c3)"/>
+<text x="26" y="203" fill="var(--ink,#142f24)" font-size="13" font-weight="700" text-anchor="start">Documents</text>
+<text x="26" y="222" fill="var(--muted,#365948)" font-size="11" font-weight="400" text-anchor="start">tab-pages</text>
+<rect x="16" y="258" width="1132" height="100" rx="0" fill="var(--diagram-lane,#eef5ef)" stroke="none"/>
+<path d="M16 258 H1148" fill="none" stroke="var(--rule,#bed2c3)"/>
+<text x="26" y="303" fill="var(--ink,#142f24)" font-size="13" font-weight="700" text-anchor="start">이전 페이지</text>
+<text x="26" y="322" fill="var(--muted,#365948)" font-size="11" font-weight="400" text-anchor="start">CVC 인스턴스</text>
+<rect x="16" y="358" width="1132" height="100" rx="0" fill="var(--diagram-paper,#f8fbf8)" stroke="none"/>
+<path d="M16 358 H1148" fill="none" stroke="var(--rule,#bed2c3)"/>
+<text x="26" y="403" fill="var(--ink,#142f24)" font-size="13" font-weight="700" text-anchor="start">대상 페이지</text>
+<text x="26" y="422" fill="var(--muted,#365948)" font-size="11" font-weight="400" text-anchor="start">보관한 인스턴스</text>
+<path d="M16 458 H1148 M144 58 V458" fill="none" stroke="var(--rule,#bed2c3)"/>
+<rect x="224.0" y="10" width="26" height="18" rx="9" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="237.0" y="23" fill="var(--muted,#365948)" font-size="11" font-weight="700" text-anchor="middle">01</text>
+<text x="237.0" y="46" fill="var(--muted,#365948)" font-size="15" font-weight="700" text-anchor="middle">선택</text>
+<rect x="424.0" y="10" width="26" height="18" rx="9" fill="var(--diagram-ui-fill,#deeee5)" stroke="none"/>
+<text x="437.0" y="23" fill="var(--ui,#085842)" font-size="11" font-weight="700" text-anchor="middle">02</text>
+<text x="437.0" y="46" fill="var(--ui,#085842)" font-size="15" font-weight="700" text-anchor="middle">허용 확인</text>
+<rect x="624.0" y="10" width="26" height="18" rx="9" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="637.0" y="23" fill="var(--muted,#365948)" font-size="11" font-weight="700" text-anchor="middle">03</text>
+<text x="637.0" y="46" fill="var(--muted,#365948)" font-size="15" font-weight="700" text-anchor="middle">비활성화</text>
+<rect x="824.0" y="10" width="26" height="18" rx="9" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="837.0" y="23" fill="var(--muted,#365948)" font-size="11" font-weight="700" text-anchor="middle">04</text>
+<text x="837.0" y="46" fill="var(--muted,#365948)" font-size="15" font-weight="700" text-anchor="middle">활성화</text>
+<rect x="1024.0" y="10" width="26" height="18" rx="9" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="1037.0" y="23" fill="var(--muted,#365948)" font-size="11" font-weight="700" text-anchor="middle">05</text>
+<text x="1037.0" y="46" fill="var(--muted,#365948)" font-size="15" font-weight="700" text-anchor="middle">확정</text>
+<path d="M322 108.0 H329.0 Q337.0 108.0 337.0 116.0 V200.0 Q337.0 208.0 345.0 208.0 H352" stroke="var(--muted,#365948)" stroke-width="1.4" fill="none" marker-end="url(#document-switch-process-arrow)"/>
+<path d="M522 208.0 H529.0 Q537.0 208.0 537.0 216.0 V300.0 Q537.0 308.0 545.0 308.0 H552" stroke="var(--muted,#365948)" stroke-width="1.4" fill="none" marker-end="url(#document-switch-process-arrow)"/>
+<path d="M722 308.0 H729.0 Q737.0 308.0 737.0 316.0 V400.0 Q737.0 408.0 745.0 408.0 H752" stroke="var(--muted,#365948)" stroke-width="1.4" fill="none" marker-end="url(#document-switch-process-arrow)"/>
+<path d="M922 408.0 H929.0 Q937.0 408.0 937.0 400.0 V216.0 Q937.0 208.0 945.0 208.0 H952" stroke="var(--muted,#365948)" stroke-width="1.4" fill="none" marker-end="url(#document-switch-process-arrow)"/>
+<rect x="152" y="70" width="170" height="76" rx="5" fill="#ffffff" stroke="var(--rule,#bed2c3)"/>
+<rect x="160" y="77" width="39" height="14" rx="3" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="179.5" y="87" fill="var(--diagram-app,#385345)" font-size="9" font-weight="700" text-anchor="middle">APP</text>
+<text x="237.0" y="107" fill="var(--ink,#142f24)" font-size="14" font-weight="700" text-anchor="middle">문서 선택</text>
+<text x="237.0" y="124" fill="var(--muted,#365948)" font-size="12" font-weight="400" text-anchor="middle">select(key)</text>
+<rect x="272" y="129" width="42" height="13" rx="3" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="293" y="139" fill="var(--diagram-app,#385345)" font-size="9" font-weight="700" text-anchor="middle">KEY</text>
+<rect x="352" y="170" width="170" height="76" rx="5" fill="#ffffff" stroke="var(--ui,#085842)"/>
+<rect x="360" y="177" width="39" height="14" rx="3" fill="var(--diagram-ui-fill,#deeee5)" stroke="none"/>
+<text x="379.5" y="187" fill="var(--ui,#085842)" font-size="9" font-weight="700" text-anchor="middle">DOC</text>
+<text x="437.0" y="207" fill="var(--ink,#142f24)" font-size="14" font-weight="700" text-anchor="middle">전환 가드 실행</text>
+<text x="437.0" y="224" fill="var(--muted,#365948)" font-size="12" font-weight="400" text-anchor="middle">비활성화 · 활성화</text>
+<rect x="360" y="229" width="42" height="13" rx="3" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="381" y="239" fill="var(--muted,#365948)" font-size="9" font-weight="700" text-anchor="middle">KEY</text>
+<rect x="472" y="229" width="42" height="13" rx="3" fill="var(--diagram-ui-fill,#deeee5)" stroke="none"/>
+<text x="493" y="239" fill="var(--ui,#085842)" font-size="9" font-weight="700" text-anchor="middle">OK</text>
+<rect x="552" y="270" width="170" height="76" rx="5" fill="#ffffff" stroke="var(--rule,#bed2c3)"/>
+<rect x="560" y="277" width="39" height="14" rx="3" fill="var(--diagram-page-fill,#edf2e0)" stroke="none"/>
+<text x="579.5" y="287" fill="var(--page,#325527)" font-size="9" font-weight="700" text-anchor="middle">CVC</text>
+<text x="637.0" y="307" fill="var(--ink,#142f24)" font-size="14" font-weight="700" text-anchor="middle">deactivate()</text>
+<text x="637.0" y="324" fill="var(--muted,#365948)" font-size="12" font-weight="400" text-anchor="middle">이전 페이지에서 나감</text>
+<rect x="560" y="329" width="42" height="13" rx="3" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="581" y="339" fill="var(--muted,#365948)" font-size="9" font-weight="700" text-anchor="middle">OK</text>
+<rect x="672" y="329" width="42" height="13" rx="3" fill="var(--diagram-page-fill,#edf2e0)" stroke="none"/>
+<text x="693" y="339" fill="var(--page,#325527)" font-size="9" font-weight="700" text-anchor="middle">IDLE</text>
+<rect x="752" y="370" width="170" height="76" rx="5" fill="#ffffff" stroke="var(--rule,#bed2c3)"/>
+<rect x="760" y="377" width="39" height="14" rx="3" fill="var(--diagram-page-fill,#edf2e0)" stroke="none"/>
+<text x="779.5" y="387" fill="var(--page,#325527)" font-size="9" font-weight="700" text-anchor="middle">CVC</text>
+<text x="837.0" y="407" fill="var(--ink,#142f24)" font-size="14" font-weight="700" text-anchor="middle">ready · activate()</text>
+<text x="837.0" y="424" fill="var(--muted,#365948)" font-size="12" font-weight="400" text-anchor="middle">보관한 페이지 재개</text>
+<rect x="760" y="429" width="42" height="13" rx="3" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="781" y="439" fill="var(--muted,#365948)" font-size="9" font-weight="700" text-anchor="middle">IDLE</text>
+<rect x="872" y="429" width="42" height="13" rx="3" fill="var(--diagram-page-fill,#edf2e0)" stroke="none"/>
+<text x="893" y="439" fill="var(--page,#325527)" font-size="9" font-weight="700" text-anchor="middle">ACTIVE</text>
+<rect x="952" y="170" width="170" height="76" rx="5" fill="#ffffff" stroke="var(--rule,#bed2c3)"/>
+<rect x="960" y="177" width="39" height="14" rx="3" fill="var(--diagram-ui-fill,#deeee5)" stroke="none"/>
+<text x="979.5" y="187" fill="var(--ui,#085842)" font-size="9" font-weight="700" text-anchor="middle">DOC</text>
+<text x="1037.0" y="207" fill="var(--ink,#142f24)" font-size="14" font-weight="700" text-anchor="middle">선택 확정</text>
+<text x="1037.0" y="224" fill="var(--muted,#365948)" font-size="12" font-weight="400" text-anchor="middle">전환 콜백 호출</text>
+<rect x="960" y="229" width="42" height="13" rx="3" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="981" y="239" fill="var(--muted,#365948)" font-size="9" font-weight="700" text-anchor="middle">ACTIVE</text>
+<text x="23" y="481" fill="var(--muted,#365948)" font-size="11" font-weight="400" text-anchor="start">KEY  대상 문서      ·      OK  가드 통과      ·      IDLE  이전 페이지 비활성      ·      ACTIVE  대상 페이지 활성</text>
 </svg></div><figcaption><strong>유지하던 문서로 전환.</strong> Documents는 활성 페이지를 바꾸기 전에 전환 정책을 확인한다. 대상 페이지가 활성화되면 선택한 키를 확정하고 전환 콜백을 호출한다.</figcaption><p class="scroll-tip">도면을 좌우로 스크롤하면 전체 내용을 볼 수 있다.</p><details class="figure-notes"><summary>도면을 텍스트로 읽기</summary><ul><li>앱이 기존 문서 키를 선택한다.</li><li>Documents는 작업공간과 문서의 비활성화·활성화 가드를 실행한다. 가드가 거부하면 전환을 중단한다.</li><li>이전 페이지는 deactivate()를 실행한다. 인스턴스는 보관할 수 있다.</li><li>보관한 대상 페이지가 ready를 마친 뒤 activate()를 실행한다. 활성화에 실패하면 복원 가능한 이전 페이지를 다시 활성화할 수 있다.</li><li>Documents가 선택한 키를 확정하고 onDeactivate와 onActivate 콜백으로 전환을 알린다.</li></ul></details></figure><dl><dt>문서 페이지의 요청</dt><dd>문서 팩토리의 request는 문서 키와 페이지 인스턴스의 신호를 묶는다. 페이지를 닫거나 재로딩·교체·퇴거하면 이 신호가 취소된다. 비활성 페이지를 유지할 동안에는 요청도 계속될 수 있다.</dd><dt>작업공간 요청</dt><dd>Documents 핸들의 request는 작업공간 수명을 따른다. 바인딩을 dispose하면 작업공간 및 문서의 요청 신호를 모두 취소한다.</dd><dt>진행 상태</dt><dd>Documents는 전달받은 communicator로 요청을 보내고 대기·완료·실패·취소 건수를 센다. 앱이 진행 표시 위치와 입력 차단 여부를 지정한다.</dd></dl></section>
 
 <section class="chapter-section"><h2>근거 자료</h2><ul class="sources"><li><strong>구현 소스</strong> <a href="../../src/ui/popup.ts">ui/popup.ts</a> <a href="../../src/ui/popup-lifetime.ts">ui/popup-lifetime.ts</a> <a href="../../src/ui/tabs.ts">ui/tabs.ts</a> <a href="../../src/ui/tab-pages.ts">ui/tab-pages.ts</a> <a href="../../src/ui/tab-scroll.ts">ui/tab-scroll.ts</a> <a href="../../src/ui/documents.ts">ui/documents.ts</a> <a href="../../src/ui/document-requests.ts">ui/document-requests.ts</a></li><li><strong>설계 근거</strong> <a href="../../wiki/v2/popup.md">openPopup</a> <a href="../../wiki/v2/tabs.md">bindTabs</a> <a href="../../wiki/v2/documents.md">bindDocuments</a></li><li><strong>관련 사례</strong> <a href="../../wiki/v2/page-containers-example.md">CVC pages in main content, Popup, and Tabs</a> <a href="../../wiki/v2/shell-example.md">Application shell in two CVC layouts</a></li></ul><p>examples/vite/의 예제 원본은 보관 커밋 <code>7c1aa18</code>에 있다.</p></section>

@@ -21,120 +21,120 @@
 <section class="chapter-section"><h2>세 가지 공개 API</h2><dl><dt>bindGrid</dt><dd>앱이 작성한 표의 행 템플릿을 Rows에 연결한다. 행 편집·검증, 다중 선택과 체크, 정렬과 필터, 열 크기·순서·표시·고정, 선택적 일괄 붙여넣기와 가상 스크롤을 제공한다.</dd><dt>bindList</dt><dd>목록의 항목 템플릿을 Rows에 연결한다. 읽기 전용이 기본이며, 편집 모드에서는 각 편집 행에 내부 <code>bindRowForm</code>을 붙인다.</dd><dt>bindPagination</dt><dd>기존 페이지 버튼과 상태 표시를 연결한다. 페이지 이동 시 <code>onPage</code>로 요청을 알리고, 앱이 전달한 페이지 상태로 버튼과 안내를 갱신한다.</dd></dl></section>
 <section class="chapter-section"><h2>Grid 내부 모듈</h2><figure><div class="visual" role="region" tabindex="0" aria-label="Grid가 한 페이지를 표시하는 과정" style="--plot:1060px"><svg xmlns="http://www.w3.org/2000/svg" width="1060" height="432" viewBox="0 0 1060 432" role="img" aria-labelledby="collections-projection-title collections-projection-desc" data-diagram-type="process">
 <title id="collections-projection-title">Grid가 한 페이지를 표시하는 과정</title><desc id="collections-projection-desc">Grid는 행 스냅샷을 읽어 필터와 정렬을 적용한 뒤 논리적 페이지를 정한다. DOM에 붙일 행은 렌더링 방식에 따라 달라진다.</desc>
-<defs><marker id="collections-projection-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" viewBox="0 0 7 7"><path d="M0 0 L7 3.5 L0 7 Z" fill="#4d606e"/></marker></defs>
+<defs><marker id="collections-projection-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" viewBox="0 0 7 7"><path d="M0 0 L7 3.5 L0 7 Z" fill="var(--muted,#365948)"/></marker></defs>
 <rect x="0" y="0" width="1060" height="432" rx="0" fill="#ffffff" stroke="none"/>
-<rect x="20" y="64" width="1020" height="108" rx="0" fill="#eaf5f1" stroke="none"/>
-<rect x="20" y="64" width="4" height="108" rx="0" fill="#146959" stroke="none"/>
-<rect x="24" y="64" width="1016" height="1" rx="0" fill="#d9dedc" stroke="none"/>
-<text x="38" y="123.0" text-anchor="start" font-size="14" fill="#146959" font-weight="700">Rows</text>
-<rect x="20" y="172" width="1020" height="108" rx="0" fill="#fbfcfd" stroke="none"/>
-<rect x="20" y="172" width="4" height="108" rx="0" fill="#245a90" stroke="none"/>
-<rect x="24" y="172" width="1016" height="1" rx="0" fill="#d9dedc" stroke="none"/>
-<text x="38" y="231.0" text-anchor="start" font-size="14" fill="#245a90" font-weight="700">Grid</text>
-<rect x="20" y="280" width="1020" height="108" rx="0" fill="#f2eff8" stroke="none"/>
-<rect x="20" y="280" width="4" height="108" rx="0" fill="#504a70" stroke="none"/>
-<rect x="24" y="280" width="1016" height="1" rx="0" fill="#d9dedc" stroke="none"/>
-<text x="38" y="339.0" text-anchor="start" font-size="14" fill="#504a70" font-weight="700">브라우저 DOM</text>
-<rect x="20" y="388" width="1020" height="1" rx="0" fill="#d9dedc" stroke="none"/>
-<rect x="152" y="64" width="1" height="324" rx="0" fill="#d9dedc" stroke="none"/>
-<rect x="238.0" y="14" width="20" height="20" rx="10" fill="#e9eff4" stroke="none"/>
-<text x="248.0" y="29" text-anchor="middle" font-size="12" fill="#245a90" font-weight="700">1</text>
-<text x="248.0" y="51" text-anchor="middle" font-size="13" fill="#4d606e" font-weight="700">읽기</text>
-<rect x="414.0" y="14" width="20" height="20" rx="10" fill="#e9eff4" stroke="none"/>
-<text x="424.0" y="29" text-anchor="middle" font-size="12" fill="#245a90" font-weight="700">2</text>
-<text x="424.0" y="51" text-anchor="middle" font-size="13" fill="#4d606e" font-weight="700">필터</text>
-<rect x="590.0" y="14" width="20" height="20" rx="10" fill="#e9eff4" stroke="none"/>
-<text x="600.0" y="29" text-anchor="middle" font-size="12" fill="#245a90" font-weight="700">3</text>
-<text x="600.0" y="51" text-anchor="middle" font-size="13" fill="#4d606e" font-weight="700">정렬</text>
-<rect x="766.0" y="14" width="20" height="20" rx="10" fill="#e9eff4" stroke="none"/>
-<text x="776.0" y="29" text-anchor="middle" font-size="12" fill="#245a90" font-weight="700">4</text>
-<text x="776.0" y="51" text-anchor="middle" font-size="13" fill="#4d606e" font-weight="700">페이지</text>
-<rect x="942.0" y="14" width="20" height="20" rx="10" fill="#245a90" stroke="none"/>
+<rect x="20" y="64" width="1020" height="108" rx="0" fill="var(--diagram-data-fill,#e1efdb)" stroke="none"/>
+<rect x="20" y="64" width="4" height="108" rx="0" fill="var(--data,#286336)" stroke="none"/>
+<rect x="24" y="64" width="1016" height="1" rx="0" fill="var(--rule,#bed2c3)" stroke="none"/>
+<text x="38" y="123.0" text-anchor="start" font-size="14" fill="var(--data,#286336)" font-weight="700">Rows</text>
+<rect x="20" y="172" width="1020" height="108" rx="0" fill="var(--diagram-paper,#f8fbf8)" stroke="none"/>
+<rect x="20" y="172" width="4" height="108" rx="0" fill="var(--ui,#085842)" stroke="none"/>
+<rect x="24" y="172" width="1016" height="1" rx="0" fill="var(--rule,#bed2c3)" stroke="none"/>
+<text x="38" y="231.0" text-anchor="start" font-size="14" fill="var(--ui,#085842)" font-weight="700">Grid</text>
+<rect x="20" y="280" width="1020" height="108" rx="0" fill="var(--diagram-page-fill,#edf2e0)" stroke="none"/>
+<rect x="20" y="280" width="4" height="108" rx="0" fill="var(--page,#325527)" stroke="none"/>
+<rect x="24" y="280" width="1016" height="1" rx="0" fill="var(--rule,#bed2c3)" stroke="none"/>
+<text x="38" y="339.0" text-anchor="start" font-size="14" fill="var(--page,#325527)" font-weight="700">브라우저 DOM</text>
+<rect x="20" y="388" width="1020" height="1" rx="0" fill="var(--rule,#bed2c3)" stroke="none"/>
+<rect x="152" y="64" width="1" height="324" rx="0" fill="var(--rule,#bed2c3)" stroke="none"/>
+<rect x="238.0" y="14" width="20" height="20" rx="10" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="248.0" y="29" text-anchor="middle" font-size="12" fill="var(--ui,#085842)" font-weight="700">1</text>
+<text x="248.0" y="51" text-anchor="middle" font-size="13" fill="var(--muted,#365948)" font-weight="700">읽기</text>
+<rect x="414.0" y="14" width="20" height="20" rx="10" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="424.0" y="29" text-anchor="middle" font-size="12" fill="var(--ui,#085842)" font-weight="700">2</text>
+<text x="424.0" y="51" text-anchor="middle" font-size="13" fill="var(--muted,#365948)" font-weight="700">필터</text>
+<rect x="590.0" y="14" width="20" height="20" rx="10" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="600.0" y="29" text-anchor="middle" font-size="12" fill="var(--ui,#085842)" font-weight="700">3</text>
+<text x="600.0" y="51" text-anchor="middle" font-size="13" fill="var(--muted,#365948)" font-weight="700">정렬</text>
+<rect x="766.0" y="14" width="20" height="20" rx="10" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="776.0" y="29" text-anchor="middle" font-size="12" fill="var(--ui,#085842)" font-weight="700">4</text>
+<text x="776.0" y="51" text-anchor="middle" font-size="13" fill="var(--muted,#365948)" font-weight="700">페이지</text>
+<rect x="942.0" y="14" width="20" height="20" rx="10" fill="var(--ui,#085842)" stroke="none"/>
 <text x="952.0" y="29" text-anchor="middle" font-size="12" fill="#ffffff" font-weight="700">5</text>
-<text x="952.0" y="51" text-anchor="middle" font-size="13" fill="#4d606e" font-weight="700">DOM 배치</text>
-<text x="28" y="414" text-anchor="start" font-size="13" fill="#4d606e" font-weight="400">IN / OUT은 단계 사이에 전달하는 데이터를 뜻한다.</text>
-<path d="M326.0,118.0 H328.0 Q336.0,118.0 336.0,126.0 V218.0 Q336.0,226.0 344.0,226.0 H346.0" stroke="#4d606e" fill="none" stroke-width="1.4" marker-end="url(#collections-projection-arrow)"/>
-<path d="M502.0,226.0 H522.0" stroke="#4d606e" fill="none" stroke-width="1.4" marker-end="url(#collections-projection-arrow)"/>
-<path d="M678.0,226.0 H698.0" stroke="#4d606e" fill="none" stroke-width="1.4" marker-end="url(#collections-projection-arrow)"/>
-<path d="M854.0,226.0 H856.0 Q864.0,226.0 864.0,234.0 V326.0 Q864.0,334.0 872.0,334.0 H874.0" stroke="#4d606e" fill="none" stroke-width="1.4" marker-end="url(#collections-projection-arrow)"/>
-<rect x="170.0" y="81.0" width="156" height="74" rx="7" fill="#ffffff" stroke="#146959"/>
-<text x="248.0" y="105.0" text-anchor="middle" font-size="14" fill="#146959" font-weight="700">스냅샷 제공</text>
-<text x="248.0" y="124.0" text-anchor="middle" font-size="12" fill="#4d606e" font-weight="400">Rows.entries()</text>
-<text x="318.0" y="143.0" text-anchor="end" font-size="10" fill="#146959" font-weight="700">OUT · 전체 후보</text>
-<rect x="346.0" y="189.0" width="156" height="74" rx="7" fill="#ffffff" stroke="#245a90"/>
-<text x="424.0" y="213.0" text-anchor="middle" font-size="14" fill="#245a90" font-weight="700">조건에 맞는 행 선택</text>
-<text x="424.0" y="232.0" text-anchor="middle" font-size="12" fill="#4d606e" font-weight="400">행 상태와 원값</text>
-<text x="354.0" y="251.0" text-anchor="start" font-size="10" fill="#245a90" font-weight="700">IN · 후보</text>
-<text x="494.0" y="251.0" text-anchor="end" font-size="10" fill="#245a90" font-weight="700">OUT · 필터 결과</text>
-<rect x="522.0" y="189.0" width="156" height="74" rx="7" fill="#ffffff" stroke="#245a90"/>
-<text x="600.0" y="213.0" text-anchor="middle" font-size="14" fill="#245a90" font-weight="700">필터 결과 정렬</text>
-<text x="600.0" y="232.0" text-anchor="middle" font-size="12" fill="#4d606e" font-weight="400">설정한 비교 함수</text>
-<text x="530.0" y="251.0" text-anchor="start" font-size="10" fill="#245a90" font-weight="700">IN · 필터 결과</text>
-<text x="670.0" y="251.0" text-anchor="end" font-size="10" fill="#245a90" font-weight="700">OUT · 정렬 결과</text>
-<rect x="698.0" y="189.0" width="156" height="74" rx="7" fill="#ffffff" stroke="#245a90"/>
-<text x="776.0" y="213.0" text-anchor="middle" font-size="14" fill="#245a90" font-weight="700">현재 페이지 결정</text>
-<text x="776.0" y="232.0" text-anchor="middle" font-size="12" fill="#4d606e" font-weight="400">로컬 페이징 사용 시</text>
-<text x="706.0" y="251.0" text-anchor="start" font-size="10" fill="#245a90" font-weight="700">IN · 정렬 결과</text>
-<text x="846.0" y="251.0" text-anchor="end" font-size="10" fill="#245a90" font-weight="700">OUT · 페이지</text>
-<rect x="874.0" y="297.0" width="156" height="74" rx="7" fill="#ffffff" stroke="#504a70"/>
-<text x="952.0" y="321.0" text-anchor="middle" font-size="14" fill="#504a70" font-weight="700">DOM에 표 행 배치</text>
-<text x="952.0" y="340.0" text-anchor="middle" font-size="12" fill="#4d606e" font-weight="400">행 템플릿</text>
-<text x="882.0" y="359.0" text-anchor="start" font-size="10" fill="#504a70" font-weight="700">IN · 페이지</text>
+<text x="952.0" y="51" text-anchor="middle" font-size="13" fill="var(--muted,#365948)" font-weight="700">DOM 배치</text>
+<text x="28" y="414" text-anchor="start" font-size="13" fill="var(--muted,#365948)" font-weight="400">IN / OUT은 단계 사이에 전달하는 데이터를 뜻한다.</text>
+<path d="M326.0,118.0 H328.0 Q336.0,118.0 336.0,126.0 V218.0 Q336.0,226.0 344.0,226.0 H346.0" stroke="var(--muted,#365948)" fill="none" stroke-width="1.4" marker-end="url(#collections-projection-arrow)"/>
+<path d="M502.0,226.0 H522.0" stroke="var(--muted,#365948)" fill="none" stroke-width="1.4" marker-end="url(#collections-projection-arrow)"/>
+<path d="M678.0,226.0 H698.0" stroke="var(--muted,#365948)" fill="none" stroke-width="1.4" marker-end="url(#collections-projection-arrow)"/>
+<path d="M854.0,226.0 H856.0 Q864.0,226.0 864.0,234.0 V326.0 Q864.0,334.0 872.0,334.0 H874.0" stroke="var(--muted,#365948)" fill="none" stroke-width="1.4" marker-end="url(#collections-projection-arrow)"/>
+<rect x="170.0" y="81.0" width="156" height="74" rx="7" fill="#ffffff" stroke="var(--data,#286336)"/>
+<text x="248.0" y="105.0" text-anchor="middle" font-size="14" fill="var(--data,#286336)" font-weight="700">스냅샷 제공</text>
+<text x="248.0" y="124.0" text-anchor="middle" font-size="12" fill="var(--muted,#365948)" font-weight="400">Rows.entries()</text>
+<text x="318.0" y="143.0" text-anchor="end" font-size="10" fill="var(--data,#286336)" font-weight="700">OUT · 전체 후보</text>
+<rect x="346.0" y="189.0" width="156" height="74" rx="7" fill="#ffffff" stroke="var(--ui,#085842)"/>
+<text x="424.0" y="213.0" text-anchor="middle" font-size="14" fill="var(--ui,#085842)" font-weight="700">조건에 맞는 행 선택</text>
+<text x="424.0" y="232.0" text-anchor="middle" font-size="12" fill="var(--muted,#365948)" font-weight="400">행 상태와 원값</text>
+<text x="354.0" y="251.0" text-anchor="start" font-size="10" fill="var(--ui,#085842)" font-weight="700">IN · 후보</text>
+<text x="494.0" y="251.0" text-anchor="end" font-size="10" fill="var(--ui,#085842)" font-weight="700">OUT · 필터 결과</text>
+<rect x="522.0" y="189.0" width="156" height="74" rx="7" fill="#ffffff" stroke="var(--ui,#085842)"/>
+<text x="600.0" y="213.0" text-anchor="middle" font-size="14" fill="var(--ui,#085842)" font-weight="700">필터 결과 정렬</text>
+<text x="600.0" y="232.0" text-anchor="middle" font-size="12" fill="var(--muted,#365948)" font-weight="400">설정한 비교 함수</text>
+<text x="530.0" y="251.0" text-anchor="start" font-size="10" fill="var(--ui,#085842)" font-weight="700">IN · 필터 결과</text>
+<text x="670.0" y="251.0" text-anchor="end" font-size="10" fill="var(--ui,#085842)" font-weight="700">OUT · 정렬 결과</text>
+<rect x="698.0" y="189.0" width="156" height="74" rx="7" fill="#ffffff" stroke="var(--ui,#085842)"/>
+<text x="776.0" y="213.0" text-anchor="middle" font-size="14" fill="var(--ui,#085842)" font-weight="700">현재 페이지 결정</text>
+<text x="776.0" y="232.0" text-anchor="middle" font-size="12" fill="var(--muted,#365948)" font-weight="400">로컬 페이징 사용 시</text>
+<text x="706.0" y="251.0" text-anchor="start" font-size="10" fill="var(--ui,#085842)" font-weight="700">IN · 정렬 결과</text>
+<text x="846.0" y="251.0" text-anchor="end" font-size="10" fill="var(--ui,#085842)" font-weight="700">OUT · 페이지</text>
+<rect x="874.0" y="297.0" width="156" height="74" rx="7" fill="#ffffff" stroke="var(--page,#325527)"/>
+<text x="952.0" y="321.0" text-anchor="middle" font-size="14" fill="var(--page,#325527)" font-weight="700">DOM에 표 행 배치</text>
+<text x="952.0" y="340.0" text-anchor="middle" font-size="12" fill="var(--muted,#365948)" font-weight="400">행 템플릿</text>
+<text x="882.0" y="359.0" text-anchor="start" font-size="10" fill="var(--page,#325527)" font-weight="700">IN · 페이지</text>
 </svg></div><figcaption><strong>Grid가 한 페이지를 표시하는 과정.</strong> Grid는 행 스냅샷을 읽어 필터와 정렬을 적용한 뒤 논리적 페이지를 정한다. DOM에 붙일 행은 렌더링 방식에 따라 달라진다.</figcaption><p class="scroll-tip">도면을 좌우로 스크롤하면 전체 내용을 볼 수 있다.</p><details class="figure-notes"><summary>도면을 텍스트로 읽기</summary><ul><li>Rows는 행 식별자, 상태, 원값을 담은 스냅샷을 제공한다.</li><li>Grid는 행 상태, 앱 필터, 열 필터를 적용한다. 비교 함수를 설정한 경우 결과를 정렬한다.</li><li>로컬 페이징을 켜면 Grid는 요청한 페이지를 유효 범위로 조정하고 해당 구간을 선택한다. 로컬 페이징을 끄면 필터 결과 전체를 사용한다.</li><li>Grid는 행 템플릿을 바인딩하고 렌더링 방식에 따라 표 행을 DOM에 배치한다.</li></ul></details></figure><dl><dt>표 구조와 크기</dt><dd><code>grid-columns</code>가 열 구성을 관리하고 <code>grid-row-blocks</code>가 여러 <code>&lt;tr&gt;</code>로 된 한 레코드를 다룬다. <code>grid-height</code>는 앱이 작성한 높이 조절 버튼과 스크롤 영역을 연결한다.</dd><dt>행 필터와 선택</dt><dd><code>grid-filters</code>는 원값으로 필터를 적용하고 선택지별 행 수를 계산한다. <code>grid-selection</code>은 Grid와 List의 활성 행, 선택 집합, 체크 집합을 관리한다.</dd><dt>일괄 편집과 자원 정리</dt><dd><code>grid-paste</code>에서 붙여넣은 셀을 읽는다. Grid가 대상과 값을 검사한 뒤 <code>Rows.setMany</code>로 반영한다. <code>grid-hooks</code>는 행 콜백이 등록한 자원을 정리한다.</dd><dt>가상 스크롤</dt><dd><code>grid-viewport</code>가 행 높이를 측정해 렌더링 범위를 정한다. 화면 밖 행이 차지할 높이는 여백 요소로 유지한다.</dd></dl></section>
 <section class="chapter-section"><h2>스크롤과 렌더링</h2><p>Grid와 List의 논리적 페이지는 행 집합을 뜻한다. 실제 DOM에 붙은 행 수는 렌더링 방식에 따라 달라진다. 위키의 그룹 헤더와 CSS 고정 열 사례에서는 앱이 표 구조, 배경과 겹침 순서를 작성한다.</p><figure><div class="visual" role="region" tabindex="0" aria-label="Grid 가상 스크롤과 List 점진 렌더링" style="--plot:1060px"><svg xmlns="http://www.w3.org/2000/svg" width="1060" height="324" viewBox="0 0 1060 324" role="img" aria-labelledby="collections-rendering-title collections-rendering-desc" data-diagram-type="process">
 <title id="collections-rendering-title">Grid 가상 스크롤과 List 점진 렌더링</title><desc id="collections-rendering-desc">Grid는 스크롤 영역에 맞춰 DOM의 행을 교체한다. List는 현재 페이지에 앞서 배치한 행을 유지하며 다음 묶음을 추가한다.</desc>
-<defs><marker id="collections-rendering-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" viewBox="0 0 7 7"><path d="M0 0 L7 3.5 L0 7 Z" fill="#4d606e"/></marker></defs>
+<defs><marker id="collections-rendering-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" viewBox="0 0 7 7"><path d="M0 0 L7 3.5 L0 7 Z" fill="var(--muted,#365948)"/></marker></defs>
 <rect x="0" y="0" width="1060" height="324" rx="0" fill="#ffffff" stroke="none"/>
-<rect x="20" y="64" width="1020" height="108" rx="0" fill="#eef4fc" stroke="none"/>
-<rect x="20" y="64" width="4" height="108" rx="0" fill="#245a90" stroke="none"/>
-<rect x="24" y="64" width="1016" height="1" rx="0" fill="#d9dedc" stroke="none"/>
-<text x="38" y="123.0" text-anchor="start" font-size="14" fill="#245a90" font-weight="700">Grid 가상화</text>
-<rect x="20" y="172" width="1020" height="108" rx="0" fill="#fbfcfd" stroke="none"/>
-<rect x="20" y="172" width="4" height="108" rx="0" fill="#5e4786" stroke="none"/>
-<rect x="24" y="172" width="1016" height="1" rx="0" fill="#d9dedc" stroke="none"/>
-<text x="38" y="231.0" text-anchor="start" font-size="14" fill="#5e4786" font-weight="700">List 점진 렌더링</text>
-<rect x="20" y="280" width="1020" height="1" rx="0" fill="#d9dedc" stroke="none"/>
-<rect x="152" y="64" width="1" height="216" rx="0" fill="#d9dedc" stroke="none"/>
-<rect x="296.5" y="14" width="20" height="20" rx="10" fill="#e9eff4" stroke="none"/>
-<text x="306.5" y="29" text-anchor="middle" font-size="12" fill="#245a90" font-weight="700">1</text>
-<text x="306.5" y="51" text-anchor="middle" font-size="13" fill="#4d606e" font-weight="700">시작 조건</text>
-<rect x="589.5" y="14" width="20" height="20" rx="10" fill="#e9eff4" stroke="none"/>
-<text x="599.5" y="29" text-anchor="middle" font-size="12" fill="#245a90" font-weight="700">2</text>
-<text x="599.5" y="51" text-anchor="middle" font-size="13" fill="#4d606e" font-weight="700">대상 행 결정</text>
-<rect x="882.5" y="14" width="20" height="20" rx="10" fill="#245a90" stroke="none"/>
+<rect x="20" y="64" width="1020" height="108" rx="0" fill="var(--diagram-ui-fill,#deeee5)" stroke="none"/>
+<rect x="20" y="64" width="4" height="108" rx="0" fill="var(--ui,#085842)" stroke="none"/>
+<rect x="24" y="64" width="1016" height="1" rx="0" fill="var(--rule,#bed2c3)" stroke="none"/>
+<text x="38" y="123.0" text-anchor="start" font-size="14" fill="var(--ui,#085842)" font-weight="700">Grid 가상화</text>
+<rect x="20" y="172" width="1020" height="108" rx="0" fill="var(--diagram-paper,#f8fbf8)" stroke="none"/>
+<rect x="20" y="172" width="4" height="108" rx="0" fill="var(--page,#325527)" stroke="none"/>
+<rect x="24" y="172" width="1016" height="1" rx="0" fill="var(--rule,#bed2c3)" stroke="none"/>
+<text x="38" y="231.0" text-anchor="start" font-size="14" fill="var(--page,#325527)" font-weight="700">List 점진 렌더링</text>
+<rect x="20" y="280" width="1020" height="1" rx="0" fill="var(--rule,#bed2c3)" stroke="none"/>
+<rect x="152" y="64" width="1" height="216" rx="0" fill="var(--rule,#bed2c3)" stroke="none"/>
+<rect x="296.5" y="14" width="20" height="20" rx="10" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="306.5" y="29" text-anchor="middle" font-size="12" fill="var(--ui,#085842)" font-weight="700">1</text>
+<text x="306.5" y="51" text-anchor="middle" font-size="13" fill="var(--muted,#365948)" font-weight="700">시작 조건</text>
+<rect x="589.5" y="14" width="20" height="20" rx="10" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="599.5" y="29" text-anchor="middle" font-size="12" fill="var(--ui,#085842)" font-weight="700">2</text>
+<text x="599.5" y="51" text-anchor="middle" font-size="13" fill="var(--muted,#365948)" font-weight="700">대상 행 결정</text>
+<rect x="882.5" y="14" width="20" height="20" rx="10" fill="var(--ui,#085842)" stroke="none"/>
 <text x="892.5" y="29" text-anchor="middle" font-size="12" fill="#ffffff" font-weight="700">3</text>
-<text x="892.5" y="51" text-anchor="middle" font-size="13" fill="#4d606e" font-weight="700">DOM 갱신</text>
-<text x="28" y="306" text-anchor="start" font-size="13" fill="#4d606e" font-weight="400">IN / OUT은 단계 사이에 전달하는 데이터를 뜻한다.</text>
-<path d="M408.5,118.0 H497.5" stroke="#4d606e" fill="none" stroke-width="1.4" marker-end="url(#collections-rendering-arrow)"/>
-<path d="M701.5,118.0 H790.5" stroke="#4d606e" fill="none" stroke-width="1.4" marker-end="url(#collections-rendering-arrow)"/>
-<path d="M408.5,226.0 H497.5" stroke="#4d606e" fill="none" stroke-width="1.4" marker-end="url(#collections-rendering-arrow)"/>
-<path d="M701.5,226.0 H790.5" stroke="#4d606e" fill="none" stroke-width="1.4" marker-end="url(#collections-rendering-arrow)"/>
-<rect x="204.5" y="81.0" width="204" height="74" rx="7" fill="#ffffff" stroke="#245a90"/>
-<text x="306.5" y="105.0" text-anchor="middle" font-size="14" fill="#245a90" font-weight="700">스크롤 또는 크기 변경</text>
-<text x="306.5" y="124.0" text-anchor="middle" font-size="12" fill="#4d606e" font-weight="400">현재 논리적 페이지에서 계산</text>
-<text x="400.5" y="143.0" text-anchor="end" font-size="10" fill="#245a90" font-weight="700">OUT · 화면 위치</text>
-<rect x="497.5" y="81.0" width="204" height="74" rx="7" fill="#ffffff" stroke="#245a90"/>
-<text x="599.5" y="105.0" text-anchor="middle" font-size="14" fill="#245a90" font-weight="700">화면에 걸치는 범위 계산</text>
-<text x="599.5" y="124.0" text-anchor="middle" font-size="12" fill="#4d606e" font-weight="400">앞뒤 버퍼 포함</text>
-<text x="505.5" y="143.0" text-anchor="start" font-size="10" fill="#245a90" font-weight="700">IN · 화면 위치</text>
-<text x="693.5" y="143.0" text-anchor="end" font-size="10" fill="#245a90" font-weight="700">OUT · 행 범위</text>
-<rect x="790.5" y="81.0" width="204" height="74" rx="7" fill="#ffffff" stroke="#245a90"/>
-<text x="892.5" y="105.0" text-anchor="middle" font-size="14" fill="#245a90" font-weight="700">DOM의 행 교체</text>
-<text x="892.5" y="124.0" text-anchor="middle" font-size="12" fill="#4d606e" font-weight="400">여백 요소로 높이 유지</text>
-<text x="798.5" y="143.0" text-anchor="start" font-size="10" fill="#245a90" font-weight="700">IN · 행 범위</text>
-<rect x="204.5" y="189.0" width="204" height="74" rx="7" fill="#ffffff" stroke="#5e4786"/>
-<text x="306.5" y="213.0" text-anchor="middle" font-size="14" fill="#5e4786" font-weight="700">다음 묶음 요청</text>
-<text x="306.5" y="232.0" text-anchor="middle" font-size="12" fill="#4d606e" font-weight="400">스크롤 또는 renderMore()</text>
-<text x="400.5" y="251.0" text-anchor="end" font-size="10" fill="#5e4786" font-weight="700">OUT · 요청</text>
-<rect x="497.5" y="189.0" width="204" height="74" rx="7" fill="#ffffff" stroke="#5e4786"/>
-<text x="599.5" y="213.0" text-anchor="middle" font-size="14" fill="#5e4786" font-weight="700">다음 행 묶음 선택</text>
-<text x="599.5" y="232.0" text-anchor="middle" font-size="12" fill="#4d606e" font-weight="400">현재 논리적 페이지에서 선택</text>
-<text x="505.5" y="251.0" text-anchor="start" font-size="10" fill="#5e4786" font-weight="700">IN · 요청</text>
-<text x="693.5" y="251.0" text-anchor="end" font-size="10" fill="#5e4786" font-weight="700">OUT · 행 묶음</text>
-<rect x="790.5" y="189.0" width="204" height="74" rx="7" fill="#ffffff" stroke="#5e4786"/>
-<text x="892.5" y="213.0" text-anchor="middle" font-size="14" fill="#5e4786" font-weight="700">목록에 행 추가</text>
-<text x="892.5" y="232.0" text-anchor="middle" font-size="12" fill="#4d606e" font-weight="400">앞서 배치한 행 유지</text>
-<text x="798.5" y="251.0" text-anchor="start" font-size="10" fill="#5e4786" font-weight="700">IN · 행 묶음</text>
+<text x="892.5" y="51" text-anchor="middle" font-size="13" fill="var(--muted,#365948)" font-weight="700">DOM 갱신</text>
+<text x="28" y="306" text-anchor="start" font-size="13" fill="var(--muted,#365948)" font-weight="400">IN / OUT은 단계 사이에 전달하는 데이터를 뜻한다.</text>
+<path d="M408.5,118.0 H497.5" stroke="var(--muted,#365948)" fill="none" stroke-width="1.4" marker-end="url(#collections-rendering-arrow)"/>
+<path d="M701.5,118.0 H790.5" stroke="var(--muted,#365948)" fill="none" stroke-width="1.4" marker-end="url(#collections-rendering-arrow)"/>
+<path d="M408.5,226.0 H497.5" stroke="var(--muted,#365948)" fill="none" stroke-width="1.4" marker-end="url(#collections-rendering-arrow)"/>
+<path d="M701.5,226.0 H790.5" stroke="var(--muted,#365948)" fill="none" stroke-width="1.4" marker-end="url(#collections-rendering-arrow)"/>
+<rect x="204.5" y="81.0" width="204" height="74" rx="7" fill="#ffffff" stroke="var(--ui,#085842)"/>
+<text x="306.5" y="105.0" text-anchor="middle" font-size="14" fill="var(--ui,#085842)" font-weight="700">스크롤 또는 크기 변경</text>
+<text x="306.5" y="124.0" text-anchor="middle" font-size="12" fill="var(--muted,#365948)" font-weight="400">현재 논리적 페이지에서 계산</text>
+<text x="400.5" y="143.0" text-anchor="end" font-size="10" fill="var(--ui,#085842)" font-weight="700">OUT · 화면 위치</text>
+<rect x="497.5" y="81.0" width="204" height="74" rx="7" fill="#ffffff" stroke="var(--ui,#085842)"/>
+<text x="599.5" y="105.0" text-anchor="middle" font-size="14" fill="var(--ui,#085842)" font-weight="700">화면에 걸치는 범위 계산</text>
+<text x="599.5" y="124.0" text-anchor="middle" font-size="12" fill="var(--muted,#365948)" font-weight="400">앞뒤 버퍼 포함</text>
+<text x="505.5" y="143.0" text-anchor="start" font-size="10" fill="var(--ui,#085842)" font-weight="700">IN · 화면 위치</text>
+<text x="693.5" y="143.0" text-anchor="end" font-size="10" fill="var(--ui,#085842)" font-weight="700">OUT · 행 범위</text>
+<rect x="790.5" y="81.0" width="204" height="74" rx="7" fill="#ffffff" stroke="var(--ui,#085842)"/>
+<text x="892.5" y="105.0" text-anchor="middle" font-size="14" fill="var(--ui,#085842)" font-weight="700">DOM의 행 교체</text>
+<text x="892.5" y="124.0" text-anchor="middle" font-size="12" fill="var(--muted,#365948)" font-weight="400">여백 요소로 높이 유지</text>
+<text x="798.5" y="143.0" text-anchor="start" font-size="10" fill="var(--ui,#085842)" font-weight="700">IN · 행 범위</text>
+<rect x="204.5" y="189.0" width="204" height="74" rx="7" fill="#ffffff" stroke="var(--page,#325527)"/>
+<text x="306.5" y="213.0" text-anchor="middle" font-size="14" fill="var(--page,#325527)" font-weight="700">다음 묶음 요청</text>
+<text x="306.5" y="232.0" text-anchor="middle" font-size="12" fill="var(--muted,#365948)" font-weight="400">스크롤 또는 renderMore()</text>
+<text x="400.5" y="251.0" text-anchor="end" font-size="10" fill="var(--page,#325527)" font-weight="700">OUT · 요청</text>
+<rect x="497.5" y="189.0" width="204" height="74" rx="7" fill="#ffffff" stroke="var(--page,#325527)"/>
+<text x="599.5" y="213.0" text-anchor="middle" font-size="14" fill="var(--page,#325527)" font-weight="700">다음 행 묶음 선택</text>
+<text x="599.5" y="232.0" text-anchor="middle" font-size="12" fill="var(--muted,#365948)" font-weight="400">현재 논리적 페이지에서 선택</text>
+<text x="505.5" y="251.0" text-anchor="start" font-size="10" fill="var(--page,#325527)" font-weight="700">IN · 요청</text>
+<text x="693.5" y="251.0" text-anchor="end" font-size="10" fill="var(--page,#325527)" font-weight="700">OUT · 행 묶음</text>
+<rect x="790.5" y="189.0" width="204" height="74" rx="7" fill="#ffffff" stroke="var(--page,#325527)"/>
+<text x="892.5" y="213.0" text-anchor="middle" font-size="14" fill="var(--page,#325527)" font-weight="700">목록에 행 추가</text>
+<text x="892.5" y="232.0" text-anchor="middle" font-size="12" fill="var(--muted,#365948)" font-weight="400">앞서 배치한 행 유지</text>
+<text x="798.5" y="251.0" text-anchor="start" font-size="10" fill="var(--page,#325527)" font-weight="700">IN · 행 묶음</text>
 </svg></div><figcaption><strong>Grid 가상 스크롤과 List 점진 렌더링.</strong> Grid는 스크롤 영역에 맞춰 DOM의 행을 교체한다. List는 현재 페이지에 앞서 배치한 행을 유지하며 다음 묶음을 추가한다.</figcaption><p class="scroll-tip">도면을 좌우로 스크롤하면 전체 내용을 볼 수 있다.</p><details class="figure-notes"><summary>도면을 텍스트로 읽기</summary><ul><li>Grid 가상화를 켜면 스크롤 또는 크기 변경에 맞춰 화면에 배치할 범위를 계산한다. 범위 밖의 행은 제거하고 여백 요소로 높이를 유지한다.</li><li>List 점진 렌더링을 켜면 스크롤 조건을 충족하거나 renderMore()를 호출할 때 현재 페이지의 다음 묶음을 붙인다. 앞서 배치한 행은 DOM에 남는다.</li></ul></details></figure></section>
 
 <section class="chapter-section"><h2>근거 자료</h2><ul class="sources"><li><strong>구현 소스</strong> <a href="../../src/ui/grid.ts">ui/grid.ts</a> <a href="../../src/ui/grid-columns.ts">ui/grid-columns.ts</a> <a href="../../src/ui/grid-filters.ts">ui/grid-filters.ts</a> <a href="../../src/ui/grid-height.ts">ui/grid-height.ts</a> <a href="../../src/ui/grid-hooks.ts">ui/grid-hooks.ts</a> <a href="../../src/ui/grid-paste.ts">ui/grid-paste.ts</a> <a href="../../src/ui/grid-row-blocks.ts">ui/grid-row-blocks.ts</a> <a href="../../src/ui/grid-selection.ts">ui/grid-selection.ts</a> <a href="../../src/ui/grid-viewport.ts">ui/grid-viewport.ts</a> <a href="../../src/ui/list.ts">ui/list.ts</a> <a href="../../src/ui/pagination.ts">ui/pagination.ts</a></li><li><strong>설계 근거</strong> <a href="../../wiki/v2/grid.md">bindGrid</a> <a href="../../wiki/v2/list.md">bindList</a> <a href="../../wiki/v2/pagination.md">bindPagination</a> <a href="../../wiki/v2/grid-compositions.md">Grid compositions</a></li><li><strong>관련 사례</strong> <a href="../../wiki/v2/grid-demo.md">Interactive Grid contract demo</a> <a href="../../wiki/v2/advanced-grid-example.md">Authored advanced Grid in two layouts</a></li></ul><p>examples/vite/의 예제 원본은 보관 커밋 <code>7c1aa18</code>에 있다.</p></section>

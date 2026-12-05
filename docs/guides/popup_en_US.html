@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open a CVC page in Popup · Natural-JS 2.0</title>
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="alternate" hreflang="ko-KR" href="popup_ko_KR.html">
+<!-- English source document. -->
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="band"><a class="brand" href="../index_en_US.html">Natural-JS 2.0</a><nav class="locale" aria-label="Language"><span lang="en-US" aria-current="page">English</span><a lang="ko-KR" hreflang="ko-KR" href="popup_ko_KR.html">한국어</a></nav></div></header>
+<div class="layout">
+<nav class="sidebar" aria-label="User guides"><h2>User guides</h2><ol><li><a href="index_en_US.html"><span class="number"></span><span>User guides</span></a></li><li><a href="getting-started_en_US.html"><span class="number">01</span><span>Getting started</span></a></li><li><a href="framework-error_en_US.html"><span class="number">02</span><span>Handle framework errors</span></a></li><li><a href="page_en_US.html"><span class="number">03</span><span>Mount and dispose a CVC page</span></a></li><li><a href="data_en_US.html"><span class="number">04</span><span>Work with Rows and changes</span></a></li><li><a href="comm_en_US.html"><span class="number">05</span><span>Load and save over HTTP</span></a></li><li><a href="form_en_US.html"><span class="number">06</span><span>Edit a record with Form</span></a></li><li><a href="rules_en_US.html"><span class="number">07</span><span>Apply field rules and masks</span></a></li><li><a href="grid_en_US.html"><span class="number">08</span><span>Edit and page a Grid</span></a></li><li><a href="list_en_US.html"><span class="number">09</span><span>Build a compact List</span></a></li><li><a href="selection_en_US.html"><span class="number">10</span><span>Bind Select and choice groups</span></a></li><li><a href="pagination-button_en_US.html"><span class="number">11</span><span>Page results and control actions</span></a></li><li><a href="tree_en_US.html"><span class="number">12</span><span>Select items in a Tree</span></a></li><li><a href="datepicker_en_US.html"><span class="number">13</span><span>Choose dates and months</span></a></li><li><a href="popup_en_US.html" aria-current="page"><span class="number">14</span><span>Open a CVC page in Popup</span></a></li><li><a href="tabs_en_US.html"><span class="number">15</span><span>Switch between declared Tabs</span></a></li><li><a href="documents_en_US.html"><span class="number">16</span><span>Manage dynamic Documents</span></a></li><li><a href="feedback_en_US.html"><span class="number">17</span><span>Confirm and notify in the UI</span></a></li></ol></nav>
+<main id="main" class="api-main">
+<nav class="api-breadcrumb" aria-label="Document location"><a href="index_en_US.html">User guides</a></nav>
+<h1>Open a CVC page in Popup</h1>
+<p class="lead">Open a CVC view in a named native dialog and wait for its output or its closure.</p>
+<nav class="api-local" aria-label="On this page"><a href="#open-once">Pick an employee in a one-shot popup</a> <a href="#reuse-a-popup">Reuse a picker across openings</a></nav>
+<section class="chapter-section" id="open-once"><h2>Pick an employee in a one-shot popup</h2><ol><li>Author a connected dialog with one direct data-page-host child. Keep that host empty for a generated view.</li><li>Focus the launching control before calling openPopup. Have the controller call output when the user makes a selection.</li><li>Read result after cleanup. An ordinary close yields undefined. Handle failed openings at the caller.</li></ol>
+<h3>Authored HTML</h3><pre class="api-code"><code class="language-html">&lt;button type=&quot;button&quot; id=&quot;choose-employee&quot;&gt;Choose employee&lt;/button&gt;
+&lt;dialog id=&quot;employee-picker&quot; aria-label=&quot;Choose employee&quot;&gt;
+  &lt;form method=&quot;dialog&quot;&gt;&lt;button type=&quot;submit&quot;&gt;Cancel&lt;/button&gt;&lt;/form&gt;
+  &lt;div data-page-host&gt;&lt;/div&gt;
+&lt;/dialog&gt;
+&lt;p id=&quot;picked-employee&quot; role=&quot;status&quot;&gt;&lt;/p&gt;</code></pre><h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import type { PageDefinition } from &quot;@bbalganjjm/natural_js/page&quot;;
+import { openPopup } from &quot;@bbalganjjm/natural_js/ui&quot;;
+
+const pickerPage: PageDefinition&lt;undefined, number&gt; = {
+  view() {
+    const button = document.createElement(&quot;button&quot;);
+    button.type = &quot;button&quot;;
+    button.textContent = &quot;Select employee 42&quot;;
+    return button;
+  },
+  controller({ root, output, signal }) {
+    return {
+      init() {
+        root.addEventListener(&quot;click&quot;, () =&gt; output(42), { signal });
+      },
+    };
+  },
+};
+
+const dialog = document.querySelector&lt;HTMLDialogElement&gt;(&quot;#employee-picker&quot;)!;
+const launch = document.querySelector&lt;HTMLButtonElement&gt;(&quot;#choose-employee&quot;)!;
+const status = document.querySelector&lt;HTMLElement&gt;(&quot;#picked-employee&quot;)!;
+
+launch.addEventListener(&quot;click&quot;, async () =&gt; {
+  launch.focus();
+  try {
+    const popup = openPopup(dialog, pickerPage);
+    const employeeId = await popup.result;
+    if (employeeId !== undefined) status.textContent = String(employeeId);
+  } catch (error) {
+    status.textContent = &quot;Could not open or close the employee picker.&quot;;
+    console.error(error);
+  }
+});</code></pre><p><strong>Expected result</strong> Select employee 42 closes the popup and writes 42 into the status field. Cancel closes it without a selection.</p><p class="api-related"><strong>Related API</strong> <a href="../api/popup_en_US.html#openPopup"><code>openPopup</code></a> <a href="../api/popup_en_US.html#PopupHandle"><code>PopupHandle</code></a> <a href="../api/page_en_US.html#PageDefinition"><code>PageDefinition</code></a></p></section>
+<section class="chapter-section" id="reuse-a-popup"><h2>Reuse a picker across openings</h2><p>Use the same HTML and pickerPage definition as above. Replace the first click handler with bindEmployeePicker(dialog, pickerPage, launch, status). Call the returned cleanup when leaving the page.</p><ol><li>Bind the dialog once and choose its lifetime. retain keeps the initialized controller between ordinary closes. Use recreate to start with a new controller each time.</li><li>Use preload to initialize while the dialog is hidden. Await ready before allowing the first open if your UI depends on preload success.</li><li>Pass the opener to open and await each opening’s result. When removing the owning page, await the binding’s dispose.</li></ol>
+<h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import type { PageDefinition } from &quot;@bbalganjjm/natural_js/page&quot;;
+import { bindPopup } from &quot;@bbalganjjm/natural_js/ui&quot;;
+
+export async function bindEmployeePicker(
+  dialog: HTMLDialogElement,
+  pickerPage: PageDefinition&lt;undefined, number&gt;,
+  launch: HTMLButtonElement,
+  result: HTMLElement,
+) {
+  const picker = bindPopup(dialog, pickerPage, { lifetime: &quot;retain&quot;, preload: true });
+  await picker.ready;
+
+  const listeners = new AbortController();
+  launch.addEventListener(&quot;click&quot;, async () =&gt; {
+    try {
+      const employeeId = await picker.open({ opener: launch }).result;
+      if (employeeId !== undefined) result.textContent = String(employeeId);
+    } catch (error) {
+      if (listeners.signal.aborted) return;
+      result.textContent = &quot;The employee picker did not finish.&quot;;
+      console.error(error);
+    }
+  }, { signal: listeners.signal });
+
+  return async () =&gt; {
+    listeners.abort();
+    await picker.dispose();
+  };
+}</code></pre><p><strong>Expected result</strong> Each call to open has its own result. The retained controller is deactivated after closure and is available for the next opening.</p><p class="api-related"><strong>Related API</strong> <a href="../api/popup_en_US.html#bindPopup"><code>bindPopup</code></a> <a href="../api/popup_en_US.html#PopupBinding"><code>PopupBinding</code></a> <a href="../api/popup_en_US.html#PopupOpening"><code>PopupOpening</code></a></p></section>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko-KR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사용 가이드 · Natural-JS 2.0</title>
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="alternate" hreflang="en-US" href="index_en_US.html">
+<link rel="canonical" href="index_en_US.html">
+<!-- Korean translation. English source: index_en_US.html. -->
+</head>
+<body>
+<a class="skip" href="#main">본문으로 이동</a>
+<header><div class="band"><a class="brand" href="../index_ko_KR.html">Natural-JS 2.0</a><nav class="locale" aria-label="언어"><a lang="en-US" hreflang="en-US" href="index_en_US.html">English</a><span lang="ko-KR" aria-current="page">한국어</span></nav></div></header>
+<div class="layout">
+<nav class="sidebar" aria-label="사용 가이드"><h2>사용 가이드</h2><ol><li><a href="index_ko_KR.html" aria-current="page"><span class="number"></span><span>사용 가이드</span></a></li><li><a href="getting-started_ko_KR.html"><span class="number">01</span><span>시작하기</span></a></li><li><a href="framework-error_ko_KR.html"><span class="number">02</span><span>프레임워크 오류 처리</span></a></li><li><a href="page_ko_KR.html"><span class="number">03</span><span>CVC 페이지 열기와 정리</span></a></li><li><a href="data_ko_KR.html"><span class="number">04</span><span>Rows와 변경 데이터 사용</span></a></li><li><a href="comm_ko_KR.html"><span class="number">05</span><span>HTTP로 데이터 조회와 저장</span></a></li><li><a href="form_ko_KR.html"><span class="number">06</span><span>Form에서 레코드 편집</span></a></li><li><a href="rules_ko_KR.html"><span class="number">07</span><span>필드 규칙과 마스크 적용</span></a></li><li><a href="grid_ko_KR.html"><span class="number">08</span><span>Grid에서 행 편집과 페이지 이동</span></a></li><li><a href="list_ko_KR.html"><span class="number">09</span><span>간결한 List 구성</span></a></li><li><a href="selection_ko_KR.html"><span class="number">10</span><span>Select와 선택 그룹 연결</span></a></li><li><a href="pagination-button_ko_KR.html"><span class="number">11</span><span>결과 페이지 이동과 버튼 제어</span></a></li><li><a href="tree_ko_KR.html"><span class="number">12</span><span>Tree에서 항목 선택</span></a></li><li><a href="datepicker_ko_KR.html"><span class="number">13</span><span>날짜와 월 선택</span></a></li><li><a href="popup_ko_KR.html"><span class="number">14</span><span>Popup에서 CVC 페이지 열기</span></a></li><li><a href="tabs_ko_KR.html"><span class="number">15</span><span>정해진 Tabs 전환</span></a></li><li><a href="documents_ko_KR.html"><span class="number">16</span><span>동적 Documents 관리</span></a></li><li><a href="feedback_ko_KR.html"><span class="number">17</span><span>화면에서 확인과 알림 표시</span></a></li></ol></nav>
+<main id="main" class="api-main">
+
+<h1>사용 가이드</h1>
+<p class="lead">실행할 수 있는 예제로 시작하고, 만들 화면과 기능에 맞는 가이드를 고른다.</p>
+<section class="chapter-section opening api-local"><h2>첫 화면 만들기</h2><p>로컬 Natural-JS 패키지를 설치하고 Form과 Grid를 같은 Rows에 연결해 편집한 값을 예제 서버에 저장한다.</p><p><a href="getting-started_ko_KR.html">직원 편집 실습 시작</a></p></section>
+<section class="chapter-section"><h2><code>@bbalganjjm/natural_js</code></h2><dl><dt><a href="framework-error_ko_KR.html">프레임워크 오류 처리</a></dt><dd>프레임워크 오류는 코드로 처리하고 작업 취소는 실패와 구분한다.</dd></dl></section>
+<section class="chapter-section"><h2><code>@bbalganjjm/natural_js/page</code></h2><dl><dt><a href="page_ko_KR.html">CVC 페이지 열기와 정리</a></dt><dd>HTML 뷰를 열고 CVC 컨트롤러 인스턴스마다 전용 루트와 취소 신호, 정리 작업을 지정한다.</dd></dl></section>
+<section class="chapter-section"><h2><code>@bbalganjjm/natural_js/data</code></h2><dl><dt><a href="data_ko_KR.html">Rows와 변경 데이터 사용</a></dt><dd>원본 형태의 레코드는 Rows 하나에 둔다. 같은 수정 결과를 봐야 하는 컴포넌트에 이 인스턴스를 전달한다.</dd></dl></section>
+<section class="chapter-section"><h2><code>@bbalganjjm/natural_js/comm</code></h2><dl><dt><a href="comm_ko_KR.html">HTTP로 데이터 조회와 저장</a></dt><dd>앱의 요청에는 Communicator를 사용한다. CVC 페이지와 함께 끝내야 하는 작업에는 그 페이지의 signal을 전달한다.</dd></dl></section>
+<section class="chapter-section"><h2><code>@bbalganjjm/natural_js/ui</code></h2><dl><dt><a href="form_ko_KR.html">Form에서 레코드 편집</a></dt><dd>상세 편집 화면을 선택한 행에 연결하고, 검색과 필터에서는 Form의 로컬 입력값을 읽는다.</dd><dt><a href="rules_ko_KR.html">필드 규칙과 마스크 적용</a></dt><dd>일반 필드 규칙은 바인딩된 입력에 적용한다. 앱이 직접 제어하는 입력에는 독립 규칙 실행기나 마스크를 사용한다.</dd><dt><a href="grid_ko_KR.html">Grid에서 행 편집과 페이지 이동</a></dt><dd>편집 가능한 표를 만들고 표시할 행을 고른 뒤 저장 전에 변경분을 검증한다.</dd><dt><a href="list_ko_KR.html">간결한 List 구성</a></dt><dd>같은 Rows를 간결한 HTML 목록에 연결해 선택과 편집 화면을 구성한다.</dd><dt><a href="selection_ko_KR.html">Select와 선택 그룹 연결</a></dt><dd>네이티브 Select의 선택지를 연결하거나 레이블이 있는 라디오·체크박스 그룹을 만든다.</dd><dt><a href="pagination-button_ko_KR.html">결과 페이지 이동과 버튼 제어</a></dt><dd>요청한 페이지를 앱에서 확정하고 네이티브 버튼의 사용 가능 상태를 관리한다.</dd><dt><a href="tree_ko_KR.html">Tree에서 항목 선택</a></dt><dd>레코드의 로드 순서와 식별자를 유지하면서 화면에 계층을 표시한다.</dd><dt><a href="datepicker_ko_KR.html">날짜와 월 선택</a></dt><dd>앱이 관리하는 필터 날짜를 고르거나 기존 편집기에 네이티브 달력 대화상자를 연결한다.</dd><dt><a href="popup_ko_KR.html">Popup에서 CVC 페이지 열기</a></dt><dd>이름을 붙인 네이티브 대화상자에 CVC 뷰를 열고 반환값이나 닫힘을 기다린다.</dd><dt><a href="tabs_ko_KR.html">정해진 Tabs 전환</a></dt><dd>뷰의 목록이 HTML에서 고정될 때 각 탭에 CVC 정의를 연결한다.</dd><dt><a href="documents_ko_KR.html">동적 Documents 관리</a></dt><dd>열어 둘 문서 목록이 실행 중에 바뀌면 앱의 키로 CVC 페이지를 연다.</dd><dt><a href="feedback_ko_KR.html">화면에서 확인과 알림 표시</a></dt><dd>사용자가 다음에 할 일에 맞춰 피드백 컴포넌트를 고른다. 확인에는 Alert, HTML에 작성한 컨트롤을 열 때는 Dialog, 한 영역의 상태에는 Message, 알림 목록에는 Notify를 사용한다.</dd></dl></section>
+<p><a href="../api/index_ko_KR.html">API 참조 둘러보기</a></p>
+</main>
+</div>
+</body>
+</html>

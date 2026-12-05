@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko-KR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>프레임워크 오류 처리 · Natural-JS 2.0</title>
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="alternate" hreflang="en-US" href="framework-error_en_US.html">
+<link rel="canonical" href="framework-error_en_US.html">
+<!-- Korean translation. English source: framework-error_en_US.html. -->
+</head>
+<body>
+<a class="skip" href="#main">본문으로 이동</a>
+<header><div class="band"><a class="brand" href="../index_ko_KR.html">Natural-JS 2.0</a><nav class="locale" aria-label="언어"><a lang="en-US" hreflang="en-US" href="framework-error_en_US.html">English</a><span lang="ko-KR" aria-current="page">한국어</span></nav></div></header>
+<div class="layout">
+<nav class="sidebar" aria-label="사용 가이드"><h2>사용 가이드</h2><ol><li><a href="index_ko_KR.html"><span class="number"></span><span>사용 가이드</span></a></li><li><a href="getting-started_ko_KR.html"><span class="number">01</span><span>시작하기</span></a></li><li><a href="framework-error_ko_KR.html" aria-current="page"><span class="number">02</span><span>프레임워크 오류 처리</span></a></li><li><a href="page_ko_KR.html"><span class="number">03</span><span>CVC 페이지 열기와 정리</span></a></li><li><a href="data_ko_KR.html"><span class="number">04</span><span>Rows와 변경 데이터 사용</span></a></li><li><a href="comm_ko_KR.html"><span class="number">05</span><span>HTTP로 데이터 조회와 저장</span></a></li><li><a href="form_ko_KR.html"><span class="number">06</span><span>Form에서 레코드 편집</span></a></li><li><a href="rules_ko_KR.html"><span class="number">07</span><span>필드 규칙과 마스크 적용</span></a></li><li><a href="grid_ko_KR.html"><span class="number">08</span><span>Grid에서 행 편집과 페이지 이동</span></a></li><li><a href="list_ko_KR.html"><span class="number">09</span><span>간결한 List 구성</span></a></li><li><a href="selection_ko_KR.html"><span class="number">10</span><span>Select와 선택 그룹 연결</span></a></li><li><a href="pagination-button_ko_KR.html"><span class="number">11</span><span>결과 페이지 이동과 버튼 제어</span></a></li><li><a href="tree_ko_KR.html"><span class="number">12</span><span>Tree에서 항목 선택</span></a></li><li><a href="datepicker_ko_KR.html"><span class="number">13</span><span>날짜와 월 선택</span></a></li><li><a href="popup_ko_KR.html"><span class="number">14</span><span>Popup에서 CVC 페이지 열기</span></a></li><li><a href="tabs_ko_KR.html"><span class="number">15</span><span>정해진 Tabs 전환</span></a></li><li><a href="documents_ko_KR.html"><span class="number">16</span><span>동적 Documents 관리</span></a></li><li><a href="feedback_ko_KR.html"><span class="number">17</span><span>화면에서 확인과 알림 표시</span></a></li></ol></nav>
+<main id="main" class="api-main">
+<nav class="api-breadcrumb" aria-label="문서 위치"><a href="index_ko_KR.html">사용 가이드</a></nav>
+<h1>프레임워크 오류 처리</h1>
+<p class="lead">프레임워크 오류는 코드로 처리하고 작업 취소는 실패와 구분한다.</p>
+<nav class="api-local" aria-label="이 장의 목차"><a href="#branch-on-error">취소, HTTP 오류, 예기치 않은 실패 구분하기</a></nav>
+<section class="chapter-section" id="branch-on-error"><h2>취소, HTTP 오류, 예기치 않은 실패 구분하기</h2><ol><li>패키지 루트에서 FrameworkError를 가져온다. 요청이나 페이지를 호출한 곳에서 오류를 받는다.</li><li>AbortError이면 취소로 처리한다. FrameworkError의 api와 code로 실패 지점을 확인한다. 원인 조사에는 cause와 detail을 사용한다.</li><li>사용자에게 보일 문구는 앱에서 정한다. 복구 방법을 고를 때는 메시지가 아니라 code를 비교한다.</li></ol>
+<h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import { FrameworkError } from &quot;@bbalganjjm/natural_js&quot;;
+import { createCommunicator } from &quot;@bbalganjjm/natural_js/comm&quot;;
+
+export async function loadCount(signal: AbortSignal) {
+  try {
+    const response = await createCommunicator().request&lt;{ count: number }&gt;({
+      url: new URL(&quot;/api/count&quot;, location.href),
+      signal,
+    });
+    return response.count;
+  } catch (error) {
+    if (error instanceof DOMException &amp;&amp; error.name === &quot;AbortError&quot;) return;
+    if (error instanceof FrameworkError &amp;&amp; error.code === &quot;REQUEST_HTTP&quot;) {
+      console.error(error.api, error.code, error.detail?.status, error.cause);
+      return;
+    }
+    throw error;
+  }
+}</code></pre><p><strong>예상 결과</strong> 취소된 요청은 실패 로그 없이 끝난다. HTTP 응답 실패는 상태를 기록한다. 다른 오류는 호출자에게 전달한다.</p><p class="api-related"><strong>관련 API</strong> <a href="../api/framework-error_ko_KR.html#FrameworkError"><code>FrameworkError</code></a> <a href="../api/comm_ko_KR.html#createCommunicator"><code>createCommunicator</code></a></p></section>
+</main>
+</div>
+</body>
+</html>

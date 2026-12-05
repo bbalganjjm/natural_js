@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko-KR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tree에서 항목 선택 · Natural-JS 2.0</title>
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="alternate" hreflang="en-US" href="tree_en_US.html">
+<link rel="canonical" href="tree_en_US.html">
+<!-- Korean translation. English source: tree_en_US.html. -->
+</head>
+<body>
+<a class="skip" href="#main">본문으로 이동</a>
+<header><div class="band"><a class="brand" href="../index_ko_KR.html">Natural-JS 2.0</a><nav class="locale" aria-label="언어"><a lang="en-US" hreflang="en-US" href="tree_en_US.html">English</a><span lang="ko-KR" aria-current="page">한국어</span></nav></div></header>
+<div class="layout">
+<nav class="sidebar" aria-label="사용 가이드"><h2>사용 가이드</h2><ol><li><a href="index_ko_KR.html"><span class="number"></span><span>사용 가이드</span></a></li><li><a href="getting-started_ko_KR.html"><span class="number">01</span><span>시작하기</span></a></li><li><a href="framework-error_ko_KR.html"><span class="number">02</span><span>프레임워크 오류 처리</span></a></li><li><a href="page_ko_KR.html"><span class="number">03</span><span>CVC 페이지 열기와 정리</span></a></li><li><a href="data_ko_KR.html"><span class="number">04</span><span>Rows와 변경 데이터 사용</span></a></li><li><a href="comm_ko_KR.html"><span class="number">05</span><span>HTTP로 데이터 조회와 저장</span></a></li><li><a href="form_ko_KR.html"><span class="number">06</span><span>Form에서 레코드 편집</span></a></li><li><a href="rules_ko_KR.html"><span class="number">07</span><span>필드 규칙과 마스크 적용</span></a></li><li><a href="grid_ko_KR.html"><span class="number">08</span><span>Grid에서 행 편집과 페이지 이동</span></a></li><li><a href="list_ko_KR.html"><span class="number">09</span><span>간결한 List 구성</span></a></li><li><a href="selection_ko_KR.html"><span class="number">10</span><span>Select와 선택 그룹 연결</span></a></li><li><a href="pagination-button_ko_KR.html"><span class="number">11</span><span>결과 페이지 이동과 버튼 제어</span></a></li><li><a href="tree_ko_KR.html" aria-current="page"><span class="number">12</span><span>Tree에서 항목 선택</span></a></li><li><a href="datepicker_ko_KR.html"><span class="number">13</span><span>날짜와 월 선택</span></a></li><li><a href="popup_ko_KR.html"><span class="number">14</span><span>Popup에서 CVC 페이지 열기</span></a></li><li><a href="tabs_ko_KR.html"><span class="number">15</span><span>정해진 Tabs 전환</span></a></li><li><a href="documents_ko_KR.html"><span class="number">16</span><span>동적 Documents 관리</span></a></li><li><a href="feedback_ko_KR.html"><span class="number">17</span><span>화면에서 확인과 알림 표시</span></a></li></ol></nav>
+<main id="main" class="api-main">
+<nav class="api-breadcrumb" aria-label="문서 위치"><a href="index_ko_KR.html">사용 가이드</a></nav>
+<h1>Tree에서 항목 선택</h1>
+<p class="lead">레코드의 로드 순서와 식별자를 유지하면서 화면에 계층을 표시한다.</p>
+<nav class="api-local" aria-label="이 장의 목차"><a href="#select-domain-key">계층에서 레코드 열기</a></nav>
+<section class="chapter-section" id="select-domain-key"><h2>계층에서 레코드 열기</h2><p>레코드마다 고유한 업무 키가 필요하다. 루트의 상위 키는 null을 쓴다.</p><ol><li>반복 목록 항목, 접근성 레이블, 직접 자식인 빈 목록을 작성한다.</li><li>각 스냅샷에서 업무 키와 상위 키를 읽는다. 링크에서 특정 항목을 열 때는 selectKey를 쓰고, 상세 Form에는 onSelect가 받은 RowId를 전달한다.</li><li>체크박스를 사용하는 화면에는 data-tree-check를 작성한다. 말단 레코드에 작업할 때는 checkedIds(&quot;leaves&quot;)를 읽는다.</li></ol>
+<h3>HTML 예제</h3><pre class="api-code"><code class="language-html">&lt;ul id=&quot;team&quot; aria-label=&quot;Team&quot;&gt;
+  &lt;li data-row-template&gt;
+    &lt;button type=&quot;button&quot; data-tree-toggle aria-label=&quot;Toggle children&quot;&gt;&lt;/button&gt;
+    &lt;span data-tree-label data-field=&quot;name&quot;&gt;&lt;/span&gt;
+    &lt;ul data-tree-children&gt;&lt;/ul&gt;
+  &lt;/li&gt;
+&lt;/ul&gt;</code></pre><h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import { createRows } from &quot;@bbalganjjm/natural_js/data&quot;;
+import { bindTree } from &quot;@bbalganjjm/natural_js/ui&quot;;
+
+const rows = createRows&lt;{ key: string; parent: string | null; name: string }&gt;([
+  { key: &quot;team&quot;, parent: null, name: &quot;Platform&quot; },
+  { key: &quot;ada&quot;, parent: &quot;team&quot;, name: &quot;Ada&quot; },
+]);
+const tree = bindTree(document.querySelector&lt;HTMLUListElement&gt;(&quot;#team&quot;)!, {
+  rows,
+  key: row =&gt; row.key,
+  parent: row =&gt; row.parent,
+  onSelect({ row }) { console.log(row?.value.name); },
+});
+tree.selectKey(&quot;ada&quot;);</code></pre><p class="api-related"><strong>관련 API</strong> <a href="../api/tree_ko_KR.html#bindTree"><code>bindTree</code></a> <a href="../api/tree_ko_KR.html#TreeHandle"><code>TreeHandle</code></a> <a href="../api/data_ko_KR.html#RowId"><code>RowId</code></a></p></section>
+</main>
+</div>
+</body>
+</html>

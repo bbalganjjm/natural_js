@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apply field rules and masks · Natural-JS 2.0</title>
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="alternate" hreflang="ko-KR" href="rules_ko_KR.html">
+<!-- English source document. -->
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="band"><a class="brand" href="../index_en_US.html">Natural-JS 2.0</a><nav class="locale" aria-label="Language"><span lang="en-US" aria-current="page">English</span><a lang="ko-KR" hreflang="ko-KR" href="rules_ko_KR.html">한국어</a></nav></div></header>
+<div class="layout">
+<nav class="sidebar" aria-label="User guides"><h2>User guides</h2><ol><li><a href="index_en_US.html"><span class="number"></span><span>User guides</span></a></li><li><a href="getting-started_en_US.html"><span class="number">01</span><span>Getting started</span></a></li><li><a href="framework-error_en_US.html"><span class="number">02</span><span>Handle framework errors</span></a></li><li><a href="page_en_US.html"><span class="number">03</span><span>Mount and dispose a CVC page</span></a></li><li><a href="data_en_US.html"><span class="number">04</span><span>Work with Rows and changes</span></a></li><li><a href="comm_en_US.html"><span class="number">05</span><span>Load and save over HTTP</span></a></li><li><a href="form_en_US.html"><span class="number">06</span><span>Edit a record with Form</span></a></li><li><a href="rules_en_US.html" aria-current="page"><span class="number">07</span><span>Apply field rules and masks</span></a></li><li><a href="grid_en_US.html"><span class="number">08</span><span>Edit and page a Grid</span></a></li><li><a href="list_en_US.html"><span class="number">09</span><span>Build a compact List</span></a></li><li><a href="selection_en_US.html"><span class="number">10</span><span>Bind Select and choice groups</span></a></li><li><a href="pagination-button_en_US.html"><span class="number">11</span><span>Page results and control actions</span></a></li><li><a href="tree_en_US.html"><span class="number">12</span><span>Select items in a Tree</span></a></li><li><a href="datepicker_en_US.html"><span class="number">13</span><span>Choose dates and months</span></a></li><li><a href="popup_en_US.html"><span class="number">14</span><span>Open a CVC page in Popup</span></a></li><li><a href="tabs_en_US.html"><span class="number">15</span><span>Switch between declared Tabs</span></a></li><li><a href="documents_en_US.html"><span class="number">16</span><span>Manage dynamic Documents</span></a></li><li><a href="feedback_en_US.html"><span class="number">17</span><span>Confirm and notify in the UI</span></a></li></ol></nav>
+<main id="main" class="api-main">
+<nav class="api-breadcrumb" aria-label="Document location"><a href="index_en_US.html">User guides</a></nav>
+<h1>Apply field rules and masks</h1>
+<p class="lead">Use the bound controls for ordinary field rules. Use a standalone rule runner or mask for an app-owned interaction.</p>
+<nav class="api-local" aria-label="On this page"><a href="#format-and-validate">Format and validate a scalar</a> <a href="#mask-manual-input">Mask a separately controlled input</a></nav>
+<section class="chapter-section" id="format-and-validate"><h2>Format and validate a scalar</h2><p>Run this code in the controller of a preview that owns its output text.</p><ol><li>Choose rule tuples for each field. For Form, Grid and List you can supply a RuleSet to the binder.</li><li>Pass the committed raw value to the formatter. Present its result as text and keep the raw value for saving.</li><li>Read validation issues or ordered checks before deciding whether to commit the edit.</li></ol>
+<h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import { createRules } from &quot;@bbalganjjm/natural_js/ui&quot;;
+
+const rules = createRules({
+  fields: { salary: { format: [[&quot;commas&quot;]], validate: [[&quot;required&quot;], [&quot;minvalue&quot;, 0]] } },
+});
+const context = { field: &quot;salary&quot;, values: { salary: 1200 }, rowId: null };
+console.log(rules.format(1200, context)); // &quot;1,200&quot;
+console.log(rules.validate(1200, context).valid); // true</code></pre><p class="api-related"><strong>Related API</strong> <a href="../api/rules_en_US.html#createRules"><code>createRules</code></a> <a href="../api/rules_en_US.html#RuleSet"><code>RuleSet</code></a> <a href="../api/rules_en_US.html#RuleContext"><code>RuleContext</code></a></p></section>
+<section class="chapter-section" id="mask-manual-input"><h2>Mask a separately controlled input</h2><p>Use a text input the app owns. Keep its entered value in application state.</p><ol><li>Create a mask once per interaction. Use partial mode for incremental entry.</li><li>After input or composition has finished, call apply and display its value. Read complete and issues before accepting the value.</li></ol>
+<h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import { createInputMask } from &quot;@bbalganjjm/natural_js/ui&quot;;
+
+const mask = createInputMask({ kind: &quot;generic&quot;, pattern: &quot;##-##&quot;, partial: true });
+const result = mask.apply(&quot;1234&quot;);
+console.log(result.value, result.complete); // &quot;12-34&quot;, true</code></pre><p class="api-related"><strong>Related API</strong> <a href="../api/rules_en_US.html#createInputMask"><code>createInputMask</code></a> <a href="../api/rules_en_US.html#createRules"><code>createRules</code></a></p></section>
+</main>
+</div>
+</body>
+</html>

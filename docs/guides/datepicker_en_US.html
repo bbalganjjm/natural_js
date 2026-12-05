@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose dates and months · Natural-JS 2.0</title>
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="alternate" hreflang="ko-KR" href="datepicker_ko_KR.html">
+<!-- English source document. -->
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="band"><a class="brand" href="../index_en_US.html">Natural-JS 2.0</a><nav class="locale" aria-label="Language"><span lang="en-US" aria-current="page">English</span><a lang="ko-KR" hreflang="ko-KR" href="datepicker_ko_KR.html">한국어</a></nav></div></header>
+<div class="layout">
+<nav class="sidebar" aria-label="User guides"><h2>User guides</h2><ol><li><a href="index_en_US.html"><span class="number"></span><span>User guides</span></a></li><li><a href="getting-started_en_US.html"><span class="number">01</span><span>Getting started</span></a></li><li><a href="framework-error_en_US.html"><span class="number">02</span><span>Handle framework errors</span></a></li><li><a href="page_en_US.html"><span class="number">03</span><span>Mount and dispose a CVC page</span></a></li><li><a href="data_en_US.html"><span class="number">04</span><span>Work with Rows and changes</span></a></li><li><a href="comm_en_US.html"><span class="number">05</span><span>Load and save over HTTP</span></a></li><li><a href="form_en_US.html"><span class="number">06</span><span>Edit a record with Form</span></a></li><li><a href="rules_en_US.html"><span class="number">07</span><span>Apply field rules and masks</span></a></li><li><a href="grid_en_US.html"><span class="number">08</span><span>Edit and page a Grid</span></a></li><li><a href="list_en_US.html"><span class="number">09</span><span>Build a compact List</span></a></li><li><a href="selection_en_US.html"><span class="number">10</span><span>Bind Select and choice groups</span></a></li><li><a href="pagination-button_en_US.html"><span class="number">11</span><span>Page results and control actions</span></a></li><li><a href="tree_en_US.html"><span class="number">12</span><span>Select items in a Tree</span></a></li><li><a href="datepicker_en_US.html" aria-current="page"><span class="number">13</span><span>Choose dates and months</span></a></li><li><a href="popup_en_US.html"><span class="number">14</span><span>Open a CVC page in Popup</span></a></li><li><a href="tabs_en_US.html"><span class="number">15</span><span>Switch between declared Tabs</span></a></li><li><a href="documents_en_US.html"><span class="number">16</span><span>Manage dynamic Documents</span></a></li><li><a href="feedback_en_US.html"><span class="number">17</span><span>Confirm and notify in the UI</span></a></li></ol></nav>
+<main id="main" class="api-main">
+<nav class="api-breadcrumb" aria-label="Document location"><a href="index_en_US.html">User guides</a></nav>
+<h1>Choose dates and months</h1>
+<p class="lead">Choose a date for an app-owned filter or connect a native date dialog to an existing editor.</p>
+<nav class="api-local" aria-label="On this page"><a href="#pick-month">Choose a month for a report</a> <a href="#attach-date-editor">Attach the month picker to a field</a></nav>
+<section class="chapter-section" id="pick-month"><h2>Choose a month for a report</h2><p>A standalone month picker needs a connected region, title and twelve named month buttons.</p><ol><li>Use month precision for the value and limits. Save the selected ISO string such as 2026-06.</li><li>Use onChange to refresh the report on a new user selection. Call setValue to synchronize a state restored by the app.</li></ol>
+<h3>Authored HTML</h3><pre class="api-code"><code class="language-html">&lt;div data-datepicker&gt;
+  &lt;h3 data-date-title&gt;Choose a month&lt;/h3&gt;
+  &lt;div data-date-months&gt;
+    &lt;button type=&quot;button&quot; data-date-month-value=&quot;1&quot;&gt;Jan&lt;/button&gt;
+    &lt;button type=&quot;button&quot; data-date-month-value=&quot;2&quot;&gt;Feb&lt;/button&gt;
+    &lt;button type=&quot;button&quot; data-date-month-value=&quot;3&quot;&gt;Mar&lt;/button&gt;
+    &lt;button type=&quot;button&quot; data-date-month-value=&quot;4&quot;&gt;Apr&lt;/button&gt;
+    &lt;button type=&quot;button&quot; data-date-month-value=&quot;5&quot;&gt;May&lt;/button&gt;
+    &lt;button type=&quot;button&quot; data-date-month-value=&quot;6&quot;&gt;Jun&lt;/button&gt;
+    &lt;button type=&quot;button&quot; data-date-month-value=&quot;7&quot;&gt;Jul&lt;/button&gt;
+    &lt;button type=&quot;button&quot; data-date-month-value=&quot;8&quot;&gt;Aug&lt;/button&gt;
+    &lt;button type=&quot;button&quot; data-date-month-value=&quot;9&quot;&gt;Sep&lt;/button&gt;
+    &lt;button type=&quot;button&quot; data-date-month-value=&quot;10&quot;&gt;Oct&lt;/button&gt;
+    &lt;button type=&quot;button&quot; data-date-month-value=&quot;11&quot;&gt;Nov&lt;/button&gt;
+    &lt;button type=&quot;button&quot; data-date-month-value=&quot;12&quot;&gt;Dec&lt;/button&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</code></pre><h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import { bindDatePicker } from &quot;@bbalganjjm/natural_js/ui&quot;;
+
+const month = bindDatePicker(document.querySelector&lt;HTMLElement&gt;(&quot;[data-datepicker]&quot;)!, {
+  mode: &quot;month&quot;,
+  value: &quot;2026-06&quot;,
+  onChange(value) { console.log(value); },
+});</code></pre><p class="api-related"><strong>Related API</strong> <a href="../api/datepicker_en_US.html#bindDatePicker"><code>bindDatePicker</code></a> <a href="../api/datepicker_en_US.html#DatePickerOptions"><code>DatePickerOptions</code></a> <a href="../api/datepicker_en_US.html#DatePickerHandle"><code>DatePickerHandle</code></a></p></section>
+<section class="chapter-section" id="attach-date-editor"><h2>Attach the month picker to a field</h2><p>Put the month panel above inside one connected, closed and named dialog. Add a month field to the Form.</p><ol><li>Mark the field with data-date-input. Point the open button to the same field path.</li><li>Supply dateEditor with the authored dialog when binding the Form. When the user picks a month, the attached editor uses the existing Form input path.</li></ol>
+<h3>Authored HTML</h3><pre class="api-code"><code class="language-html">&lt;form id=&quot;report&quot;&gt;
+  &lt;label&gt;Month &lt;input type=&quot;month&quot; data-field=&quot;reportMonth&quot; data-date-input&gt;&lt;/label&gt;
+  &lt;button type=&quot;button&quot; data-date-open=&quot;reportMonth&quot;&gt;Choose month&lt;/button&gt;
+&lt;/form&gt;
+&lt;dialog id=&quot;month-dialog&quot; aria-label=&quot;Choose report month&quot;&gt;
+  &lt;!-- Insert the twelve-button month panel from the previous example here. --&gt;
+  &lt;button type=&quot;button&quot; data-date-cancel&gt;Cancel&lt;/button&gt;
+&lt;/dialog&gt;</code></pre><h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import { bindForm } from &quot;@bbalganjjm/natural_js/ui&quot;;
+
+const dialog = document.querySelector&lt;HTMLDialogElement&gt;(&quot;#month-dialog&quot;)!;
+const form = bindForm(document.querySelector&lt;HTMLElement&gt;(&quot;#report&quot;)!, {
+  dateEditor: { dialog },
+});</code></pre><p class="api-related"><strong>Related API</strong> <a href="../api/datepicker_en_US.html#DateEditorOptions"><code>DateEditorOptions</code></a> <a href="../api/form_en_US.html#FormOptions"><code>FormOptions</code></a> <a href="../api/form_en_US.html#bindForm"><code>bindForm</code></a></p></section>
+</main>
+</div>
+</body>
+</html>

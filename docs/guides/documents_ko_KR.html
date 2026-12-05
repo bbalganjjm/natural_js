@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko-KR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>동적 Documents 관리 · Natural-JS 2.0</title>
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="alternate" hreflang="en-US" href="documents_en_US.html">
+<link rel="canonical" href="documents_en_US.html">
+<!-- Korean translation. English source: documents_en_US.html. -->
+</head>
+<body>
+<a class="skip" href="#main">본문으로 이동</a>
+<header><div class="band"><a class="brand" href="../index_ko_KR.html">Natural-JS 2.0</a><nav class="locale" aria-label="언어"><a lang="en-US" hreflang="en-US" href="documents_en_US.html">English</a><span lang="ko-KR" aria-current="page">한국어</span></nav></div></header>
+<div class="layout">
+<nav class="sidebar" aria-label="사용 가이드"><h2>사용 가이드</h2><ol><li><a href="index_ko_KR.html"><span class="number"></span><span>사용 가이드</span></a></li><li><a href="getting-started_ko_KR.html"><span class="number">01</span><span>시작하기</span></a></li><li><a href="framework-error_ko_KR.html"><span class="number">02</span><span>프레임워크 오류 처리</span></a></li><li><a href="page_ko_KR.html"><span class="number">03</span><span>CVC 페이지 열기와 정리</span></a></li><li><a href="data_ko_KR.html"><span class="number">04</span><span>Rows와 변경 데이터 사용</span></a></li><li><a href="comm_ko_KR.html"><span class="number">05</span><span>HTTP로 데이터 조회와 저장</span></a></li><li><a href="form_ko_KR.html"><span class="number">06</span><span>Form에서 레코드 편집</span></a></li><li><a href="rules_ko_KR.html"><span class="number">07</span><span>필드 규칙과 마스크 적용</span></a></li><li><a href="grid_ko_KR.html"><span class="number">08</span><span>Grid에서 행 편집과 페이지 이동</span></a></li><li><a href="list_ko_KR.html"><span class="number">09</span><span>간결한 List 구성</span></a></li><li><a href="selection_ko_KR.html"><span class="number">10</span><span>Select와 선택 그룹 연결</span></a></li><li><a href="pagination-button_ko_KR.html"><span class="number">11</span><span>결과 페이지 이동과 버튼 제어</span></a></li><li><a href="tree_ko_KR.html"><span class="number">12</span><span>Tree에서 항목 선택</span></a></li><li><a href="datepicker_ko_KR.html"><span class="number">13</span><span>날짜와 월 선택</span></a></li><li><a href="popup_ko_KR.html"><span class="number">14</span><span>Popup에서 CVC 페이지 열기</span></a></li><li><a href="tabs_ko_KR.html"><span class="number">15</span><span>정해진 Tabs 전환</span></a></li><li><a href="documents_ko_KR.html" aria-current="page"><span class="number">16</span><span>동적 Documents 관리</span></a></li><li><a href="feedback_ko_KR.html"><span class="number">17</span><span>화면에서 확인과 알림 표시</span></a></li></ol></nav>
+<main id="main" class="api-main">
+<nav class="api-breadcrumb" aria-label="문서 위치"><a href="index_ko_KR.html">사용 가이드</a></nav>
+<h1>동적 Documents 관리</h1>
+<p class="lead">열어 둘 문서 목록이 실행 중에 바뀌면 앱의 키로 CVC 페이지를 연다.</p>
+<nav class="api-local" aria-label="이 장의 목차"><a href="#open-a-keyed-document">여러 문서를 여는 화면에서 키로 문서 열고 닫기</a> <a href="#guard-a-close-and-track-requests">저장하지 않은 변경을 보호하고 문서별 요청 추적하기</a></nav>
+<section class="chapter-section" id="open-a-keyed-document"><h2>여러 문서를 여는 화면에서 키로 문서 열고 닫기</h2><ol><li>탭과 패널 템플릿을 작성한다. 생성한 탭의 호스트를 비우고 tablist에 접근성 이름을 지정한다.</li><li>앱에서 구분할 키와 제목을 정한다. prepare에서 전달받은 mount로 페이지를 연다. 페이지 인스턴스마다 새 루트 요소를 제공한다.</li><li>이미 연 키를 선택하려면 open을 다시 호출한다. 제목을 바꾸려면 update를 호출한다. 문서를 제거하려면 close를 사용한다.</li></ol>
+<h3>HTML 예제</h3><pre class="api-code"><code class="language-html">&lt;section data-documents&gt;
+  &lt;div role=&quot;tablist&quot; aria-label=&quot;Employees&quot;&gt;
+    &lt;template data-document-tab-template&gt;
+      &lt;span&gt;
+        &lt;button type=&quot;button&quot; role=&quot;tab&quot; data-document-tab&gt;
+          &lt;span data-document-title&gt;&lt;/span&gt;
+        &lt;/button&gt;
+        &lt;button type=&quot;button&quot; data-document-close&gt;Close employee&lt;/button&gt;
+      &lt;/span&gt;
+    &lt;/template&gt;
+  &lt;/div&gt;
+  &lt;div data-document-items&gt;&lt;/div&gt;
+  &lt;div data-document-panels&gt;
+    &lt;template data-document-panel-template&gt;
+      &lt;section role=&quot;tabpanel&quot;&gt;&lt;/section&gt;
+    &lt;/template&gt;
+  &lt;/div&gt;
+  &lt;p data-document-empty&gt;Choose an employee&lt;/p&gt;
+  &lt;p data-document-error role=&quot;alert&quot; hidden&gt;&lt;/p&gt;
+&lt;/section&gt;</code></pre><h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import { bindDocuments } from &quot;@bbalganjjm/natural_js/ui&quot;;
+
+const documents = bindDocuments(document.querySelector&lt;HTMLElement&gt;(&quot;[data-documents]&quot;)!);
+
+await documents.open(&quot;employee:42&quot;, {
+  title: &quot;Employee 42&quot;,
+  prepare(mount) {
+    return mount({
+      view() {
+        const paragraph = document.createElement(&quot;p&quot;);
+        paragraph.textContent = &quot;Employee 42 details&quot;;
+        return paragraph;
+      },
+      controller: () =&gt; ({}),
+    });
+  },
+});
+documents.update(&quot;employee:42&quot;, { title: &quot;Employee 42 · Profile&quot; });</code></pre><p><strong>예상 결과</strong> 바뀐 제목으로 문서가 표시된다. 문서를 닫으면 HTML에 작성한 빈 상태로 돌아간다. 화면을 제거하기 전에 documents.dispose()가 끝날 때까지 기다린다.</p><p class="api-related"><strong>관련 API</strong> <a href="../api/documents_ko_KR.html#bindDocuments"><code>bindDocuments</code></a> <a href="../api/documents_ko_KR.html#DocumentHandle"><code>DocumentHandle</code></a></p></section>
+<section class="chapter-section" id="guard-a-close-and-track-requests"><h2>저장하지 않은 변경을 보호하고 문서별 요청 추적하기</h2><p>위 예제의 data-documents 안에서 패널 바깥에 progress 요소를 추가한다. bindDocuments 호출과 open 구문을 다음 코드로 교체한다. 서버 엔드포인트는 직원 42의 상세 내용을 일반 텍스트로 반환해야 한다.</p><ol><li>beforeClose에서 해당 키를 닫을 수 있는지 정한다. false이면 문서를 유지한다. 문서를 한 개만 표시하는 화면은 mode: sdi와 SDI 패널 템플릿을 사용한다.</li><li>요청이 페이지 인스턴스와 함께 끝나야 하면 prepare로 전달되는 request 함수를 사용한다. 화면 전체에 속한 요청에는 documents.request를 사용한다.</li><li>처리 중인 영역 바깥에 progress 요소를 둔다. 집계하는 요청이 진행되는 동안 영역의 조작을 막아야 할 때만 block을 설정한다.</li></ol>
+<h3>HTML 예제</h3><pre class="api-code"><code class="language-html">&lt;progress data-document-progress aria-label=&quot;Employee requests&quot; hidden&gt;&lt;/progress&gt;</code></pre><h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import { createCommunicator } from &quot;@bbalganjjm/natural_js/comm&quot;;
+import { bindDocuments } from &quot;@bbalganjjm/natural_js/ui&quot;;
+
+const dirty = new Set&lt;string&gt;();
+const comm = createCommunicator();
+const documents = bindDocuments(document.querySelector&lt;HTMLElement&gt;(&quot;[data-documents]&quot;)!, {
+  beforeClose: key =&gt; !dirty.has(key) || window.confirm(&quot;Discard your changes?&quot;),
+  requestProgress: {},
+});
+await documents.open(&quot;employee:42&quot;, {
+  title: &quot;Employee 42&quot;,
+  prepare(mount, _host, { request }) {
+    return mount({
+      view() {
+        const input = document.createElement(&quot;textarea&quot;);
+        input.setAttribute(&quot;aria-label&quot;, &quot;Employee notes&quot;);
+        return input;
+      },
+      controller({ root, signal }) {
+        return {
+          async init() {
+            const notes = await request(comm, {
+              url: new URL(&quot;/api/employees/42/notes&quot;, location.href),
+              signal,
+              decode: response =&gt; response.text(),
+            });
+            signal.throwIfAborted();
+            (root as HTMLTextAreaElement).value = notes;
+            root.addEventListener(&quot;input&quot;, () =&gt; dirty.add(&quot;employee:42&quot;), { signal });
+          },
+        };
+      },
+    });
+  },
+});</code></pre><p><strong>예상 결과</strong> 요청이 진행되는 동안 progress가 표시된다. 메모를 수정하면 닫기 전에 수정 내용을 버릴지 묻는다. 화면을 정리하면 문서에 속한 요청을 취소한다.</p><p class="api-related"><strong>관련 API</strong> <a href="../api/documents_ko_KR.html#bindDocuments"><code>bindDocuments</code></a> <a href="../api/documents_ko_KR.html#DocumentHandle"><code>DocumentHandle</code></a> <a href="../api/comm_ko_KR.html#createCommunicator"><code>createCommunicator</code></a></p></section>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build an employee editor · Natural-JS 2.0</title>
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="alternate" hreflang="ko-KR" href="getting-started_ko_KR.html">
+<!-- English source document. -->
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="band"><a class="brand" href="../index_en_US.html">Natural-JS 2.0</a><nav class="locale" aria-label="Language"><span lang="en-US" aria-current="page">English</span><a lang="ko-KR" hreflang="ko-KR" href="getting-started_ko_KR.html">한국어</a></nav></div></header>
+<div class="layout">
+<nav class="sidebar" aria-label="User guides"><h2>User guides</h2><ol><li><a href="index_en_US.html"><span class="number"></span><span>User guides</span></a></li><li><a href="getting-started_en_US.html" aria-current="page"><span class="number">01</span><span>Getting started</span></a></li><li><a href="framework-error_en_US.html"><span class="number">02</span><span>Handle framework errors</span></a></li><li><a href="page_en_US.html"><span class="number">03</span><span>Mount and dispose a CVC page</span></a></li><li><a href="data_en_US.html"><span class="number">04</span><span>Work with Rows and changes</span></a></li><li><a href="comm_en_US.html"><span class="number">05</span><span>Load and save over HTTP</span></a></li><li><a href="form_en_US.html"><span class="number">06</span><span>Edit a record with Form</span></a></li><li><a href="rules_en_US.html"><span class="number">07</span><span>Apply field rules and masks</span></a></li><li><a href="grid_en_US.html"><span class="number">08</span><span>Edit and page a Grid</span></a></li><li><a href="list_en_US.html"><span class="number">09</span><span>Build a compact List</span></a></li><li><a href="selection_en_US.html"><span class="number">10</span><span>Bind Select and choice groups</span></a></li><li><a href="pagination-button_en_US.html"><span class="number">11</span><span>Page results and control actions</span></a></li><li><a href="tree_en_US.html"><span class="number">12</span><span>Select items in a Tree</span></a></li><li><a href="datepicker_en_US.html"><span class="number">13</span><span>Choose dates and months</span></a></li><li><a href="popup_en_US.html"><span class="number">14</span><span>Open a CVC page in Popup</span></a></li><li><a href="tabs_en_US.html"><span class="number">15</span><span>Switch between declared Tabs</span></a></li><li><a href="documents_en_US.html"><span class="number">16</span><span>Manage dynamic Documents</span></a></li><li><a href="feedback_en_US.html"><span class="number">17</span><span>Confirm and notify in the UI</span></a></li></ol></nav>
+<main id="main" class="api-main">
+<nav class="api-breadcrumb" aria-label="Document location"><a href="index_en_US.html">User guides</a></nav>
+<h1>Build an employee editor</h1>
+<p class="lead">Install Natural-JS from a local archive. Mount a CVC view, edit a shared record in Form and Grid, and save it to the local server.</p>
+<section class="chapter-section" id="install"><h2>1. Install and start the example</h2><p>Start in the Natural-JS repository. Use Node.js and npm. The README records the tested Node.js 24.18 and npm 11.16 environment. npm ci installs the build tools and npm pack creates the local package archive.</p><h3>PowerShell</h3><pre class="api-code"><code class="language-powershell">npm ci
+$work = Join-Path ([IO.Path]::GetTempPath()) (&quot;natural-js-guide-&quot; + [Guid]::NewGuid().ToString(&quot;N&quot;))
+New-Item -ItemType Directory -Path $work | Out-Null
+Copy-Item -Path docs/guides/employee-example/* -Destination $work
+npm pack --pack-destination $work
+
+Set-Location $work
+npm install ./bbalganjjm-natural_js-2.0.0.tgz
+npm start</code></pre><details class="api-declaration"><summary>macOS / Linux</summary><pre class="api-code"><code class="language-bash">npm ci
+work=$(mktemp -d)
+cp docs/guides/employee-example/* &quot;$work/&quot;
+npm pack --pack-destination &quot;$work&quot;
+
+cd &quot;$work&quot;
+npm install ./bbalganjjm-natural_js-2.0.0.tgz
+npm start</code></pre></details><p>Open the employee editor after the start message appears. <a href="http://127.0.0.1:4173/">http://127.0.0.1:4173/</a></p><p>Example source files <a href="employee-example/index.html"><code>index.html</code></a> <a href="employee-example/main.mjs"><code>main.mjs</code></a> <a href="employee-example/styles.css"><code>styles.css</code></a> <a href="employee-example/server.mjs"><code>server.mjs</code></a> <a href="employee-example/package.json"><code>package.json</code></a></p></section>
+<section class="chapter-section" id="mount"><h2>2. Mount the CVC view</h2><ol><li>Read the employee-view template in index.html. The view factory clones its single main root into the host.</li><li>The controller creates one Rows and passes it to its Form and Grid. PageContext.own releases the bindings and the store.</li><li>During init, load employees with Communicator and the page’s cancellation signal. Select the loaded row before editing.</li></ol><p class="api-related"><strong>Related API</strong> <a href="../api/page_en_US.html#mountPage"><code>mountPage</code></a> <a href="../api/page_en_US.html#PageContext--own"><code>PageContext.own</code></a> <a href="../api/comm_en_US.html#createCommunicator"><code>createCommunicator</code></a> <a href="../api/data_en_US.html#createRows"><code>createRows</code></a></p></section>
+<section class="chapter-section" id="edit"><h2>3. Edit one employee from either view</h2><ol><li>Click Edit E-102. Grid calls Form.bind with the selected RowId. The visible fields now belong to Grace Hopper.</li><li>Change Name in the form to Grace Hopper Jr. and Tab out of the field. The new name becomes visible in the table.</li><li>Change the same name directly in the Grid and leave that input. The shared Rows notifies the detail form of the committed change.</li></ol><details class="api-declaration"><summary>See the Form markup</summary><pre class="api-code"><code class="language-html">&lt;form novalidate&gt;
+          &lt;h2&gt;Edit selected employee&lt;/h2&gt;
+          &lt;label&gt;Name &lt;input data-field=&quot;name&quot; required&gt;&lt;/label&gt;
+          &lt;output data-error-for=&quot;name&quot;&gt;&lt;/output&gt;
+          &lt;label&gt;Team &lt;input data-field=&quot;team&quot; required&gt;&lt;/label&gt;
+          &lt;output data-error-for=&quot;team&quot;&gt;&lt;/output&gt;
+          &lt;button type=&quot;submit&quot; disabled&gt;Save changes&lt;/button&gt;
+        &lt;/form&gt;</code></pre></details><p class="api-related"><strong>Related API</strong> <a href="../api/form_en_US.html#bindForm"><code>bindForm</code></a> <a href="../api/grid_en_US.html#bindGrid"><code>bindGrid</code></a> <a href="../api/form_en_US.html#FormHandle--bind"><code>FormHandle.bind</code></a> <a href="../api/data_en_US.html#RowId"><code>RowId</code></a></p></section>
+<section class="chapter-section" id="save"><h2>4. Save valid changes and reload</h2><ol><li>Clear a required field and try Save changes. Both handles validate before the app constructs the request. Fill the field again to continue.</li><li>Click Save changes. The app maps rows.changes() to employeeId, name and team and sends them in a POST to /api/employees.</li><li>Check the Changes saved. status. Reload the page and select the edited employee. The local GET endpoint serves the saved name and team.</li></ol><p>After a successful save, load uses rows.replace to accept the server response as the new baseline. It selects the same employee by business key because the loaded records get new RowIds.</p><pre class="api-code"><code class="language-javascript">function load(records, employeeId) {
+      rows.replace(records);
+      const entries = rows.entries();
+      const selected = entries.find(({ value }) =&gt; value.employeeId === employeeId) ?? entries[0];
+      grid.select(selected?.id ?? null);
+    }</code></pre><p>The example server stores the records for this running process. A browser reload keeps the edits. Stop the server with Ctrl+C and start it again to restore the two initial records.</p><p class="api-related"><strong>Related API</strong> <a href="../api/data_en_US.html#Rows--changes"><code>Rows.changes</code></a> <a href="../api/data_en_US.html#Rows--replace"><code>Rows.replace</code></a> <a href="../api/comm_en_US.html#Communicator--request"><code>Communicator.request</code></a> <a href="../api/grid_en_US.html#GridHandle--validate"><code>GridHandle.validate</code></a></p></section>
+<section class="chapter-section" id="next"><h2>Continue from the example</h2><ul><li><a href="page_en_US.html">Use the CVC lifecycle</a></li><li><a href="form_en_US.html">Edit a selected record</a></li><li><a href="grid_en_US.html">Change the table view</a></li><li><a href="comm_en_US.html">Handle requests and cancellation</a></li></ul></section>
+</main>
+</div>
+</body>
+</html>

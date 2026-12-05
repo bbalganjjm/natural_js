@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko-KR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>직원 편집 화면 만들기 · Natural-JS 2.0</title>
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="alternate" hreflang="en-US" href="getting-started_en_US.html">
+<link rel="canonical" href="getting-started_en_US.html">
+<!-- Korean translation. English source: getting-started_en_US.html. -->
+</head>
+<body>
+<a class="skip" href="#main">본문으로 이동</a>
+<header><div class="band"><a class="brand" href="../index_ko_KR.html">Natural-JS 2.0</a><nav class="locale" aria-label="언어"><a lang="en-US" hreflang="en-US" href="getting-started_en_US.html">English</a><span lang="ko-KR" aria-current="page">한국어</span></nav></div></header>
+<div class="layout">
+<nav class="sidebar" aria-label="사용 가이드"><h2>사용 가이드</h2><ol><li><a href="index_ko_KR.html"><span class="number"></span><span>사용 가이드</span></a></li><li><a href="getting-started_ko_KR.html" aria-current="page"><span class="number">01</span><span>시작하기</span></a></li><li><a href="framework-error_ko_KR.html"><span class="number">02</span><span>프레임워크 오류 처리</span></a></li><li><a href="page_ko_KR.html"><span class="number">03</span><span>CVC 페이지 열기와 정리</span></a></li><li><a href="data_ko_KR.html"><span class="number">04</span><span>Rows와 변경 데이터 사용</span></a></li><li><a href="comm_ko_KR.html"><span class="number">05</span><span>HTTP로 데이터 조회와 저장</span></a></li><li><a href="form_ko_KR.html"><span class="number">06</span><span>Form에서 레코드 편집</span></a></li><li><a href="rules_ko_KR.html"><span class="number">07</span><span>필드 규칙과 마스크 적용</span></a></li><li><a href="grid_ko_KR.html"><span class="number">08</span><span>Grid에서 행 편집과 페이지 이동</span></a></li><li><a href="list_ko_KR.html"><span class="number">09</span><span>간결한 List 구성</span></a></li><li><a href="selection_ko_KR.html"><span class="number">10</span><span>Select와 선택 그룹 연결</span></a></li><li><a href="pagination-button_ko_KR.html"><span class="number">11</span><span>결과 페이지 이동과 버튼 제어</span></a></li><li><a href="tree_ko_KR.html"><span class="number">12</span><span>Tree에서 항목 선택</span></a></li><li><a href="datepicker_ko_KR.html"><span class="number">13</span><span>날짜와 월 선택</span></a></li><li><a href="popup_ko_KR.html"><span class="number">14</span><span>Popup에서 CVC 페이지 열기</span></a></li><li><a href="tabs_ko_KR.html"><span class="number">15</span><span>정해진 Tabs 전환</span></a></li><li><a href="documents_ko_KR.html"><span class="number">16</span><span>동적 Documents 관리</span></a></li><li><a href="feedback_ko_KR.html"><span class="number">17</span><span>화면에서 확인과 알림 표시</span></a></li></ol></nav>
+<main id="main" class="api-main">
+<nav class="api-breadcrumb" aria-label="문서 위치"><a href="index_ko_KR.html">사용 가이드</a></nav>
+<h1>직원 편집 화면 만들기</h1>
+<p class="lead">로컬 아카이브로 Natural-JS를 설치한다. CVC 뷰를 열고 Form과 Grid가 공유하는 레코드를 편집해 로컬 서버에 저장한다.</p>
+<section class="chapter-section" id="install"><h2>1. 설치하고 예제 실행</h2><p>Natural-JS 저장소 루트에서 Node.js와 npm을 사용한다. README에 기록한 검증 환경은 Node.js 24.18과 npm 11.16이다. npm ci는 빌드 도구를 설치하고 npm pack은 로컬 패키지 아카이브를 만든다.</p><h3>PowerShell</h3><pre class="api-code"><code class="language-powershell">npm ci
+$work = Join-Path ([IO.Path]::GetTempPath()) (&quot;natural-js-guide-&quot; + [Guid]::NewGuid().ToString(&quot;N&quot;))
+New-Item -ItemType Directory -Path $work | Out-Null
+Copy-Item -Path docs/guides/employee-example/* -Destination $work
+npm pack --pack-destination $work
+
+Set-Location $work
+npm install ./bbalganjjm-natural_js-2.0.0.tgz
+npm start</code></pre><details class="api-declaration"><summary>macOS / Linux</summary><pre class="api-code"><code class="language-bash">npm ci
+work=$(mktemp -d)
+cp docs/guides/employee-example/* &quot;$work/&quot;
+npm pack --pack-destination &quot;$work&quot;
+
+cd &quot;$work&quot;
+npm install ./bbalganjjm-natural_js-2.0.0.tgz
+npm start</code></pre></details><p>시작 메시지가 나오면 직원 편집기를 연다. <a href="http://127.0.0.1:4173/">http://127.0.0.1:4173/</a></p><p>예제 소스 <a href="employee-example/index.html"><code>index.html</code></a> <a href="employee-example/main.mjs"><code>main.mjs</code></a> <a href="employee-example/styles.css"><code>styles.css</code></a> <a href="employee-example/server.mjs"><code>server.mjs</code></a> <a href="employee-example/package.json"><code>package.json</code></a></p></section>
+<section class="chapter-section" id="mount"><h2>2. CVC 뷰 열기</h2><ol><li>index.html의 employee-view 템플릿을 확인한다. 뷰 생성 함수는 템플릿의 main 루트를 복제해 호스트에 넣는다.</li><li>컨트롤러는 Rows를 하나 만들고 Form과 Grid에 전달한다. PageContext.own에 등록한 정리 함수가 두 바인딩과 저장소를 해제한다.</li><li>init에서 페이지의 취소 신호를 넘겨 Communicator로 직원을 불러온다. 로드한 행을 선택해 편집을 시작한다.</li></ol><p class="api-related"><strong>관련 API</strong> <a href="../api/page_ko_KR.html#mountPage"><code>mountPage</code></a> <a href="../api/page_ko_KR.html#PageContext--own"><code>PageContext.own</code></a> <a href="../api/comm_ko_KR.html#createCommunicator"><code>createCommunicator</code></a> <a href="../api/data_ko_KR.html#createRows"><code>createRows</code></a></p></section>
+<section class="chapter-section" id="edit"><h2>3. 두 화면에서 같은 행 편집</h2><ol><li>Edit E-102를 누른다. Grid가 선택한 RowId를 Form.bind에 전달한다. 상세 화면에 Grace Hopper의 정보가 표시된다.</li><li>Form의 Name을 Grace Hopper Jr.로 바꾸고 Tab으로 입력을 벗어난다. 표에 새 이름이 표시된다.</li><li>같은 행의 이름을 Grid에서도 바꾼 뒤 입력을 벗어난다. 공유 Rows가 상세 Form에 확정된 변경을 알린다.</li></ol><details class="api-declaration"><summary>Form 마크업 보기</summary><pre class="api-code"><code class="language-html">&lt;form novalidate&gt;
+          &lt;h2&gt;Edit selected employee&lt;/h2&gt;
+          &lt;label&gt;Name &lt;input data-field=&quot;name&quot; required&gt;&lt;/label&gt;
+          &lt;output data-error-for=&quot;name&quot;&gt;&lt;/output&gt;
+          &lt;label&gt;Team &lt;input data-field=&quot;team&quot; required&gt;&lt;/label&gt;
+          &lt;output data-error-for=&quot;team&quot;&gt;&lt;/output&gt;
+          &lt;button type=&quot;submit&quot; disabled&gt;Save changes&lt;/button&gt;
+        &lt;/form&gt;</code></pre></details><p class="api-related"><strong>관련 API</strong> <a href="../api/form_ko_KR.html#bindForm"><code>bindForm</code></a> <a href="../api/grid_ko_KR.html#bindGrid"><code>bindGrid</code></a> <a href="../api/form_ko_KR.html#FormHandle--bind"><code>FormHandle.bind</code></a> <a href="../api/data_ko_KR.html#RowId"><code>RowId</code></a></p></section>
+<section class="chapter-section" id="save"><h2>4. 변경분을 저장하고 다시 불러오기</h2><ol><li>필수 입력을 비우고 Save changes를 누른다. 앱은 요청을 만들기 전에 두 핸들로 검증한다. 값을 다시 채우고 진행한다.</li><li>Save changes를 누른다. 앱은 rows.changes()에서 employeeId, name, team을 골라 /api/employees에 POST로 보낸다.</li><li>Changes saved. 상태 문구를 확인한다. 브라우저를 새로고침하고 편집한 직원을 선택한다. 로컬 GET 응답에서 저장한 이름과 팀을 다시 읽는다.</li></ol><p>저장이 성공하면 load가 rows.replace로 서버 응답을 새 기준값으로 받아들인다. 다시 불러온 행에는 새 RowId가 생기므로 업무 키로 같은 직원을 찾는다.</p><pre class="api-code"><code class="language-javascript">function load(records, employeeId) {
+      rows.replace(records);
+      const entries = rows.entries();
+      const selected = entries.find(({ value }) =&gt; value.employeeId === employeeId) ?? entries[0];
+      grid.select(selected?.id ?? null);
+    }</code></pre><p>예제 서버는 프로세스가 실행되는 동안 레코드를 보관한다. 브라우저를 새로고침해도 편집 내용이 남는다. Ctrl+C로 서버를 중지하고 다시 시작하면 초기 레코드 두 건을 불러온다.</p><p class="api-related"><strong>관련 API</strong> <a href="../api/data_ko_KR.html#Rows--changes"><code>Rows.changes</code></a> <a href="../api/data_ko_KR.html#Rows--replace"><code>Rows.replace</code></a> <a href="../api/comm_ko_KR.html#Communicator--request"><code>Communicator.request</code></a> <a href="../api/grid_ko_KR.html#GridHandle--validate"><code>GridHandle.validate</code></a></p></section>
+<section class="chapter-section" id="next"><h2>예제 다음에 볼 문서</h2><ul><li><a href="page_ko_KR.html">CVC 수명 주기 사용</a></li><li><a href="form_ko_KR.html">선택한 행 편집</a></li><li><a href="grid_ko_KR.html">Grid의 표시 범위 바꾸기</a></li><li><a href="comm_ko_KR.html">요청과 취소 처리</a></li></ul></section>
+</main>
+</div>
+</body>
+</html>

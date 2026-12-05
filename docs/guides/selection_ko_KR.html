@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko-KR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Select와 선택 그룹 연결 · Natural-JS 2.0</title>
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="alternate" hreflang="en-US" href="selection_en_US.html">
+<link rel="canonical" href="selection_en_US.html">
+<!-- Korean translation. English source: selection_en_US.html. -->
+</head>
+<body>
+<a class="skip" href="#main">본문으로 이동</a>
+<header><div class="band"><a class="brand" href="../index_ko_KR.html">Natural-JS 2.0</a><nav class="locale" aria-label="언어"><a lang="en-US" hreflang="en-US" href="selection_en_US.html">English</a><span lang="ko-KR" aria-current="page">한국어</span></nav></div></header>
+<div class="layout">
+<nav class="sidebar" aria-label="사용 가이드"><h2>사용 가이드</h2><ol><li><a href="index_ko_KR.html"><span class="number"></span><span>사용 가이드</span></a></li><li><a href="getting-started_ko_KR.html"><span class="number">01</span><span>시작하기</span></a></li><li><a href="framework-error_ko_KR.html"><span class="number">02</span><span>프레임워크 오류 처리</span></a></li><li><a href="page_ko_KR.html"><span class="number">03</span><span>CVC 페이지 열기와 정리</span></a></li><li><a href="data_ko_KR.html"><span class="number">04</span><span>Rows와 변경 데이터 사용</span></a></li><li><a href="comm_ko_KR.html"><span class="number">05</span><span>HTTP로 데이터 조회와 저장</span></a></li><li><a href="form_ko_KR.html"><span class="number">06</span><span>Form에서 레코드 편집</span></a></li><li><a href="rules_ko_KR.html"><span class="number">07</span><span>필드 규칙과 마스크 적용</span></a></li><li><a href="grid_ko_KR.html"><span class="number">08</span><span>Grid에서 행 편집과 페이지 이동</span></a></li><li><a href="list_ko_KR.html"><span class="number">09</span><span>간결한 List 구성</span></a></li><li><a href="selection_ko_KR.html" aria-current="page"><span class="number">10</span><span>Select와 선택 그룹 연결</span></a></li><li><a href="pagination-button_ko_KR.html"><span class="number">11</span><span>결과 페이지 이동과 버튼 제어</span></a></li><li><a href="tree_ko_KR.html"><span class="number">12</span><span>Tree에서 항목 선택</span></a></li><li><a href="datepicker_ko_KR.html"><span class="number">13</span><span>날짜와 월 선택</span></a></li><li><a href="popup_ko_KR.html"><span class="number">14</span><span>Popup에서 CVC 페이지 열기</span></a></li><li><a href="tabs_ko_KR.html"><span class="number">15</span><span>정해진 Tabs 전환</span></a></li><li><a href="documents_ko_KR.html"><span class="number">16</span><span>동적 Documents 관리</span></a></li><li><a href="feedback_ko_KR.html"><span class="number">17</span><span>화면에서 확인과 알림 표시</span></a></li></ol></nav>
+<main id="main" class="api-main">
+<nav class="api-breadcrumb" aria-label="문서 위치"><a href="index_ko_KR.html">사용 가이드</a></nav>
+<h1>Select와 선택 그룹 연결</h1>
+<p class="lead">네이티브 Select의 선택지를 연결하거나 레이블이 있는 라디오·체크박스 그룹을 만든다.</p>
+<nav class="api-local" aria-label="이 장의 목차"><a href="#select-size">숫자 페이지 크기 선택</a> <a href="#choice-group">한 항목 또는 여러 항목 선택</a></nav>
+<section class="chapter-section" id="select-size"><h2>숫자 페이지 크기 선택</h2><p>다른 바인더의 범위 밖에 레이블을 둔 select를 사용한다.</p><ol><li>숫자 원값과 읽기 쉬운 레이블을 전달한다. 선택값은 핸들에서 읽는다.</li><li>사용자 변경은 onChange에서 받는다. 코드에서 선택값을 바꿀 때 필요한 작업은 앱이 직접 호출한다.</li></ol>
+<h3>HTML 예제</h3><pre class="api-code"><code class="language-html">&lt;label&gt;Page size &lt;select id=&quot;size&quot;&gt;&lt;/select&gt;&lt;/label&gt;</code></pre><h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import { bindSelect } from &quot;@bbalganjjm/natural_js/ui&quot;;
+
+const size = bindSelect(document.querySelector&lt;HTMLSelectElement&gt;(&quot;#size&quot;)!, {
+  choices: [{ value: 20, label: &quot;20 per page&quot; }, { value: 50, label: &quot;50 per page&quot; }],
+  value: 20,
+  onChange(value) { console.log(value); },
+});</code></pre><p class="api-related"><strong>관련 API</strong> <a href="../api/selection_ko_KR.html#bindSelect"><code>bindSelect</code></a> <a href="../api/selection_ko_KR.html#SelectHandle"><code>SelectHandle</code></a></p></section>
+<section class="chapter-section" id="choice-group"><h2>한 항목 또는 여러 항목 선택</h2><p>fieldset에 접근성 이름을 지정한다. 항목 템플릿의 input 타입이 라디오 또는 체크박스 모드를 정한다.</p><ol><li>템플릿에 감싸는 label 하나와 별도의 data-choice-label 요소를 둔다.</li><li>공통 선택지마다 다른 문자열 코드를 지정한다. 체크박스 선택 상태에는 배열을 전달한다.</li><li>Form에서 사용할 그룹은 Form이 넘겨받기 전에 연결한다. 필드 선택과 수명은 Form이 관리한다.</li></ol>
+<h3>HTML 예제</h3><pre class="api-code"><code class="language-html">&lt;fieldset id=&quot;roles&quot;&gt;
+  &lt;legend&gt;Roles&lt;/legend&gt;
+  &lt;template data-choice-template&gt;
+    &lt;label&gt;&lt;input type=&quot;checkbox&quot;&gt;&lt;span data-choice-label&gt;&lt;/span&gt;&lt;/label&gt;
+  &lt;/template&gt;
+&lt;/fieldset&gt;</code></pre><h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import { bindChoiceGroup } from &quot;@bbalganjjm/natural_js/ui&quot;;
+
+const choices = bindChoiceGroup(document.querySelector&lt;HTMLFieldSetElement&gt;(&quot;#roles&quot;)!, {
+  choices: [{ value: &quot;reader&quot;, label: &quot;Reader&quot; }, { value: &quot;editor&quot;, label: &quot;Editor&quot; }],
+  value: [&quot;reader&quot;],
+});
+console.log(choices.value());</code></pre><p class="api-related"><strong>관련 API</strong> <a href="../api/selection_ko_KR.html#bindChoiceGroup"><code>bindChoiceGroup</code></a> <a href="../api/selection_ko_KR.html#ChoiceGroupHandle"><code>ChoiceGroupHandle</code></a> <a href="../api/form_ko_KR.html#bindForm"><code>bindForm</code></a></p></section>
+</main>
+</div>
+</body>
+</html>

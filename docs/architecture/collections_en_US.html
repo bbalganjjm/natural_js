@@ -21,120 +21,120 @@
 <section class="chapter-section"><h2>Three public APIs</h2><dl><dt>bindGrid</dt><dd>Connects an authored table row template to Rows. Supports editing and validation, multiple selection and checking, sorting and filtering, column sizing, ordering, visibility and pinning, optional bulk paste, and virtualization.</dd><dt>bindList</dt><dd>Connects an authored list item template to Rows. It is read-only by default. Editable mode attaches the internal <code>bindRowForm</code> to each editable item.</dd><dt>bindPagination</dt><dd>Connects existing navigation buttons and status displays. It sends requests through <code>onPage</code> and updates the controls and status with the page state supplied by the application.</dd></dl></section>
 <section class="chapter-section"><h2>Inside Grid</h2><figure><div class="visual" role="region" tabindex="0" aria-label="How Grid renders a page" style="--plot:1060px"><svg xmlns="http://www.w3.org/2000/svg" width="1060" height="432" viewBox="0 0 1060 432" role="img" aria-labelledby="collections-projection-title collections-projection-desc" data-diagram-type="process">
 <title id="collections-projection-title">How Grid renders a page</title><desc id="collections-projection-desc">Grid reads snapshots, filters rows, applies the configured sort, and determines the logical page. The rendering mode then controls which rows it mounts in the DOM.</desc>
-<defs><marker id="collections-projection-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" viewBox="0 0 7 7"><path d="M0 0 L7 3.5 L0 7 Z" fill="#4d606e"/></marker></defs>
+<defs><marker id="collections-projection-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" viewBox="0 0 7 7"><path d="M0 0 L7 3.5 L0 7 Z" fill="var(--muted,#365948)"/></marker></defs>
 <rect x="0" y="0" width="1060" height="432" rx="0" fill="#ffffff" stroke="none"/>
-<rect x="20" y="64" width="1020" height="108" rx="0" fill="#eaf5f1" stroke="none"/>
-<rect x="20" y="64" width="4" height="108" rx="0" fill="#146959" stroke="none"/>
-<rect x="24" y="64" width="1016" height="1" rx="0" fill="#d9dedc" stroke="none"/>
-<text x="38" y="123.0" text-anchor="start" font-size="14" fill="#146959" font-weight="700">Rows</text>
-<rect x="20" y="172" width="1020" height="108" rx="0" fill="#fbfcfd" stroke="none"/>
-<rect x="20" y="172" width="4" height="108" rx="0" fill="#245a90" stroke="none"/>
-<rect x="24" y="172" width="1016" height="1" rx="0" fill="#d9dedc" stroke="none"/>
-<text x="38" y="231.0" text-anchor="start" font-size="14" fill="#245a90" font-weight="700">Grid</text>
-<rect x="20" y="280" width="1020" height="108" rx="0" fill="#f2eff8" stroke="none"/>
-<rect x="20" y="280" width="4" height="108" rx="0" fill="#504a70" stroke="none"/>
-<rect x="24" y="280" width="1016" height="1" rx="0" fill="#d9dedc" stroke="none"/>
-<text x="38" y="339.0" text-anchor="start" font-size="14" fill="#504a70" font-weight="700">Browser DOM</text>
-<rect x="20" y="388" width="1020" height="1" rx="0" fill="#d9dedc" stroke="none"/>
-<rect x="152" y="64" width="1" height="324" rx="0" fill="#d9dedc" stroke="none"/>
-<rect x="238.0" y="14" width="20" height="20" rx="10" fill="#e9eff4" stroke="none"/>
-<text x="248.0" y="29" text-anchor="middle" font-size="12" fill="#245a90" font-weight="700">1</text>
-<text x="248.0" y="51" text-anchor="middle" font-size="13" fill="#4d606e" font-weight="700">Read</text>
-<rect x="414.0" y="14" width="20" height="20" rx="10" fill="#e9eff4" stroke="none"/>
-<text x="424.0" y="29" text-anchor="middle" font-size="12" fill="#245a90" font-weight="700">2</text>
-<text x="424.0" y="51" text-anchor="middle" font-size="13" fill="#4d606e" font-weight="700">Filter</text>
-<rect x="590.0" y="14" width="20" height="20" rx="10" fill="#e9eff4" stroke="none"/>
-<text x="600.0" y="29" text-anchor="middle" font-size="12" fill="#245a90" font-weight="700">3</text>
-<text x="600.0" y="51" text-anchor="middle" font-size="13" fill="#4d606e" font-weight="700">Sort</text>
-<rect x="766.0" y="14" width="20" height="20" rx="10" fill="#e9eff4" stroke="none"/>
-<text x="776.0" y="29" text-anchor="middle" font-size="12" fill="#245a90" font-weight="700">4</text>
-<text x="776.0" y="51" text-anchor="middle" font-size="13" fill="#4d606e" font-weight="700">Page</text>
-<rect x="942.0" y="14" width="20" height="20" rx="10" fill="#245a90" stroke="none"/>
+<rect x="20" y="64" width="1020" height="108" rx="0" fill="var(--diagram-data-fill,#e1efdb)" stroke="none"/>
+<rect x="20" y="64" width="4" height="108" rx="0" fill="var(--data,#286336)" stroke="none"/>
+<rect x="24" y="64" width="1016" height="1" rx="0" fill="var(--rule,#bed2c3)" stroke="none"/>
+<text x="38" y="123.0" text-anchor="start" font-size="14" fill="var(--data,#286336)" font-weight="700">Rows</text>
+<rect x="20" y="172" width="1020" height="108" rx="0" fill="var(--diagram-paper,#f8fbf8)" stroke="none"/>
+<rect x="20" y="172" width="4" height="108" rx="0" fill="var(--ui,#085842)" stroke="none"/>
+<rect x="24" y="172" width="1016" height="1" rx="0" fill="var(--rule,#bed2c3)" stroke="none"/>
+<text x="38" y="231.0" text-anchor="start" font-size="14" fill="var(--ui,#085842)" font-weight="700">Grid</text>
+<rect x="20" y="280" width="1020" height="108" rx="0" fill="var(--diagram-page-fill,#edf2e0)" stroke="none"/>
+<rect x="20" y="280" width="4" height="108" rx="0" fill="var(--page,#325527)" stroke="none"/>
+<rect x="24" y="280" width="1016" height="1" rx="0" fill="var(--rule,#bed2c3)" stroke="none"/>
+<text x="38" y="339.0" text-anchor="start" font-size="14" fill="var(--page,#325527)" font-weight="700">Browser DOM</text>
+<rect x="20" y="388" width="1020" height="1" rx="0" fill="var(--rule,#bed2c3)" stroke="none"/>
+<rect x="152" y="64" width="1" height="324" rx="0" fill="var(--rule,#bed2c3)" stroke="none"/>
+<rect x="238.0" y="14" width="20" height="20" rx="10" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="248.0" y="29" text-anchor="middle" font-size="12" fill="var(--ui,#085842)" font-weight="700">1</text>
+<text x="248.0" y="51" text-anchor="middle" font-size="13" fill="var(--muted,#365948)" font-weight="700">Read</text>
+<rect x="414.0" y="14" width="20" height="20" rx="10" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="424.0" y="29" text-anchor="middle" font-size="12" fill="var(--ui,#085842)" font-weight="700">2</text>
+<text x="424.0" y="51" text-anchor="middle" font-size="13" fill="var(--muted,#365948)" font-weight="700">Filter</text>
+<rect x="590.0" y="14" width="20" height="20" rx="10" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="600.0" y="29" text-anchor="middle" font-size="12" fill="var(--ui,#085842)" font-weight="700">3</text>
+<text x="600.0" y="51" text-anchor="middle" font-size="13" fill="var(--muted,#365948)" font-weight="700">Sort</text>
+<rect x="766.0" y="14" width="20" height="20" rx="10" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="776.0" y="29" text-anchor="middle" font-size="12" fill="var(--ui,#085842)" font-weight="700">4</text>
+<text x="776.0" y="51" text-anchor="middle" font-size="13" fill="var(--muted,#365948)" font-weight="700">Page</text>
+<rect x="942.0" y="14" width="20" height="20" rx="10" fill="var(--ui,#085842)" stroke="none"/>
 <text x="952.0" y="29" text-anchor="middle" font-size="12" fill="#ffffff" font-weight="700">5</text>
-<text x="952.0" y="51" text-anchor="middle" font-size="13" fill="#4d606e" font-weight="700">Mount</text>
-<text x="28" y="414" text-anchor="start" font-size="13" fill="#4d606e" font-weight="400">IN / OUT mark the data passed between steps.</text>
-<path d="M326.0,118.0 H328.0 Q336.0,118.0 336.0,126.0 V218.0 Q336.0,226.0 344.0,226.0 H346.0" stroke="#4d606e" fill="none" stroke-width="1.4" marker-end="url(#collections-projection-arrow)"/>
-<path d="M502.0,226.0 H522.0" stroke="#4d606e" fill="none" stroke-width="1.4" marker-end="url(#collections-projection-arrow)"/>
-<path d="M678.0,226.0 H698.0" stroke="#4d606e" fill="none" stroke-width="1.4" marker-end="url(#collections-projection-arrow)"/>
-<path d="M854.0,226.0 H856.0 Q864.0,226.0 864.0,234.0 V326.0 Q864.0,334.0 872.0,334.0 H874.0" stroke="#4d606e" fill="none" stroke-width="1.4" marker-end="url(#collections-projection-arrow)"/>
-<rect x="170.0" y="81.0" width="156" height="74" rx="7" fill="#ffffff" stroke="#146959"/>
-<text x="248.0" y="105.0" text-anchor="middle" font-size="14" fill="#146959" font-weight="700">Supply snapshots</text>
-<text x="248.0" y="124.0" text-anchor="middle" font-size="12" fill="#4d606e" font-weight="400">Rows.entries()</text>
-<text x="318.0" y="143.0" text-anchor="end" font-size="10" fill="#146959" font-weight="700">OUT · rows</text>
-<rect x="346.0" y="189.0" width="156" height="74" rx="7" fill="#ffffff" stroke="#245a90"/>
-<text x="424.0" y="213.0" text-anchor="middle" font-size="14" fill="#245a90" font-weight="700">Apply filters</text>
-<text x="424.0" y="232.0" text-anchor="middle" font-size="12" fill="#4d606e" font-weight="400">Status and raw values</text>
-<text x="354.0" y="251.0" text-anchor="start" font-size="10" fill="#245a90" font-weight="700">IN · rows</text>
-<text x="494.0" y="251.0" text-anchor="end" font-size="10" fill="#245a90" font-weight="700">OUT · matches</text>
-<rect x="522.0" y="189.0" width="156" height="74" rx="7" fill="#ffffff" stroke="#245a90"/>
-<text x="600.0" y="213.0" text-anchor="middle" font-size="14" fill="#245a90" font-weight="700">Order matches</text>
-<text x="600.0" y="232.0" text-anchor="middle" font-size="12" fill="#4d606e" font-weight="400">Configured comparator</text>
-<text x="530.0" y="251.0" text-anchor="start" font-size="10" fill="#245a90" font-weight="700">IN · matches</text>
-<text x="670.0" y="251.0" text-anchor="end" font-size="10" fill="#245a90" font-weight="700">OUT · sorted</text>
-<rect x="698.0" y="189.0" width="156" height="74" rx="7" fill="#ffffff" stroke="#245a90"/>
-<text x="776.0" y="213.0" text-anchor="middle" font-size="14" fill="#245a90" font-weight="700">Choose page rows</text>
-<text x="776.0" y="232.0" text-anchor="middle" font-size="12" fill="#4d606e" font-weight="400">If paging is on</text>
-<text x="706.0" y="251.0" text-anchor="start" font-size="10" fill="#245a90" font-weight="700">IN · sorted</text>
-<text x="846.0" y="251.0" text-anchor="end" font-size="10" fill="#245a90" font-weight="700">OUT · page</text>
-<rect x="874.0" y="297.0" width="156" height="74" rx="7" fill="#ffffff" stroke="#504a70"/>
-<text x="952.0" y="321.0" text-anchor="middle" font-size="14" fill="#504a70" font-weight="700">Mount table rows</text>
-<text x="952.0" y="340.0" text-anchor="middle" font-size="12" fill="#4d606e" font-weight="400">Row template</text>
-<text x="882.0" y="359.0" text-anchor="start" font-size="10" fill="#504a70" font-weight="700">IN · page</text>
+<text x="952.0" y="51" text-anchor="middle" font-size="13" fill="var(--muted,#365948)" font-weight="700">Mount</text>
+<text x="28" y="414" text-anchor="start" font-size="13" fill="var(--muted,#365948)" font-weight="400">IN / OUT mark the data passed between steps.</text>
+<path d="M326.0,118.0 H328.0 Q336.0,118.0 336.0,126.0 V218.0 Q336.0,226.0 344.0,226.0 H346.0" stroke="var(--muted,#365948)" fill="none" stroke-width="1.4" marker-end="url(#collections-projection-arrow)"/>
+<path d="M502.0,226.0 H522.0" stroke="var(--muted,#365948)" fill="none" stroke-width="1.4" marker-end="url(#collections-projection-arrow)"/>
+<path d="M678.0,226.0 H698.0" stroke="var(--muted,#365948)" fill="none" stroke-width="1.4" marker-end="url(#collections-projection-arrow)"/>
+<path d="M854.0,226.0 H856.0 Q864.0,226.0 864.0,234.0 V326.0 Q864.0,334.0 872.0,334.0 H874.0" stroke="var(--muted,#365948)" fill="none" stroke-width="1.4" marker-end="url(#collections-projection-arrow)"/>
+<rect x="170.0" y="81.0" width="156" height="74" rx="7" fill="#ffffff" stroke="var(--data,#286336)"/>
+<text x="248.0" y="105.0" text-anchor="middle" font-size="14" fill="var(--data,#286336)" font-weight="700">Supply snapshots</text>
+<text x="248.0" y="124.0" text-anchor="middle" font-size="12" fill="var(--muted,#365948)" font-weight="400">Rows.entries()</text>
+<text x="318.0" y="143.0" text-anchor="end" font-size="10" fill="var(--data,#286336)" font-weight="700">OUT · rows</text>
+<rect x="346.0" y="189.0" width="156" height="74" rx="7" fill="#ffffff" stroke="var(--ui,#085842)"/>
+<text x="424.0" y="213.0" text-anchor="middle" font-size="14" fill="var(--ui,#085842)" font-weight="700">Apply filters</text>
+<text x="424.0" y="232.0" text-anchor="middle" font-size="12" fill="var(--muted,#365948)" font-weight="400">Status and raw values</text>
+<text x="354.0" y="251.0" text-anchor="start" font-size="10" fill="var(--ui,#085842)" font-weight="700">IN · rows</text>
+<text x="494.0" y="251.0" text-anchor="end" font-size="10" fill="var(--ui,#085842)" font-weight="700">OUT · matches</text>
+<rect x="522.0" y="189.0" width="156" height="74" rx="7" fill="#ffffff" stroke="var(--ui,#085842)"/>
+<text x="600.0" y="213.0" text-anchor="middle" font-size="14" fill="var(--ui,#085842)" font-weight="700">Order matches</text>
+<text x="600.0" y="232.0" text-anchor="middle" font-size="12" fill="var(--muted,#365948)" font-weight="400">Configured comparator</text>
+<text x="530.0" y="251.0" text-anchor="start" font-size="10" fill="var(--ui,#085842)" font-weight="700">IN · matches</text>
+<text x="670.0" y="251.0" text-anchor="end" font-size="10" fill="var(--ui,#085842)" font-weight="700">OUT · sorted</text>
+<rect x="698.0" y="189.0" width="156" height="74" rx="7" fill="#ffffff" stroke="var(--ui,#085842)"/>
+<text x="776.0" y="213.0" text-anchor="middle" font-size="14" fill="var(--ui,#085842)" font-weight="700">Choose page rows</text>
+<text x="776.0" y="232.0" text-anchor="middle" font-size="12" fill="var(--muted,#365948)" font-weight="400">If paging is on</text>
+<text x="706.0" y="251.0" text-anchor="start" font-size="10" fill="var(--ui,#085842)" font-weight="700">IN · sorted</text>
+<text x="846.0" y="251.0" text-anchor="end" font-size="10" fill="var(--ui,#085842)" font-weight="700">OUT · page</text>
+<rect x="874.0" y="297.0" width="156" height="74" rx="7" fill="#ffffff" stroke="var(--page,#325527)"/>
+<text x="952.0" y="321.0" text-anchor="middle" font-size="14" fill="var(--page,#325527)" font-weight="700">Mount table rows</text>
+<text x="952.0" y="340.0" text-anchor="middle" font-size="12" fill="var(--muted,#365948)" font-weight="400">Row template</text>
+<text x="882.0" y="359.0" text-anchor="start" font-size="10" fill="var(--page,#325527)" font-weight="700">IN · page</text>
 </svg></div><figcaption><strong>How Grid renders a page.</strong> Grid reads snapshots, filters rows, applies the configured sort, and determines the logical page. The rendering mode then controls which rows it mounts in the DOM.</figcaption><p class="scroll-tip">Scroll sideways to see the full diagram.</p><details class="figure-notes"><summary>Read the diagram as text</summary><ul><li>Rows supplies snapshots with row identity, state and raw values.</li><li>Grid applies the status, manual and column filters, then sorts if a comparator is configured.</li><li>When local paging is active, Grid normalizes the requested page and slices the sorted results. Otherwise it uses all matches.</li><li>Grid binds the row template and mounts the rows allowed by the rendering mode.</li></ul></details></figure><dl><dt>Table layout</dt><dd><code>grid-columns</code> manages column configuration. <code>grid-row-blocks</code> handles records represented by multiple <code>&lt;tr&gt;</code> elements. <code>grid-height</code> connects an authored height control to the scroll area.</dd><dt>Row filters and selection</dt><dd><code>grid-filters</code> filters rows by raw value and counts rows for each choice. <code>grid-selection</code> manages the active row and the selected and checked sets for Grid and List.</dd><dt>Bulk edits and cleanup</dt><dd><code>grid-paste</code> reads pasted cells. Grid checks targets and values before applying them with <code>Rows.setMany</code>. <code>grid-hooks</code> releases resources registered by row callbacks.</dd><dt>Virtual scrolling</dt><dd><code>grid-viewport</code> measures row heights and determines the render window. Spacers preserve the height of rows outside the window.</dd></dl></section>
 <section class="chapter-section"><h2>Scrolling and rendering</h2><p>The logical page is a set of rows. Rendering mode determines how many items the browser mounts. In the wiki example with grouped headers and CSS sticky columns, the application defines the table structure, backgrounds and stacking order.</p><figure><div class="visual" role="region" tabindex="0" aria-label="Grid virtualization and List progressive rendering" style="--plot:1060px"><svg xmlns="http://www.w3.org/2000/svg" width="1060" height="324" viewBox="0 0 1060 324" role="img" aria-labelledby="collections-rendering-title collections-rendering-desc" data-diagram-type="process">
 <title id="collections-rendering-title">Grid virtualization and List progressive rendering</title><desc id="collections-rendering-desc">Grid updates its mounted window as the viewport moves. List appends the next batch and keeps the rows mounted earlier on the current page.</desc>
-<defs><marker id="collections-rendering-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" viewBox="0 0 7 7"><path d="M0 0 L7 3.5 L0 7 Z" fill="#4d606e"/></marker></defs>
+<defs><marker id="collections-rendering-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" viewBox="0 0 7 7"><path d="M0 0 L7 3.5 L0 7 Z" fill="var(--muted,#365948)"/></marker></defs>
 <rect x="0" y="0" width="1060" height="324" rx="0" fill="#ffffff" stroke="none"/>
-<rect x="20" y="64" width="1020" height="108" rx="0" fill="#eef4fc" stroke="none"/>
-<rect x="20" y="64" width="4" height="108" rx="0" fill="#245a90" stroke="none"/>
-<rect x="24" y="64" width="1016" height="1" rx="0" fill="#d9dedc" stroke="none"/>
-<text x="38" y="123.0" text-anchor="start" font-size="14" fill="#245a90" font-weight="700">Virtual Grid</text>
-<rect x="20" y="172" width="1020" height="108" rx="0" fill="#fbfcfd" stroke="none"/>
-<rect x="20" y="172" width="4" height="108" rx="0" fill="#5e4786" stroke="none"/>
-<rect x="24" y="172" width="1016" height="1" rx="0" fill="#d9dedc" stroke="none"/>
-<text x="38" y="231.0" text-anchor="start" font-size="14" fill="#5e4786" font-weight="700">Progressive List</text>
-<rect x="20" y="280" width="1020" height="1" rx="0" fill="#d9dedc" stroke="none"/>
-<rect x="152" y="64" width="1" height="216" rx="0" fill="#d9dedc" stroke="none"/>
-<rect x="296.5" y="14" width="20" height="20" rx="10" fill="#e9eff4" stroke="none"/>
-<text x="306.5" y="29" text-anchor="middle" font-size="12" fill="#245a90" font-weight="700">1</text>
-<text x="306.5" y="51" text-anchor="middle" font-size="13" fill="#4d606e" font-weight="700">Trigger</text>
-<rect x="589.5" y="14" width="20" height="20" rx="10" fill="#e9eff4" stroke="none"/>
-<text x="599.5" y="29" text-anchor="middle" font-size="12" fill="#245a90" font-weight="700">2</text>
-<text x="599.5" y="51" text-anchor="middle" font-size="13" fill="#4d606e" font-weight="700">Choose rows</text>
-<rect x="882.5" y="14" width="20" height="20" rx="10" fill="#245a90" stroke="none"/>
+<rect x="20" y="64" width="1020" height="108" rx="0" fill="var(--diagram-ui-fill,#deeee5)" stroke="none"/>
+<rect x="20" y="64" width="4" height="108" rx="0" fill="var(--ui,#085842)" stroke="none"/>
+<rect x="24" y="64" width="1016" height="1" rx="0" fill="var(--rule,#bed2c3)" stroke="none"/>
+<text x="38" y="123.0" text-anchor="start" font-size="14" fill="var(--ui,#085842)" font-weight="700">Virtual Grid</text>
+<rect x="20" y="172" width="1020" height="108" rx="0" fill="var(--diagram-paper,#f8fbf8)" stroke="none"/>
+<rect x="20" y="172" width="4" height="108" rx="0" fill="var(--page,#325527)" stroke="none"/>
+<rect x="24" y="172" width="1016" height="1" rx="0" fill="var(--rule,#bed2c3)" stroke="none"/>
+<text x="38" y="231.0" text-anchor="start" font-size="14" fill="var(--page,#325527)" font-weight="700">Progressive List</text>
+<rect x="20" y="280" width="1020" height="1" rx="0" fill="var(--rule,#bed2c3)" stroke="none"/>
+<rect x="152" y="64" width="1" height="216" rx="0" fill="var(--rule,#bed2c3)" stroke="none"/>
+<rect x="296.5" y="14" width="20" height="20" rx="10" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="306.5" y="29" text-anchor="middle" font-size="12" fill="var(--ui,#085842)" font-weight="700">1</text>
+<text x="306.5" y="51" text-anchor="middle" font-size="13" fill="var(--muted,#365948)" font-weight="700">Trigger</text>
+<rect x="589.5" y="14" width="20" height="20" rx="10" fill="var(--diagram-app-fill,#e3eee6)" stroke="none"/>
+<text x="599.5" y="29" text-anchor="middle" font-size="12" fill="var(--ui,#085842)" font-weight="700">2</text>
+<text x="599.5" y="51" text-anchor="middle" font-size="13" fill="var(--muted,#365948)" font-weight="700">Choose rows</text>
+<rect x="882.5" y="14" width="20" height="20" rx="10" fill="var(--ui,#085842)" stroke="none"/>
 <text x="892.5" y="29" text-anchor="middle" font-size="12" fill="#ffffff" font-weight="700">3</text>
-<text x="892.5" y="51" text-anchor="middle" font-size="13" fill="#4d606e" font-weight="700">Update DOM</text>
-<text x="28" y="306" text-anchor="start" font-size="13" fill="#4d606e" font-weight="400">IN / OUT mark the data passed between steps.</text>
-<path d="M408.5,118.0 H497.5" stroke="#4d606e" fill="none" stroke-width="1.4" marker-end="url(#collections-rendering-arrow)"/>
-<path d="M701.5,118.0 H790.5" stroke="#4d606e" fill="none" stroke-width="1.4" marker-end="url(#collections-rendering-arrow)"/>
-<path d="M408.5,226.0 H497.5" stroke="#4d606e" fill="none" stroke-width="1.4" marker-end="url(#collections-rendering-arrow)"/>
-<path d="M701.5,226.0 H790.5" stroke="#4d606e" fill="none" stroke-width="1.4" marker-end="url(#collections-rendering-arrow)"/>
-<rect x="204.5" y="81.0" width="204" height="74" rx="7" fill="#ffffff" stroke="#245a90"/>
-<text x="306.5" y="105.0" text-anchor="middle" font-size="14" fill="#245a90" font-weight="700">Scroll or resize</text>
-<text x="306.5" y="124.0" text-anchor="middle" font-size="12" fill="#4d606e" font-weight="400">Within the current page</text>
-<text x="400.5" y="143.0" text-anchor="end" font-size="10" fill="#245a90" font-weight="700">OUT · position</text>
-<rect x="497.5" y="81.0" width="204" height="74" rx="7" fill="#ffffff" stroke="#245a90"/>
-<text x="599.5" y="105.0" text-anchor="middle" font-size="14" fill="#245a90" font-weight="700">Calculate window</text>
-<text x="599.5" y="124.0" text-anchor="middle" font-size="12" fill="#4d606e" font-weight="400">Viewport and overscan</text>
-<text x="505.5" y="143.0" text-anchor="start" font-size="10" fill="#245a90" font-weight="700">IN · position</text>
-<text x="693.5" y="143.0" text-anchor="end" font-size="10" fill="#245a90" font-weight="700">OUT · window</text>
-<rect x="790.5" y="81.0" width="204" height="74" rx="7" fill="#ffffff" stroke="#245a90"/>
-<text x="892.5" y="105.0" text-anchor="middle" font-size="14" fill="#245a90" font-weight="700">Replace mounted rows</text>
-<text x="892.5" y="124.0" text-anchor="middle" font-size="12" fill="#4d606e" font-weight="400">Spacers preserve height</text>
-<text x="798.5" y="143.0" text-anchor="start" font-size="10" fill="#245a90" font-weight="700">IN · window</text>
-<rect x="204.5" y="189.0" width="204" height="74" rx="7" fill="#ffffff" stroke="#5e4786"/>
-<text x="306.5" y="213.0" text-anchor="middle" font-size="14" fill="#5e4786" font-weight="700">Continue the list</text>
-<text x="306.5" y="232.0" text-anchor="middle" font-size="12" fill="#4d606e" font-weight="400">Scroll or renderMore()</text>
-<text x="400.5" y="251.0" text-anchor="end" font-size="10" fill="#5e4786" font-weight="700">OUT · request</text>
-<rect x="497.5" y="189.0" width="204" height="74" rx="7" fill="#ffffff" stroke="#5e4786"/>
-<text x="599.5" y="213.0" text-anchor="middle" font-size="14" fill="#5e4786" font-weight="700">Choose next batch</text>
-<text x="599.5" y="232.0" text-anchor="middle" font-size="12" fill="#4d606e" font-weight="400">Within the current page</text>
-<text x="505.5" y="251.0" text-anchor="start" font-size="10" fill="#5e4786" font-weight="700">IN · request</text>
-<text x="693.5" y="251.0" text-anchor="end" font-size="10" fill="#5e4786" font-weight="700">OUT · batch</text>
-<rect x="790.5" y="189.0" width="204" height="74" rx="7" fill="#ffffff" stroke="#5e4786"/>
-<text x="892.5" y="213.0" text-anchor="middle" font-size="14" fill="#5e4786" font-weight="700">Append list items</text>
-<text x="892.5" y="232.0" text-anchor="middle" font-size="12" fill="#4d606e" font-weight="400">Keep previously mounted rows</text>
-<text x="798.5" y="251.0" text-anchor="start" font-size="10" fill="#5e4786" font-weight="700">IN · batch</text>
+<text x="892.5" y="51" text-anchor="middle" font-size="13" fill="var(--muted,#365948)" font-weight="700">Update DOM</text>
+<text x="28" y="306" text-anchor="start" font-size="13" fill="var(--muted,#365948)" font-weight="400">IN / OUT mark the data passed between steps.</text>
+<path d="M408.5,118.0 H497.5" stroke="var(--muted,#365948)" fill="none" stroke-width="1.4" marker-end="url(#collections-rendering-arrow)"/>
+<path d="M701.5,118.0 H790.5" stroke="var(--muted,#365948)" fill="none" stroke-width="1.4" marker-end="url(#collections-rendering-arrow)"/>
+<path d="M408.5,226.0 H497.5" stroke="var(--muted,#365948)" fill="none" stroke-width="1.4" marker-end="url(#collections-rendering-arrow)"/>
+<path d="M701.5,226.0 H790.5" stroke="var(--muted,#365948)" fill="none" stroke-width="1.4" marker-end="url(#collections-rendering-arrow)"/>
+<rect x="204.5" y="81.0" width="204" height="74" rx="7" fill="#ffffff" stroke="var(--ui,#085842)"/>
+<text x="306.5" y="105.0" text-anchor="middle" font-size="14" fill="var(--ui,#085842)" font-weight="700">Scroll or resize</text>
+<text x="306.5" y="124.0" text-anchor="middle" font-size="12" fill="var(--muted,#365948)" font-weight="400">Within the current page</text>
+<text x="400.5" y="143.0" text-anchor="end" font-size="10" fill="var(--ui,#085842)" font-weight="700">OUT · position</text>
+<rect x="497.5" y="81.0" width="204" height="74" rx="7" fill="#ffffff" stroke="var(--ui,#085842)"/>
+<text x="599.5" y="105.0" text-anchor="middle" font-size="14" fill="var(--ui,#085842)" font-weight="700">Calculate window</text>
+<text x="599.5" y="124.0" text-anchor="middle" font-size="12" fill="var(--muted,#365948)" font-weight="400">Viewport and overscan</text>
+<text x="505.5" y="143.0" text-anchor="start" font-size="10" fill="var(--ui,#085842)" font-weight="700">IN · position</text>
+<text x="693.5" y="143.0" text-anchor="end" font-size="10" fill="var(--ui,#085842)" font-weight="700">OUT · window</text>
+<rect x="790.5" y="81.0" width="204" height="74" rx="7" fill="#ffffff" stroke="var(--ui,#085842)"/>
+<text x="892.5" y="105.0" text-anchor="middle" font-size="14" fill="var(--ui,#085842)" font-weight="700">Replace mounted rows</text>
+<text x="892.5" y="124.0" text-anchor="middle" font-size="12" fill="var(--muted,#365948)" font-weight="400">Spacers preserve height</text>
+<text x="798.5" y="143.0" text-anchor="start" font-size="10" fill="var(--ui,#085842)" font-weight="700">IN · window</text>
+<rect x="204.5" y="189.0" width="204" height="74" rx="7" fill="#ffffff" stroke="var(--page,#325527)"/>
+<text x="306.5" y="213.0" text-anchor="middle" font-size="14" fill="var(--page,#325527)" font-weight="700">Continue the list</text>
+<text x="306.5" y="232.0" text-anchor="middle" font-size="12" fill="var(--muted,#365948)" font-weight="400">Scroll or renderMore()</text>
+<text x="400.5" y="251.0" text-anchor="end" font-size="10" fill="var(--page,#325527)" font-weight="700">OUT · request</text>
+<rect x="497.5" y="189.0" width="204" height="74" rx="7" fill="#ffffff" stroke="var(--page,#325527)"/>
+<text x="599.5" y="213.0" text-anchor="middle" font-size="14" fill="var(--page,#325527)" font-weight="700">Choose next batch</text>
+<text x="599.5" y="232.0" text-anchor="middle" font-size="12" fill="var(--muted,#365948)" font-weight="400">Within the current page</text>
+<text x="505.5" y="251.0" text-anchor="start" font-size="10" fill="var(--page,#325527)" font-weight="700">IN · request</text>
+<text x="693.5" y="251.0" text-anchor="end" font-size="10" fill="var(--page,#325527)" font-weight="700">OUT · batch</text>
+<rect x="790.5" y="189.0" width="204" height="74" rx="7" fill="#ffffff" stroke="var(--page,#325527)"/>
+<text x="892.5" y="213.0" text-anchor="middle" font-size="14" fill="var(--page,#325527)" font-weight="700">Append list items</text>
+<text x="892.5" y="232.0" text-anchor="middle" font-size="12" fill="var(--muted,#365948)" font-weight="400">Keep previously mounted rows</text>
+<text x="798.5" y="251.0" text-anchor="start" font-size="10" fill="var(--page,#325527)" font-weight="700">IN · batch</text>
 </svg></div><figcaption><strong>Grid virtualization and List progressive rendering.</strong> Grid updates its mounted window as the viewport moves. List appends the next batch and keeps the rows mounted earlier on the current page.</figcaption><p class="scroll-tip">Scroll sideways to see the full diagram.</p><details class="figure-notes"><summary>Read the diagram as text</summary><ul><li>With Grid virtualization enabled, a scroll or size change determines the next viewport window. Grid replaces rows outside it and uses spacers to preserve height.</li><li>With List progressive rendering enabled, a scroll trigger or renderMore() selects the next batch from the current page. The existing items on that page remain mounted.</li></ul></details></figure></section>
 
 <section class="chapter-section"><h2>Sources</h2><ul class="sources"><li><strong>Implementation</strong> <a href="../../src/ui/grid.ts">ui/grid.ts</a> <a href="../../src/ui/grid-columns.ts">ui/grid-columns.ts</a> <a href="../../src/ui/grid-filters.ts">ui/grid-filters.ts</a> <a href="../../src/ui/grid-height.ts">ui/grid-height.ts</a> <a href="../../src/ui/grid-hooks.ts">ui/grid-hooks.ts</a> <a href="../../src/ui/grid-paste.ts">ui/grid-paste.ts</a> <a href="../../src/ui/grid-row-blocks.ts">ui/grid-row-blocks.ts</a> <a href="../../src/ui/grid-selection.ts">ui/grid-selection.ts</a> <a href="../../src/ui/grid-viewport.ts">ui/grid-viewport.ts</a> <a href="../../src/ui/list.ts">ui/list.ts</a> <a href="../../src/ui/pagination.ts">ui/pagination.ts</a></li><li><strong>Design and contracts</strong> <a href="../../wiki/v2/grid.md">bindGrid</a> <a href="../../wiki/v2/list.md">bindList</a> <a href="../../wiki/v2/pagination.md">bindPagination</a> <a href="../../wiki/v2/grid-compositions.md">Grid compositions</a></li><li><strong>Examples</strong> <a href="../../wiki/v2/grid-demo.md">Interactive Grid contract demo</a> <a href="../../wiki/v2/advanced-grid-example.md">Authored advanced Grid in two layouts</a></li></ul><p>The original examples under examples/vite/ are preserved in commit <code>7c1aa18</code>.</p></section>

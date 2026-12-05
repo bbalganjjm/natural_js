@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko-KR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>필드 규칙과 마스크 적용 · Natural-JS 2.0</title>
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="alternate" hreflang="en-US" href="rules_en_US.html">
+<link rel="canonical" href="rules_en_US.html">
+<!-- Korean translation. English source: rules_en_US.html. -->
+</head>
+<body>
+<a class="skip" href="#main">본문으로 이동</a>
+<header><div class="band"><a class="brand" href="../index_ko_KR.html">Natural-JS 2.0</a><nav class="locale" aria-label="언어"><a lang="en-US" hreflang="en-US" href="rules_en_US.html">English</a><span lang="ko-KR" aria-current="page">한국어</span></nav></div></header>
+<div class="layout">
+<nav class="sidebar" aria-label="사용 가이드"><h2>사용 가이드</h2><ol><li><a href="index_ko_KR.html"><span class="number"></span><span>사용 가이드</span></a></li><li><a href="getting-started_ko_KR.html"><span class="number">01</span><span>시작하기</span></a></li><li><a href="framework-error_ko_KR.html"><span class="number">02</span><span>프레임워크 오류 처리</span></a></li><li><a href="page_ko_KR.html"><span class="number">03</span><span>CVC 페이지 열기와 정리</span></a></li><li><a href="data_ko_KR.html"><span class="number">04</span><span>Rows와 변경 데이터 사용</span></a></li><li><a href="comm_ko_KR.html"><span class="number">05</span><span>HTTP로 데이터 조회와 저장</span></a></li><li><a href="form_ko_KR.html"><span class="number">06</span><span>Form에서 레코드 편집</span></a></li><li><a href="rules_ko_KR.html" aria-current="page"><span class="number">07</span><span>필드 규칙과 마스크 적용</span></a></li><li><a href="grid_ko_KR.html"><span class="number">08</span><span>Grid에서 행 편집과 페이지 이동</span></a></li><li><a href="list_ko_KR.html"><span class="number">09</span><span>간결한 List 구성</span></a></li><li><a href="selection_ko_KR.html"><span class="number">10</span><span>Select와 선택 그룹 연결</span></a></li><li><a href="pagination-button_ko_KR.html"><span class="number">11</span><span>결과 페이지 이동과 버튼 제어</span></a></li><li><a href="tree_ko_KR.html"><span class="number">12</span><span>Tree에서 항목 선택</span></a></li><li><a href="datepicker_ko_KR.html"><span class="number">13</span><span>날짜와 월 선택</span></a></li><li><a href="popup_ko_KR.html"><span class="number">14</span><span>Popup에서 CVC 페이지 열기</span></a></li><li><a href="tabs_ko_KR.html"><span class="number">15</span><span>정해진 Tabs 전환</span></a></li><li><a href="documents_ko_KR.html"><span class="number">16</span><span>동적 Documents 관리</span></a></li><li><a href="feedback_ko_KR.html"><span class="number">17</span><span>화면에서 확인과 알림 표시</span></a></li></ol></nav>
+<main id="main" class="api-main">
+<nav class="api-breadcrumb" aria-label="문서 위치"><a href="index_ko_KR.html">사용 가이드</a></nav>
+<h1>필드 규칙과 마스크 적용</h1>
+<p class="lead">일반 필드 규칙은 바인딩된 입력에 적용한다. 앱이 직접 제어하는 입력에는 독립 규칙 실행기나 마스크를 사용한다.</p>
+<nav class="api-local" aria-label="이 장의 목차"><a href="#format-and-validate">값 하나에 서식과 검증 적용</a> <a href="#mask-manual-input">앱이 직접 제어하는 입력에 마스크 적용</a></nav>
+<section class="chapter-section" id="format-and-validate"><h2>값 하나에 서식과 검증 적용</h2><p>미리보기 출력 영역을 앱이 관리하는 컨트롤러에서 실행한다.</p><ol><li>필드별 규칙 튜플을 고른다. Form·Grid·List에서는 RuleSet을 바인더에 전달할 수 있다.</li><li>포매터에 확정 원값을 전달한다. 반환값은 텍스트로 표시하고 저장에는 원값을 사용한다.</li><li>편집을 확정하기 전에 검증 오류나 순서가 있는 검사 결과를 읽는다.</li></ol>
+<h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import { createRules } from &quot;@bbalganjjm/natural_js/ui&quot;;
+
+const rules = createRules({
+  fields: { salary: { format: [[&quot;commas&quot;]], validate: [[&quot;required&quot;], [&quot;minvalue&quot;, 0]] } },
+});
+const context = { field: &quot;salary&quot;, values: { salary: 1200 }, rowId: null };
+console.log(rules.format(1200, context)); // &quot;1,200&quot;
+console.log(rules.validate(1200, context).valid); // true</code></pre><p class="api-related"><strong>관련 API</strong> <a href="../api/rules_ko_KR.html#createRules"><code>createRules</code></a> <a href="../api/rules_ko_KR.html#RuleSet"><code>RuleSet</code></a> <a href="../api/rules_ko_KR.html#RuleContext"><code>RuleContext</code></a></p></section>
+<section class="chapter-section" id="mask-manual-input"><h2>앱이 직접 제어하는 입력에 마스크 적용</h2><p>앱이 직접 관리하는 텍스트 입력을 사용하고 입력 원값은 앱 상태에 보관한다.</p><ol><li>입력별로 마스크를 한 번 만든다. 값을 순서대로 받으려면 partial 모드를 지정한다.</li><li>입력이나 문자 조합이 끝나면 apply를 호출하고 value를 표시한다. 값을 확정하기 전에 complete와 issues를 확인한다.</li></ol>
+<h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import { createInputMask } from &quot;@bbalganjjm/natural_js/ui&quot;;
+
+const mask = createInputMask({ kind: &quot;generic&quot;, pattern: &quot;##-##&quot;, partial: true });
+const result = mask.apply(&quot;1234&quot;);
+console.log(result.value, result.complete); // &quot;12-34&quot;, true</code></pre><p class="api-related"><strong>관련 API</strong> <a href="../api/rules_ko_KR.html#createInputMask"><code>createInputMask</code></a> <a href="../api/rules_ko_KR.html#createRules"><code>createRules</code></a></p></section>
+</main>
+</div>
+</body>
+</html>

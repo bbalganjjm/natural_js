@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confirm and notify in the UI · Natural-JS 2.0</title>
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="alternate" hreflang="ko-KR" href="feedback_ko_KR.html">
+<!-- English source document. -->
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="band"><a class="brand" href="../index_en_US.html">Natural-JS 2.0</a><nav class="locale" aria-label="Language"><span lang="en-US" aria-current="page">English</span><a lang="ko-KR" hreflang="ko-KR" href="feedback_ko_KR.html">한국어</a></nav></div></header>
+<div class="layout">
+<nav class="sidebar" aria-label="User guides"><h2>User guides</h2><ol><li><a href="index_en_US.html"><span class="number"></span><span>User guides</span></a></li><li><a href="getting-started_en_US.html"><span class="number">01</span><span>Getting started</span></a></li><li><a href="framework-error_en_US.html"><span class="number">02</span><span>Handle framework errors</span></a></li><li><a href="page_en_US.html"><span class="number">03</span><span>Mount and dispose a CVC page</span></a></li><li><a href="data_en_US.html"><span class="number">04</span><span>Work with Rows and changes</span></a></li><li><a href="comm_en_US.html"><span class="number">05</span><span>Load and save over HTTP</span></a></li><li><a href="form_en_US.html"><span class="number">06</span><span>Edit a record with Form</span></a></li><li><a href="rules_en_US.html"><span class="number">07</span><span>Apply field rules and masks</span></a></li><li><a href="grid_en_US.html"><span class="number">08</span><span>Edit and page a Grid</span></a></li><li><a href="list_en_US.html"><span class="number">09</span><span>Build a compact List</span></a></li><li><a href="selection_en_US.html"><span class="number">10</span><span>Bind Select and choice groups</span></a></li><li><a href="pagination-button_en_US.html"><span class="number">11</span><span>Page results and control actions</span></a></li><li><a href="tree_en_US.html"><span class="number">12</span><span>Select items in a Tree</span></a></li><li><a href="datepicker_en_US.html"><span class="number">13</span><span>Choose dates and months</span></a></li><li><a href="popup_en_US.html"><span class="number">14</span><span>Open a CVC page in Popup</span></a></li><li><a href="tabs_en_US.html"><span class="number">15</span><span>Switch between declared Tabs</span></a></li><li><a href="documents_en_US.html"><span class="number">16</span><span>Manage dynamic Documents</span></a></li><li><a href="feedback_en_US.html" aria-current="page"><span class="number">17</span><span>Confirm and notify in the UI</span></a></li></ol></nav>
+<main id="main" class="api-main">
+<nav class="api-breadcrumb" aria-label="Document location"><a href="index_en_US.html">User guides</a></nav>
+<h1>Confirm and notify in the UI</h1>
+<p class="lead">Choose a feedback component based on the user’s next action. Use Alert for confirmation, Dialog for authored controls, Message for one local status, and Notify for a notification list.</p>
+<nav class="api-local" aria-label="On this page"><a href="#confirm-an-action">Ask before removing an item with Alert</a> <a href="#open-authored-controls">Open an authored editor with Dialog</a> <a href="#show-one-status-message">Show local save feedback with Message</a> <a href="#announce-background-work">Show progress outcomes in a notification list</a></nav>
+<section class="chapter-section" id="confirm-an-action"><h2>Ask before removing an item with Alert</h2><ol><li>Author a named dialog with a text slot, one OK control, and a cancel button. Place initial focus on the safer action.</li><li>Open it when the user starts a destructive action. Wait for result and apply the change only when action is ok.</li><li>Inside a CVC controller, register the opening’s dispose with own if the page can disappear while the dialog is open.</li></ol>
+<h3>Authored HTML</h3><pre class="api-code"><code class="language-html">&lt;button type=&quot;button&quot; data-remove&gt;Remove selected item&lt;/button&gt;
+&lt;dialog data-confirm aria-label=&quot;Confirm removal&quot;&gt;
+  &lt;p data-alert-message&gt;&lt;/p&gt;
+  &lt;button type=&quot;button&quot; data-alert-cancel autofocus&gt;Keep item&lt;/button&gt;
+  &lt;button type=&quot;button&quot; data-alert-ok&gt;Remove item&lt;/button&gt;
+&lt;/dialog&gt;
+&lt;p data-removal-status role=&quot;status&quot;&gt;&lt;/p&gt;</code></pre><h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import { openAlert } from &quot;@bbalganjjm/natural_js/ui&quot;;
+
+const dialog = document.querySelector&lt;HTMLDialogElement&gt;(&quot;[data-confirm]&quot;)!;
+const status = document.querySelector&lt;HTMLElement&gt;(&quot;[data-removal-status]&quot;)!;
+document.querySelector(&quot;[data-remove]&quot;)!.addEventListener(&quot;click&quot;, async () =&gt; {
+  const alert = openAlert(dialog, { message: &quot;Remove the selected item?&quot; });
+  const { action } = await alert.result;
+  status.textContent = action === &quot;ok&quot; ? &quot;Removal confirmed.&quot; : &quot;Item kept.&quot;;
+});</code></pre><p><strong>Expected result</strong> The resulting action is available after the dialog closes and releases its resources. Apply the application’s actual removal at the same point as the confirmation status update.</p><p class="api-related"><strong>Related API</strong> <a href="../api/feedback_en_US.html#openAlert"><code>openAlert</code></a> <a href="../api/feedback_en_US.html#AlertHandle"><code>AlertHandle</code></a></p></section>
+<section class="chapter-section" id="open-authored-controls"><h2>Open an authored editor with Dialog</h2><ol><li>Use a connected, closed native dialog with an accessible name. Include the form or controls the user will edit.</li><li>Bind the shell once. Call show when the user opens it and hide when your application should close it programmatically. A native dialog form can also close it.</li><li>Keep the binding while the editor can reopen. Dispose when the owning view is removed. A dialog element accepts one binding at a time.</li></ol>
+<h3>Authored HTML</h3><pre class="api-code"><code class="language-html">&lt;button type=&quot;button&quot; data-open-details&gt;Open details&lt;/button&gt;
+&lt;dialog data-details aria-label=&quot;Employee details&quot;&gt;
+  &lt;p&gt;&lt;label&gt;Name &lt;input type=&quot;text&quot;&gt;&lt;/label&gt;&lt;/p&gt;
+  &lt;form method=&quot;dialog&quot;&gt;&lt;button type=&quot;submit&quot;&gt;Close&lt;/button&gt;&lt;/form&gt;
+&lt;/dialog&gt;</code></pre><h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import { bindDialog } from &quot;@bbalganjjm/natural_js/ui&quot;;
+
+const editor = bindDialog(document.querySelector&lt;HTMLDialogElement&gt;(&quot;[data-details]&quot;)!);
+const opener = document.querySelector&lt;HTMLButtonElement&gt;(&quot;[data-open-details]&quot;)!;
+opener.addEventListener(&quot;click&quot;, () =&gt; {
+  opener.focus();
+  editor.show();
+});</code></pre><p><strong>Expected result</strong> Open details opens a modal editor. Closing it preserves the same input element. Reopen to see the text entered earlier.</p><p class="api-related"><strong>Related API</strong> <a href="../api/feedback_en_US.html#bindDialog"><code>bindDialog</code></a> <a href="../api/feedback_en_US.html#DialogHandle"><code>DialogHandle</code></a></p></section>
+<section class="chapter-section" id="show-one-status-message"><h2>Show local save feedback with Message</h2><ol><li>Put the content slot next to the operation it describes. Add a separate dismiss control when the message should be dismissible.</li><li>Call show with text or a passive template. Use values to insert text into tokens such as {0}. Use timeout only if the message can disappear automatically.</li><li>Use clear to keep the region but remove its current message. Use dispose to release the region, listener and timer.</li></ol>
+<h3>Authored HTML</h3><pre class="api-code"><code class="language-html">&lt;aside data-save-feedback&gt;
+  &lt;p data-message-content&gt;&lt;/p&gt;
+  &lt;button type=&quot;button&quot; data-message-dismiss&gt;Dismiss&lt;/button&gt;
+&lt;/aside&gt;</code></pre><h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import { bindMessage } from &quot;@bbalganjjm/natural_js/ui&quot;;
+
+const feedback = bindMessage(document.querySelector&lt;HTMLElement&gt;(&quot;[data-save-feedback]&quot;)!);
+
+// Call this after the server confirms the save.
+export function showSaved(name: string) {
+  feedback.show(&quot;Saved {0}.&quot;, { values: [name] });
+}
+showSaved(&quot;Jin&quot;);</code></pre><p><strong>Expected result</strong> The region displays Saved Jin. Dismiss removes the current message. The next show uses the same live content element.</p><p class="api-related"><strong>Related API</strong> <a href="../api/feedback_en_US.html#bindMessage"><code>bindMessage</code></a> <a href="../api/feedback_en_US.html#MessageHandle"><code>MessageHandle</code></a></p></section>
+<section class="chapter-section" id="announce-background-work"><h2>Show progress outcomes in a notification list</h2><ol><li>Name the notification region and author one list item template. Give the list one text slot and separate optional dismiss and action controls.</li><li>Author separate status and alert elements outside the list. Use visually hidden CSS to keep the announcement text available to assistive technology while hiding it from the visual layout.</li><li>Choose urgent only for an outcome that needs immediate announcement. Dispose the notification region when its owner leaves the page.</li></ol>
+<h3>Authored HTML</h3><pre class="api-code"><code class="language-html">&lt;style&gt;
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+&lt;/style&gt;
+&lt;section data-notify aria-label=&quot;Notifications&quot;&gt;
+  &lt;ol data-notify-list&gt;
+    &lt;li data-notify-template&gt;
+      &lt;span data-notify-message&gt;&lt;/span&gt;
+      &lt;button type=&quot;button&quot; data-notify-close&gt;Dismiss&lt;/button&gt;
+    &lt;/li&gt;
+  &lt;/ol&gt;
+  &lt;p class=&quot;visually-hidden&quot; data-notify-status role=&quot;status&quot;&gt;&lt;/p&gt;
+  &lt;p class=&quot;visually-hidden&quot; data-notify-alert role=&quot;alert&quot;&gt;&lt;/p&gt;
+&lt;/section&gt;</code></pre><h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import { bindNotify } from &quot;@bbalganjjm/natural_js/ui&quot;;
+
+const notifications = bindNotify(document.querySelector&lt;HTMLElement&gt;(&quot;[data-notify]&quot;)!);
+notifications.show(&quot;Employee file imported.&quot;, { timeout: 4000 });
+notifications.show(&quot;One row needs review.&quot;, { urgent: true });</code></pre><p><strong>Expected result</strong> The normal notification expires after four seconds, excluding pauses during hover or focus. The urgent item remains until dismissed or cleared. New items leave the current keyboard focus in place.</p><p class="api-related"><strong>Related API</strong> <a href="../api/feedback_en_US.html#bindNotify"><code>bindNotify</code></a> <a href="../api/feedback_en_US.html#NotifyHandle"><code>NotifyHandle</code></a></p></section>
+</main>
+</div>
+</body>
+</html>

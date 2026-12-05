@@ -21,33 +21,33 @@
 <nav aria-label="이 장의 목차"><a href="#technology-stack">기술 스택</a> · <a href="#build-pipeline">빌드와 패키징</a> · <a href="#physical-2-heading">배포와 설치</a></nav>
 <section class="chapter-section opening" aria-label="물리 구성과 모듈 의존성"><figure><div class="visual" role="region" tabindex="0" aria-label="물리 구성과 모듈 의존성" style="--plot:1056px"><svg xmlns="http://www.w3.org/2000/svg" data-diagram-type="dependency" width="1056" height="548" viewBox="0 0 1056 548" role="img" aria-labelledby="physical-1-title physical-1-desc">
 <title id="physical-1-title">물리 구성과 모듈 의존성</title><desc id="physical-1-desc">앱의 import는 공개 ESM 진입점 다섯 곳으로 연결된다. 런타임의 주요 import와 재노출 경로를 따라 공통 구현까지 추적한다. 노드 오른쪽 숫자는 도면에서 연결되어 들어오는 경로의 수다.</desc>
-<defs><marker id="physical-1-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" viewBox="0 0 7 7"><path d="M0 0 L7 3.5 L0 7 Z" fill="#4d606e"/></marker></defs>
-<path d="M 24 44 H 1032 M 24 208 H 1032 M 24 421 H 1032" fill="none" stroke="#d9e2e5"/>
-<text x="24" y="34" text-anchor="start" font-size="13" font-weight="700" fill="#4d606e">01  소비 앱</text>
-<text x="24" y="198" text-anchor="start" font-size="13" font-weight="700" fill="#4d606e">02  공개 진입점</text>
-<text x="24" y="411" text-anchor="start" font-size="13" font-weight="700" fill="#4d606e">03  공통 구현</text>
-<path d="M 464 118 V 150 Q 464 158 456 158 H 184 Q 176 158 176 166 V 224" fill="none" stroke="#4d606e" stroke-width="1.5" marker-end="url(#physical-1-arrow)"/>
-<path d="M 504 118 V 172 Q 504 180 496 180 H 368 Q 360 180 360 188 V 224" fill="none" stroke="#4d606e" stroke-width="1.5" marker-end="url(#physical-1-arrow)"/>
-<path d="M 544 118 V 224" fill="none" stroke="#4d606e" stroke-width="1.5" marker-end="url(#physical-1-arrow)"/>
-<path d="M 584 118 V 172 Q 584 180 592 180 H 720 Q 728 180 728 188 V 224" fill="none" stroke="#4d606e" stroke-width="1.5" marker-end="url(#physical-1-arrow)"/>
-<path d="M 624 118 V 150 Q 624 158 632 158 H 904 Q 912 158 912 166 V 224" fill="none" stroke="#4d606e" stroke-width="1.5" marker-end="url(#physical-1-arrow)"/>
-<path d="M 644 262 H 628" fill="none" stroke="#4d606e" stroke-width="1.5" marker-end="url(#physical-1-arrow)"/>
-<path d="M 176 306 V 384 Q 176 392 184 392 H 425 Q 433 392 433 400 V 438" fill="none" stroke="#4d606e" stroke-width="1.5" marker-end="url(#physical-1-arrow)"/>
-<path d="M 360 306 V 356 Q 360 364 368 364 H 464 Q 472 364 472 372 V 438" fill="none" stroke="#4d606e" stroke-width="1.5" marker-end="url(#physical-1-arrow)"/>
-<path d="M 544 306 V 336 Q 544 344 536 344 H 519 Q 511 344 511 352 V 438" fill="none" stroke="#4d606e" stroke-width="1.5" marker-end="url(#physical-1-arrow)"/>
-<path d="M 708 306 V 356 Q 708 364 700 364 H 560 Q 552 364 552 372 V 438" fill="none" stroke="#4d606e" stroke-width="1.5" marker-end="url(#physical-1-arrow)"/>
-<path d="M 886 306 V 384 Q 886 392 878 392 H 778 a 8,8 0 0 0 -16,0 H 600 Q 592 392 592 400 V 438" fill="none" stroke="#4d606e" stroke-width="1.5" marker-end="url(#physical-1-arrow)"/>
-<path d="M 770 306 V 438" fill="none" stroke="#4d606e" stroke-width="1.5" marker-end="url(#physical-1-arrow)"/>
-<path d="M 936 306 V 438" fill="none" stroke="#4d606e" stroke-width="1.5" marker-end="url(#physical-1-arrow)"/>
-<rect x="416" y="56" width="256" height="62" rx="6" fill="#fff" stroke="#81929e"/><rect x="632" y="64" width="32" height="16" rx="2" fill="#eef3f5"/><text x="648" y="75" text-anchor="middle" font-size="10" font-weight="700" fill="#4d606e">0곳</text><text x="428" y="83" text-anchor="start" font-size="16" font-weight="700" fill="#192936">애플리케이션</text><text x="428" y="105" text-anchor="start" font-size="12" font-weight="400" fill="#4d606e">@bbalganjjm/natural_js import</text>
-<rect x="92" y="224" width="168" height="82" rx="6" fill="#fff" stroke="#81929e"/><rect x="220" y="232" width="32" height="16" rx="2" fill="#eef3f5"/><text x="236" y="243" text-anchor="middle" font-size="10" font-weight="700" fill="#4d606e">1곳</text><text x="104" y="251" text-anchor="start" font-size="16" font-weight="700" fill="#192936">./comm</text><text x="104" y="273" text-anchor="start" font-size="12" font-weight="400" fill="#4d606e">build/comm/index.js</text><text x="104" y="290" text-anchor="start" font-size="12" font-weight="400" fill="#4d606e">요청·응답 해석</text>
-<rect x="276" y="224" width="168" height="82" rx="6" fill="#fff" stroke="#81929e"/><rect x="404" y="232" width="32" height="16" rx="2" fill="#eef3f5"/><text x="420" y="243" text-anchor="middle" font-size="10" font-weight="700" fill="#4d606e">1곳</text><text x="288" y="251" text-anchor="start" font-size="16" font-weight="700" fill="#192936">.</text><text x="288" y="273" text-anchor="start" font-size="12" font-weight="400" fill="#4d606e">build/index.js</text><text x="288" y="290" text-anchor="start" font-size="12" font-weight="400" fill="#4d606e">FrameworkError 공개</text>
-<rect x="460" y="224" width="168" height="82" rx="6" fill="#fff" stroke="#81929e"/><rect x="588" y="232" width="32" height="16" rx="2" fill="#eef3f5"/><text x="604" y="243" text-anchor="middle" font-size="10" font-weight="700" fill="#4d606e">2곳</text><text x="472" y="251" text-anchor="start" font-size="16" font-weight="700" fill="#192936">./page</text><text x="472" y="273" text-anchor="start" font-size="12" font-weight="400" fill="#4d606e">build/page/index.js</text><text x="472" y="290" text-anchor="start" font-size="12" font-weight="400" fill="#4d606e">CVC 페이지 수명</text>
-<rect x="644" y="224" width="168" height="82" rx="6" fill="#fff" stroke="#81929e"/><rect x="772" y="232" width="32" height="16" rx="2" fill="#eef3f5"/><text x="788" y="243" text-anchor="middle" font-size="10" font-weight="700" fill="#4d606e">1곳</text><text x="656" y="251" text-anchor="start" font-size="16" font-weight="700" fill="#192936">./ui</text><text x="656" y="273" text-anchor="start" font-size="12" font-weight="400" fill="#4d606e">build/ui/index.js</text><text x="656" y="290" text-anchor="start" font-size="12" font-weight="400" fill="#4d606e">HTML 바인딩</text>
-<rect x="828" y="224" width="168" height="82" rx="6" fill="#fff" stroke="#81929e"/><rect x="956" y="232" width="32" height="16" rx="2" fill="#eef3f5"/><text x="972" y="243" text-anchor="middle" font-size="10" font-weight="700" fill="#4d606e">1곳</text><text x="840" y="251" text-anchor="start" font-size="16" font-weight="700" fill="#192936">./data</text><text x="840" y="273" text-anchor="start" font-size="12" font-weight="400" fill="#4d606e">build/data/index.js</text><text x="840" y="290" text-anchor="start" font-size="12" font-weight="400" fill="#4d606e">메모리 내 Rows</text>
-<rect x="405" y="438" width="252" height="74" rx="6" fill="#f2f5f6" stroke="#81929e"/><rect x="617" y="446" width="32" height="16" rx="2" fill="#eef3f5"/><text x="633" y="457" text-anchor="middle" font-size="10" font-weight="700" fill="#4d606e">5곳</text><text x="417" y="465" text-anchor="start" font-size="16" font-weight="700" fill="#192936">FrameworkError</text><text x="417" y="487" text-anchor="start" font-size="12" font-weight="400" fill="#4d606e">build/internal/framework-error.js</text>
-<rect x="699" y="438" width="297" height="74" rx="6" fill="#f2f5f6" stroke="#81929e"/><rect x="956" y="446" width="32" height="16" rx="2" fill="#eef3f5"/><text x="972" y="457" text-anchor="middle" font-size="10" font-weight="700" fill="#4d606e">2곳</text><text x="711" y="465" text-anchor="start" font-size="16" font-weight="700" fill="#192936">공통 데이터 헬퍼</text><text x="711" y="487" text-anchor="start" font-size="12" font-weight="400" fill="#4d606e">build/internal/same-json.js</text><text x="711" y="504" text-anchor="start" font-size="12" font-weight="400" fill="#4d606e">build/data/row-batch-events.js</text>
-<text x="24" y="534" text-anchor="start" font-size="13" font-weight="400" fill="#4d606e">화살표는 의존하는 대상을 가리킨다. 숫자는 이 도면에 표시한 연결을 센다.</text>
+<defs><marker id="physical-1-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" viewBox="0 0 7 7"><path d="M0 0 L7 3.5 L0 7 Z" fill="var(--muted,#365948)"/></marker></defs>
+<path d="M 24 44 H 1032 M 24 208 H 1032 M 24 421 H 1032" fill="none" stroke="var(--rule,#bed2c3)"/>
+<text x="24" y="34" text-anchor="start" font-size="13" font-weight="700" fill="var(--muted,#365948)">01  소비 앱</text>
+<text x="24" y="198" text-anchor="start" font-size="13" font-weight="700" fill="var(--muted,#365948)">02  공개 진입점</text>
+<text x="24" y="411" text-anchor="start" font-size="13" font-weight="700" fill="var(--muted,#365948)">03  공통 구현</text>
+<path d="M 464 118 V 150 Q 464 158 456 158 H 184 Q 176 158 176 166 V 224" fill="none" stroke="var(--muted,#365948)" stroke-width="1.5" marker-end="url(#physical-1-arrow)"/>
+<path d="M 504 118 V 172 Q 504 180 496 180 H 368 Q 360 180 360 188 V 224" fill="none" stroke="var(--muted,#365948)" stroke-width="1.5" marker-end="url(#physical-1-arrow)"/>
+<path d="M 544 118 V 224" fill="none" stroke="var(--muted,#365948)" stroke-width="1.5" marker-end="url(#physical-1-arrow)"/>
+<path d="M 584 118 V 172 Q 584 180 592 180 H 720 Q 728 180 728 188 V 224" fill="none" stroke="var(--muted,#365948)" stroke-width="1.5" marker-end="url(#physical-1-arrow)"/>
+<path d="M 624 118 V 150 Q 624 158 632 158 H 904 Q 912 158 912 166 V 224" fill="none" stroke="var(--muted,#365948)" stroke-width="1.5" marker-end="url(#physical-1-arrow)"/>
+<path d="M 644 262 H 628" fill="none" stroke="var(--muted,#365948)" stroke-width="1.5" marker-end="url(#physical-1-arrow)"/>
+<path d="M 176 306 V 384 Q 176 392 184 392 H 425 Q 433 392 433 400 V 438" fill="none" stroke="var(--muted,#365948)" stroke-width="1.5" marker-end="url(#physical-1-arrow)"/>
+<path d="M 360 306 V 356 Q 360 364 368 364 H 464 Q 472 364 472 372 V 438" fill="none" stroke="var(--muted,#365948)" stroke-width="1.5" marker-end="url(#physical-1-arrow)"/>
+<path d="M 544 306 V 336 Q 544 344 536 344 H 519 Q 511 344 511 352 V 438" fill="none" stroke="var(--muted,#365948)" stroke-width="1.5" marker-end="url(#physical-1-arrow)"/>
+<path d="M 708 306 V 356 Q 708 364 700 364 H 560 Q 552 364 552 372 V 438" fill="none" stroke="var(--muted,#365948)" stroke-width="1.5" marker-end="url(#physical-1-arrow)"/>
+<path d="M 886 306 V 384 Q 886 392 878 392 H 778 a 8,8 0 0 0 -16,0 H 600 Q 592 392 592 400 V 438" fill="none" stroke="var(--muted,#365948)" stroke-width="1.5" marker-end="url(#physical-1-arrow)"/>
+<path d="M 770 306 V 438" fill="none" stroke="var(--muted,#365948)" stroke-width="1.5" marker-end="url(#physical-1-arrow)"/>
+<path d="M 936 306 V 438" fill="none" stroke="var(--muted,#365948)" stroke-width="1.5" marker-end="url(#physical-1-arrow)"/>
+<rect x="416" y="56" width="256" height="62" rx="6" fill="#fff" stroke="var(--diagram-edge,#648372)"/><rect x="632" y="64" width="32" height="16" rx="2" fill="var(--diagram-app-fill,#e3eee6)"/><text x="648" y="75" text-anchor="middle" font-size="10" font-weight="700" fill="var(--muted,#365948)">0곳</text><text x="428" y="83" text-anchor="start" font-size="16" font-weight="700" fill="var(--ink,#142f24)">애플리케이션</text><text x="428" y="105" text-anchor="start" font-size="12" font-weight="400" fill="var(--muted,#365948)">@bbalganjjm/natural_js import</text>
+<rect x="92" y="224" width="168" height="82" rx="6" fill="#fff" stroke="var(--diagram-edge,#648372)"/><rect x="220" y="232" width="32" height="16" rx="2" fill="var(--diagram-app-fill,#e3eee6)"/><text x="236" y="243" text-anchor="middle" font-size="10" font-weight="700" fill="var(--muted,#365948)">1곳</text><text x="104" y="251" text-anchor="start" font-size="16" font-weight="700" fill="var(--ink,#142f24)">./comm</text><text x="104" y="273" text-anchor="start" font-size="12" font-weight="400" fill="var(--muted,#365948)">build/comm/index.js</text><text x="104" y="290" text-anchor="start" font-size="12" font-weight="400" fill="var(--muted,#365948)">요청·응답 해석</text>
+<rect x="276" y="224" width="168" height="82" rx="6" fill="#fff" stroke="var(--diagram-edge,#648372)"/><rect x="404" y="232" width="32" height="16" rx="2" fill="var(--diagram-app-fill,#e3eee6)"/><text x="420" y="243" text-anchor="middle" font-size="10" font-weight="700" fill="var(--muted,#365948)">1곳</text><text x="288" y="251" text-anchor="start" font-size="16" font-weight="700" fill="var(--ink,#142f24)">.</text><text x="288" y="273" text-anchor="start" font-size="12" font-weight="400" fill="var(--muted,#365948)">build/index.js</text><text x="288" y="290" text-anchor="start" font-size="12" font-weight="400" fill="var(--muted,#365948)">FrameworkError 공개</text>
+<rect x="460" y="224" width="168" height="82" rx="6" fill="#fff" stroke="var(--diagram-edge,#648372)"/><rect x="588" y="232" width="32" height="16" rx="2" fill="var(--diagram-app-fill,#e3eee6)"/><text x="604" y="243" text-anchor="middle" font-size="10" font-weight="700" fill="var(--muted,#365948)">2곳</text><text x="472" y="251" text-anchor="start" font-size="16" font-weight="700" fill="var(--ink,#142f24)">./page</text><text x="472" y="273" text-anchor="start" font-size="12" font-weight="400" fill="var(--muted,#365948)">build/page/index.js</text><text x="472" y="290" text-anchor="start" font-size="12" font-weight="400" fill="var(--muted,#365948)">CVC 페이지 수명</text>
+<rect x="644" y="224" width="168" height="82" rx="6" fill="#fff" stroke="var(--diagram-edge,#648372)"/><rect x="772" y="232" width="32" height="16" rx="2" fill="var(--diagram-app-fill,#e3eee6)"/><text x="788" y="243" text-anchor="middle" font-size="10" font-weight="700" fill="var(--muted,#365948)">1곳</text><text x="656" y="251" text-anchor="start" font-size="16" font-weight="700" fill="var(--ink,#142f24)">./ui</text><text x="656" y="273" text-anchor="start" font-size="12" font-weight="400" fill="var(--muted,#365948)">build/ui/index.js</text><text x="656" y="290" text-anchor="start" font-size="12" font-weight="400" fill="var(--muted,#365948)">HTML 바인딩</text>
+<rect x="828" y="224" width="168" height="82" rx="6" fill="#fff" stroke="var(--diagram-edge,#648372)"/><rect x="956" y="232" width="32" height="16" rx="2" fill="var(--diagram-app-fill,#e3eee6)"/><text x="972" y="243" text-anchor="middle" font-size="10" font-weight="700" fill="var(--muted,#365948)">1곳</text><text x="840" y="251" text-anchor="start" font-size="16" font-weight="700" fill="var(--ink,#142f24)">./data</text><text x="840" y="273" text-anchor="start" font-size="12" font-weight="400" fill="var(--muted,#365948)">build/data/index.js</text><text x="840" y="290" text-anchor="start" font-size="12" font-weight="400" fill="var(--muted,#365948)">메모리 내 Rows</text>
+<rect x="405" y="438" width="252" height="74" rx="6" fill="var(--diagram-lane,#eef5ef)" stroke="var(--diagram-edge,#648372)"/><rect x="617" y="446" width="32" height="16" rx="2" fill="var(--diagram-app-fill,#e3eee6)"/><text x="633" y="457" text-anchor="middle" font-size="10" font-weight="700" fill="var(--muted,#365948)">5곳</text><text x="417" y="465" text-anchor="start" font-size="16" font-weight="700" fill="var(--ink,#142f24)">FrameworkError</text><text x="417" y="487" text-anchor="start" font-size="12" font-weight="400" fill="var(--muted,#365948)">build/internal/framework-error.js</text>
+<rect x="699" y="438" width="297" height="74" rx="6" fill="var(--diagram-lane,#eef5ef)" stroke="var(--diagram-edge,#648372)"/><rect x="956" y="446" width="32" height="16" rx="2" fill="var(--diagram-app-fill,#e3eee6)"/><text x="972" y="457" text-anchor="middle" font-size="10" font-weight="700" fill="var(--muted,#365948)">2곳</text><text x="711" y="465" text-anchor="start" font-size="16" font-weight="700" fill="var(--ink,#142f24)">공통 데이터 헬퍼</text><text x="711" y="487" text-anchor="start" font-size="12" font-weight="400" fill="var(--muted,#365948)">build/internal/same-json.js</text><text x="711" y="504" text-anchor="start" font-size="12" font-weight="400" fill="var(--muted,#365948)">build/data/row-batch-events.js</text>
+<text x="24" y="534" text-anchor="start" font-size="13" font-weight="400" fill="var(--muted,#365948)">화살표는 의존하는 대상을 가리킨다. 숫자는 이 도면에 표시한 연결을 센다.</text>
 </svg></div><figcaption><strong>물리 구성과 모듈 의존성.</strong> 앱의 import는 공개 ESM 진입점 다섯 곳으로 연결된다. 런타임의 주요 import와 재노출 경로를 따라 공통 구현까지 추적한다. 노드 오른쪽 숫자는 도면에서 연결되어 들어오는 경로의 수다.</figcaption><p class="scroll-tip">도면을 좌우로 스크롤하면 전체 내용을 볼 수 있다.</p></figure><p>Popup은 <code>./page</code>의 <code>mountPage</code>를 가져온다. 공개 진입점은 <code>FrameworkError</code>로 오류 처리를 공유한다. UI와 데이터 모듈은 <code>sameJson</code>과 행 일괄 변경 이벤트를 공유한다.</p></section>
 <section class="chapter-section"><h2>파일 위치와 브라우저 실행</h2><dl><dt>런타임과 타입 선언</dt><dd>패키지의 <code>exports</code>는 진입점마다 <code>build/</code> 아래의 JavaScript와 타입 선언을 가리킨다. 브라우저는 JavaScript를 실행하고 TypeScript 컴파일러는 <code>.d.ts</code>를 참조한다.</dd><dt>브라우저 상태</dt><dd>UI는 앱의 HTML에 동작을 연결한다. <code>createRows</code>가 만든 레코드와 변경 상태는 실행 중인 브라우저의 메모리에 둔다.</dd><dt>앱이 제공하는 자원</dt><dd>CVC가 URL로 HTML 뷰를 열면 기본 <code>fetch</code>나 앱의 로더를 호출한다. 업무 API 주소와 COMM의 사용자 지정 전송 함수는 앱이 정한다.</dd></dl></section>
 <section class="chapter-section" id="technology-stack" aria-labelledby="technology-stack-heading">
@@ -56,52 +56,52 @@
 <figure><div class="visual" role="region" tabindex="0" aria-label="브라우저 실행 스택과 개발 도구" style="--plot:1000px"><svg xmlns="http://www.w3.org/2000/svg" width="1000" height="460" viewBox="0 0 1000 460" role="img" aria-labelledby="tech-stack-title tech-stack-desc" data-diagram-type="layer-stack">
   <title id="tech-stack-title">Natural-JS 기술 스택</title>
   <desc id="tech-stack-desc">브라우저에서 앱 화면과 컨트롤러를 Natural-JS의 ES2022 모듈과 브라우저 API에 연결한다. 저장소에서는 Node.js, npm과 TypeScript로 빌드한다. Vitest로 단위 테스트를 작성하고, Playwright와 axe-core를 브라우저 테스트에 사용한다.</desc>
-  <text x="116" y="33" font-size="14" font-weight="700" fill="#192936">브라우저 실행 스택</text>
-  <text x="68" y="71" text-anchor="middle" font-size="13" fill="#475965">앱</text>
-  <path d="M68 87V282" stroke="#81929e" stroke-width="1.25" fill="none"/>
-  <path d="M63 92l5-7 5 7z" fill="#81929e"/>
-  <text x="68" y="306" text-anchor="middle" font-size="13" fill="#475965">기반</text>
+  <text x="116" y="33" font-size="14" font-weight="700" fill="var(--ink,#142f24)">브라우저 실행 스택</text>
+  <text x="68" y="71" text-anchor="middle" font-size="13" fill="var(--muted,#365948)">앱</text>
+  <path d="M68 87V282" stroke="var(--diagram-edge,#648372)" stroke-width="1.25" fill="none"/>
+  <path d="M63 92l5-7 5 7z" fill="var(--diagram-edge,#648372)"/>
+  <text x="68" y="306" text-anchor="middle" font-size="13" fill="var(--muted,#365948)">기반</text>
   <g>
-    <rect x="116" y="56" width="840" height="64" fill="#ffffff" stroke="#d9e2e5"/>
-    <text x="136" y="93" font-size="12" font-weight="700" fill="#475965">L4</text>
-    <text x="205" y="94" font-size="17" font-weight="700" fill="#192936">앱 화면</text>
-    <text x="932" y="93" text-anchor="end" font-size="15" fill="#475965">직접 작성한 HTML과 CSS</text>
+    <rect x="116" y="56" width="840" height="64" fill="#ffffff" stroke="var(--rule,#bed2c3)"/>
+    <text x="136" y="93" font-size="12" font-weight="700" fill="var(--muted,#365948)">L4</text>
+    <text x="205" y="94" font-size="17" font-weight="700" fill="var(--ink,#142f24)">앱 화면</text>
+    <text x="932" y="93" text-anchor="end" font-size="15" fill="var(--muted,#365948)">직접 작성한 HTML과 CSS</text>
   </g>
   <g>
-    <rect x="116" y="120" width="840" height="64" fill="#f7f9fa" stroke="#d9e2e5"/>
-    <text x="136" y="157" font-size="12" font-weight="700" fill="#475965">L3</text>
-    <text x="205" y="158" font-size="17" font-weight="700" fill="#192936">앱 코드</text>
-    <text x="932" y="157" text-anchor="end" font-size="15" fill="#475965">컨트롤러와 업무 규칙</text>
+    <rect x="116" y="120" width="840" height="64" fill="var(--diagram-lane,#eef5ef)" stroke="var(--rule,#bed2c3)"/>
+    <text x="136" y="157" font-size="12" font-weight="700" fill="var(--muted,#365948)">L3</text>
+    <text x="205" y="158" font-size="17" font-weight="700" fill="var(--ink,#142f24)">앱 코드</text>
+    <text x="932" y="157" text-anchor="end" font-size="15" fill="var(--muted,#365948)">컨트롤러와 업무 규칙</text>
   </g>
   <g>
-    <rect x="116" y="184" width="840" height="64" fill="#eaf3fc" stroke="#245a90"/>
-    <text x="136" y="221" font-size="12" font-weight="700" fill="#475965">L2</text>
-    <text x="205" y="222" font-size="17" font-weight="700" fill="#245a90">Natural-JS 모듈</text>
-    <text x="932" y="221" text-anchor="end" font-size="15" fill="#475965">ES2022 ESM · CVC · Rows · UI · Communicator</text>
+    <rect x="116" y="184" width="840" height="64" fill="var(--diagram-ui-fill,#deeee5)" stroke="var(--ui,#085842)"/>
+    <text x="136" y="221" font-size="12" font-weight="700" fill="var(--muted,#365948)">L2</text>
+    <text x="205" y="222" font-size="17" font-weight="700" fill="var(--ui,#085842)">Natural-JS 모듈</text>
+    <text x="932" y="221" text-anchor="end" font-size="15" fill="var(--muted,#365948)">ES2022 ESM · CVC · Rows · UI · Communicator</text>
   </g>
   <g>
-    <rect x="116" y="248" width="840" height="64" fill="#f7f9fa" stroke="#d9e2e5"/>
-    <text x="136" y="285" font-size="12" font-weight="700" fill="#475965">L1</text>
-    <text x="205" y="286" font-size="17" font-weight="700" fill="#192936">브라우저 플랫폼</text>
-    <text x="932" y="285" text-anchor="end" font-size="15" fill="#475965">DOM · 이벤트 · Fetch · AbortSignal</text>
+    <rect x="116" y="248" width="840" height="64" fill="var(--diagram-lane,#eef5ef)" stroke="var(--rule,#bed2c3)"/>
+    <text x="136" y="285" font-size="12" font-weight="700" fill="var(--muted,#365948)">L1</text>
+    <text x="205" y="286" font-size="17" font-weight="700" fill="var(--ink,#142f24)">브라우저 플랫폼</text>
+    <text x="932" y="285" text-anchor="end" font-size="15" fill="var(--muted,#365948)">DOM · 이벤트 · Fetch · AbortSignal</text>
   </g>
-  <line x1="116" y1="327" x2="956" y2="327" stroke="#d9e2e5"/>
-  <text x="116" y="351" font-size="14" font-weight="700" fill="#192936">개발·검증 도구</text>
-  <text x="956" y="351" text-anchor="end" font-size="13" fill="#475965">저장소 작업 사본</text>
+  <line x1="116" y1="327" x2="956" y2="327" stroke="var(--rule,#bed2c3)"/>
+  <text x="116" y="351" font-size="14" font-weight="700" fill="var(--ink,#142f24)">개발·검증 도구</text>
+  <text x="956" y="351" text-anchor="end" font-size="13" fill="var(--muted,#365948)">저장소 작업 사본</text>
   <g>
-    <rect x="116" y="366" width="268" height="70" rx="6" fill="#f7f9fa" stroke="#d9e2e5"/>
-    <text x="132" y="393" font-size="15" font-weight="700" fill="#192936">빌드·패키징</text>
-    <text x="132" y="416" font-size="14" fill="#475965">Node.js · npm · TypeScript</text>
-  </g>
-  <g>
-    <rect x="402" y="366" width="268" height="70" rx="6" fill="#f7f9fa" stroke="#d9e2e5"/>
-    <text x="418" y="393" font-size="15" font-weight="700" fill="#192936">단위 테스트</text>
-    <text x="418" y="416" font-size="14" fill="#475965">Vitest</text>
+    <rect x="116" y="366" width="268" height="70" rx="6" fill="var(--diagram-lane,#eef5ef)" stroke="var(--rule,#bed2c3)"/>
+    <text x="132" y="393" font-size="15" font-weight="700" fill="var(--ink,#142f24)">빌드·패키징</text>
+    <text x="132" y="416" font-size="14" fill="var(--muted,#365948)">Node.js · npm · TypeScript</text>
   </g>
   <g>
-    <rect x="688" y="366" width="268" height="70" rx="6" fill="#f7f9fa" stroke="#d9e2e5"/>
-    <text x="704" y="393" font-size="15" font-weight="700" fill="#192936">브라우저·접근성 테스트</text>
-    <text x="704" y="416" font-size="14" fill="#475965">Playwright · axe-core</text>
+    <rect x="402" y="366" width="268" height="70" rx="6" fill="var(--diagram-lane,#eef5ef)" stroke="var(--rule,#bed2c3)"/>
+    <text x="418" y="393" font-size="15" font-weight="700" fill="var(--ink,#142f24)">단위 테스트</text>
+    <text x="418" y="416" font-size="14" fill="var(--muted,#365948)">Vitest</text>
+  </g>
+  <g>
+    <rect x="688" y="366" width="268" height="70" rx="6" fill="var(--diagram-lane,#eef5ef)" stroke="var(--rule,#bed2c3)"/>
+    <text x="704" y="393" font-size="15" font-weight="700" fill="var(--ink,#142f24)">브라우저·접근성 테스트</text>
+    <text x="704" y="416" font-size="14" fill="var(--muted,#365948)">Playwright · axe-core</text>
   </g>
 </svg></div><figcaption><strong>브라우저 실행 스택과 개발 도구.</strong> 브라우저에서 함께 실행되는 요소를 계층으로 표시했다. 빌드와 검증 도구는 별도의 개발 환경에서 실행한다.</figcaption><p class="scroll-tip">도면을 좌우로 스크롤하면 전체 내용을 볼 수 있다.</p></figure>
 <dl>
@@ -118,54 +118,54 @@
   <desc id="tech-build-desc">npm run build와 npm pack은 같은 빌드를 실행한다. prebuild가 build/를 지우고 TypeScript가 src/를 ES2022 ESM 자바스크립트와 타입 선언, 각각의 맵으로 변환한다. 컴파일 오류가 나면 파일을 생성하지 않는다. npm pack에서 빌드에 성공하면 로컬 아카이브를 만든다.</desc>
   <defs>
     <marker id="tech-build-arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 Z" fill="#748491"/>
+      <path d="M0 0 L10 5 L0 10 Z" fill="var(--diagram-edge,#648372)"/>
     </marker>
   </defs>
-  <rect width="900" height="620" fill="#fbfcf9"/>
-  <path d="M220 74 V92 Q220 101 229 101 H333" fill="none" stroke="#748491" stroke-width="1.5" marker-end="url(#tech-build-arrow)"/>
-  <path d="M520 74 V92 Q520 101 511 101 H343" fill="none" stroke="#748491" stroke-width="1.5" marker-end="url(#tech-build-arrow)"/>
-  <path d="M338 105 V122" fill="none" stroke="#748491" stroke-width="1.5" marker-end="url(#tech-build-arrow)"/>
-  <path d="M338 174 V198" fill="none" stroke="#748491" stroke-width="1.5" marker-end="url(#tech-build-arrow)"/>
-  <path d="M338 254 V277" fill="none" stroke="#748491" stroke-width="1.5" marker-end="url(#tech-build-arrow)"/>
-  <path d="M448 310 H558" fill="none" stroke="#748491" stroke-width="1.5" marker-end="url(#tech-build-arrow)"/>
-  <path d="M338 343 V374" fill="none" stroke="#748491" stroke-width="1.5" marker-end="url(#tech-build-arrow)"/>
-  <path d="M338 435 V456" fill="none" stroke="#748491" stroke-width="1.5" marker-end="url(#tech-build-arrow)"/>
-  <path d="M448 488 H558" fill="none" stroke="#748491" stroke-width="1.5" marker-end="url(#tech-build-arrow)"/>
-  <path d="M338 520 V560" fill="none" stroke="#748491" stroke-width="1.5" marker-end="url(#tech-build-arrow)"/>
-  <circle cx="338" cy="101" r="4" fill="#253b4f"/>
-  <rect x="106" y="20" width="228" height="54" rx="22" fill="#fff" stroke="#bac9cc"/>
-  <text x="220" y="42" text-anchor="middle" font-size="16" font-weight="700" fill="#253b4f">npm run build</text>
-  <text x="220" y="61" text-anchor="middle" font-size="13" font-weight="400" fill="#475965">직접 빌드</text>
-  <rect x="398" y="20" width="244" height="54" rx="22" fill="#fff" stroke="#bac9cc"/>
-  <text x="520" y="42" text-anchor="middle" font-size="16" font-weight="700" fill="#253b4f">npm pack</text>
-  <text x="520" y="61" text-anchor="middle" font-size="13" font-weight="400" fill="#475965">prepack이 npm run build 실행</text>
-  <rect x="218" y="122" width="240" height="52" rx="7" fill="#fff" stroke="#bac9cc"/>
-  <text x="338" y="144" text-anchor="middle" font-size="16" font-weight="700" fill="#253b4f">build/ 정리</text>
-  <text x="338" y="163" text-anchor="middle" font-size="13" font-weight="400" fill="#475965">prebuild · clean-build.mjs</text>
-  <rect x="190" y="198" width="296" height="56" rx="7" fill="#fff" stroke="#bac9cc"/>
-  <text x="338" y="222" text-anchor="middle" font-size="16" font-weight="700" fill="#253b4f">src/ 컴파일</text>
-  <text x="338" y="242" text-anchor="middle" font-size="13" font-weight="400" fill="#475965">tsc · ES2022 · NodeNext</text>
-  <polygon points="338,277 448,310 338,343 228,310" fill="#fff" stroke="#245a90"/>
-  <text x="338" y="315" text-anchor="middle" font-size="16" font-weight="700" fill="#245a90">컴파일 오류?</text>
-  <rect x="558" y="280" width="312" height="60" rx="22" fill="#faf3e9" stroke="#d6bd9e"/>
-  <text x="714" y="305" text-anchor="middle" font-size="16" font-weight="700" fill="#86511d">빌드 중단</text>
-  <text x="714" y="325" text-anchor="middle" font-size="13" font-weight="400" fill="#475965">noEmitOnError로 파일 생성 차단</text>
-  <rect x="208" y="374" width="260" height="61" rx="7" fill="#eef5fb" stroke="#a7c3db"/>
-  <text x="338" y="400" text-anchor="middle" font-size="16" font-weight="700" fill="#245a90">빌드 산출물</text>
-  <text x="338" y="420" text-anchor="middle" font-size="13" font-weight="400" fill="#475965">.js · .d.ts · .js.map · .d.ts.map</text>
-  <polygon points="338,456 448,488 338,520 228,488" fill="#fff" stroke="#245a90"/>
-  <text x="338" y="493" text-anchor="middle" font-size="16" font-weight="700" fill="#245a90">npm pack에서 실행?</text>
-  <rect x="558" y="449" width="312" height="94" rx="22" fill="#eef5fb" stroke="#a7c3db"/>
-  <text x="714" y="475" text-anchor="middle" font-size="16" font-weight="700" fill="#245a90">로컬 .tgz 아카이브 생성</text>
-  <text x="714" y="495" text-anchor="middle" font-size="13" font-weight="400" fill="#475965">package.json · build/ · src/</text>
-  <text x="714" y="513" text-anchor="middle" font-size="13" font-weight="400" fill="#475965">wiki/ · AGENTS.md · README.md · LICENSE</text>
-  <text x="714" y="531" text-anchor="middle" font-size="13" font-weight="400" fill="#475965">docs/writing-guide.md</text>
-  <rect x="224" y="560" width="228" height="40" rx="20" fill="#fff" stroke="#bac9cc"/>
-  <text x="338" y="585" text-anchor="middle" font-size="16" font-weight="700" fill="#253b4f">build/ 생성 완료</text>
-  <text x="501" y="300" text-anchor="middle" font-size="13" font-weight="400" fill="#475965">예</text>
-  <text x="351" y="360" text-anchor="start" font-size="13" font-weight="400" fill="#475965">아니요</text>
-  <text x="501" y="478" text-anchor="middle" font-size="13" font-weight="400" fill="#475965">예</text>
-  <text x="351" y="542" text-anchor="start" font-size="13" font-weight="400" fill="#475965">아니요</text>
+  <rect width="900" height="620" fill="var(--diagram-paper,#f8fbf8)"/>
+  <path d="M220 74 V92 Q220 101 229 101 H333" fill="none" stroke="var(--diagram-edge,#648372)" stroke-width="1.5" marker-end="url(#tech-build-arrow)"/>
+  <path d="M520 74 V92 Q520 101 511 101 H343" fill="none" stroke="var(--diagram-edge,#648372)" stroke-width="1.5" marker-end="url(#tech-build-arrow)"/>
+  <path d="M338 105 V122" fill="none" stroke="var(--diagram-edge,#648372)" stroke-width="1.5" marker-end="url(#tech-build-arrow)"/>
+  <path d="M338 174 V198" fill="none" stroke="var(--diagram-edge,#648372)" stroke-width="1.5" marker-end="url(#tech-build-arrow)"/>
+  <path d="M338 254 V277" fill="none" stroke="var(--diagram-edge,#648372)" stroke-width="1.5" marker-end="url(#tech-build-arrow)"/>
+  <path d="M448 310 H558" fill="none" stroke="var(--diagram-edge,#648372)" stroke-width="1.5" marker-end="url(#tech-build-arrow)"/>
+  <path d="M338 343 V374" fill="none" stroke="var(--diagram-edge,#648372)" stroke-width="1.5" marker-end="url(#tech-build-arrow)"/>
+  <path d="M338 435 V456" fill="none" stroke="var(--diagram-edge,#648372)" stroke-width="1.5" marker-end="url(#tech-build-arrow)"/>
+  <path d="M448 488 H558" fill="none" stroke="var(--diagram-edge,#648372)" stroke-width="1.5" marker-end="url(#tech-build-arrow)"/>
+  <path d="M338 520 V560" fill="none" stroke="var(--diagram-edge,#648372)" stroke-width="1.5" marker-end="url(#tech-build-arrow)"/>
+  <circle cx="338" cy="101" r="4" fill="var(--ink,#142f24)"/>
+  <rect x="106" y="20" width="228" height="54" rx="22" fill="#fff" stroke="var(--rule,#bed2c3)"/>
+  <text x="220" y="42" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink,#142f24)">npm run build</text>
+  <text x="220" y="61" text-anchor="middle" font-size="13" font-weight="400" fill="var(--muted,#365948)">직접 빌드</text>
+  <rect x="398" y="20" width="244" height="54" rx="22" fill="#fff" stroke="var(--rule,#bed2c3)"/>
+  <text x="520" y="42" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink,#142f24)">npm pack</text>
+  <text x="520" y="61" text-anchor="middle" font-size="13" font-weight="400" fill="var(--muted,#365948)">prepack이 npm run build 실행</text>
+  <rect x="218" y="122" width="240" height="52" rx="7" fill="#fff" stroke="var(--rule,#bed2c3)"/>
+  <text x="338" y="144" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink,#142f24)">build/ 정리</text>
+  <text x="338" y="163" text-anchor="middle" font-size="13" font-weight="400" fill="var(--muted,#365948)">prebuild · clean-build.mjs</text>
+  <rect x="190" y="198" width="296" height="56" rx="7" fill="#fff" stroke="var(--rule,#bed2c3)"/>
+  <text x="338" y="222" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink,#142f24)">src/ 컴파일</text>
+  <text x="338" y="242" text-anchor="middle" font-size="13" font-weight="400" fill="var(--muted,#365948)">tsc · ES2022 · NodeNext</text>
+  <polygon points="338,277 448,310 338,343 228,310" fill="#fff" stroke="var(--ui,#085842)"/>
+  <text x="338" y="315" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ui,#085842)">컴파일 오류?</text>
+  <rect x="558" y="280" width="312" height="60" rx="22" fill="var(--diagram-comm-fill,#edf0d8)" stroke="var(--rule,#bed2c3)"/>
+  <text x="714" y="305" text-anchor="middle" font-size="16" font-weight="700" fill="var(--comm,#43551e)">빌드 중단</text>
+  <text x="714" y="325" text-anchor="middle" font-size="13" font-weight="400" fill="var(--muted,#365948)">noEmitOnError로 파일 생성 차단</text>
+  <rect x="208" y="374" width="260" height="61" rx="7" fill="var(--diagram-ui-fill,#deeee5)" stroke="var(--rule,#bed2c3)"/>
+  <text x="338" y="400" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ui,#085842)">빌드 산출물</text>
+  <text x="338" y="420" text-anchor="middle" font-size="13" font-weight="400" fill="var(--muted,#365948)">.js · .d.ts · .js.map · .d.ts.map</text>
+  <polygon points="338,456 448,488 338,520 228,488" fill="#fff" stroke="var(--ui,#085842)"/>
+  <text x="338" y="493" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ui,#085842)">npm pack에서 실행?</text>
+  <rect x="558" y="449" width="312" height="94" rx="22" fill="var(--diagram-ui-fill,#deeee5)" stroke="var(--rule,#bed2c3)"/>
+  <text x="714" y="475" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ui,#085842)">로컬 .tgz 아카이브 생성</text>
+  <text x="714" y="495" text-anchor="middle" font-size="13" font-weight="400" fill="var(--muted,#365948)">package.json · build/ · src/</text>
+  <text x="714" y="513" text-anchor="middle" font-size="13" font-weight="400" fill="var(--muted,#365948)">wiki/ · AGENTS.md · README.md · LICENSE</text>
+  <text x="714" y="531" text-anchor="middle" font-size="13" font-weight="400" fill="var(--muted,#365948)">docs/writing-guide.md</text>
+  <rect x="224" y="560" width="228" height="40" rx="20" fill="#fff" stroke="var(--rule,#bed2c3)"/>
+  <text x="338" y="585" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink,#142f24)">build/ 생성 완료</text>
+  <text x="501" y="300" text-anchor="middle" font-size="13" font-weight="400" fill="var(--muted,#365948)">예</text>
+  <text x="351" y="360" text-anchor="start" font-size="13" font-weight="400" fill="var(--muted,#365948)">아니요</text>
+  <text x="501" y="478" text-anchor="middle" font-size="13" font-weight="400" fill="var(--muted,#365948)">예</text>
+  <text x="351" y="542" text-anchor="start" font-size="13" font-weight="400" fill="var(--muted,#365948)">아니요</text>
 </svg></div><figcaption><strong>빌드와 패키징 흐름.</strong> 빌드는 build/를 정리하고 TypeScript를 컴파일한다. 컴파일 오류가 있으면 산출물 생성을 중단한다. npm pack은 빌드가 성공하면 로컬 .tgz를 만든다.</figcaption><p class="scroll-tip">도면을 좌우로 스크롤하면 전체 내용을 볼 수 있다.</p></figure>
 <dl>
 <dt>기존 산출물 정리</dt><dd>npm이 먼저 <code>prebuild</code>를 실행한다. <code>tools/clean-build.mjs</code>는 기존 <code>build/</code> 디렉터리를 삭제한다. 이 경로가 심볼릭 링크이거나 일반 파일이면 빌드를 중단한다.</dd>
@@ -180,17 +180,17 @@ npm test
 npm run docs:check
 npm pack</code></pre>
 </section>
-<section class="chapter-section" aria-labelledby="physical-2-heading"><h2 id="physical-2-heading">배포와 설치</h2><figure><div class="visual" role="region" tabindex="0" aria-label="배포와 설치" style="--plot:1056px"><svg xmlns="http://www.w3.org/2000/svg" data-diagram-type="deployment" width="1056" height="288" viewBox="0 0 1056 288" role="img" aria-labelledby="physical-2-title physical-2-desc"><title id="physical-2-title">배포와 설치</title><desc id="physical-2-desc">저장소 작업 사본에서 로컬 npm 아카이브를 만든다. 소비 앱은 패키지를 설치하고 클라이언트 자원을 제공한다. 브라우저는 앱 JavaScript와 앱이 가져온 Natural-JS 코드를 실행한다.</desc><defs><marker id="physical-2-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" viewBox="0 0 7 7"><path d="M0 0 L7 3.5 L0 7 Z" fill="#4d606e"/></marker></defs>
-<rect x="18" y="22" width="282" height="244" rx="8" fill="#f8fafb" stroke="#879aa6" stroke-dasharray="4 4"/><text x="34" y="46" text-anchor="start" font-size="13" font-weight="700" fill="#4d606e">프레임워크 빌드</text>
-<rect x="386" y="22" width="282" height="244" rx="8" fill="#f8fafb" stroke="#879aa6" stroke-dasharray="4 4"/><text x="402" y="46" text-anchor="start" font-size="13" font-weight="700" fill="#4d606e">소비 앱 환경</text>
-<rect x="754" y="22" width="284" height="244" rx="8" fill="#f8fafb" stroke="#879aa6" stroke-dasharray="4 4"/><text x="770" y="46" text-anchor="start" font-size="13" font-weight="700" fill="#4d606e">사용자 환경</text>
-<path d="M 280 164 H 406" fill="none" stroke="#245a90" stroke-width="1.5" marker-end="url(#physical-2-arrow)"/>
-<path d="M 648 164 H 774" fill="none" stroke="#245a90" stroke-width="1.5" marker-end="url(#physical-2-arrow)"/>
-<text x="343" y="153" text-anchor="middle" font-size="12" font-weight="400" fill="#4d606e">npm install</text>
-<text x="711" y="153" text-anchor="middle" font-size="12" font-weight="400" fill="#4d606e">클라이언트 자원</text>
-<rect x="38" y="80" width="242" height="150" rx="6" fill="#f0f5f7" stroke="#36576b"/><rect x="53" y="93" width="110" height="20" rx="2" fill="#fff" stroke="#adbdc8"/><text x="61" y="107" text-anchor="start" font-size="10" font-weight="700" fill="#36576b">빌드 작업 공간</text><text x="53" y="137" text-anchor="start" font-size="17" font-weight="700" fill="#36576b">저장소 작업 사본</text><rect x="53" y="152" width="212" height="26" rx="4" fill="#fff" stroke="#adbdc8"/><text x="62" y="170" text-anchor="start" font-size="13" font-weight="400" fill="#192936">build/  .js .d.ts maps</text><rect x="53" y="186" width="212" height="26" rx="4" fill="#fff" stroke="#adbdc8"/><text x="62" y="204" text-anchor="start" font-size="13" font-weight="400" fill="#192936">로컬 npm 아카이브</text><text x="256" y="204" text-anchor="end" font-size="12" font-weight="700" fill="#245a90">2.0.0</text>
-<rect x="406" y="80" width="242" height="150" rx="6" fill="#eef4fc" stroke="#245a90"/><rect x="421" y="93" width="110" height="20" rx="2" fill="#fff" stroke="#adbdc8"/><text x="429" y="107" text-anchor="start" font-size="10" font-weight="700" fill="#245a90">NPM 프로젝트</text><text x="421" y="137" text-anchor="start" font-size="17" font-weight="700" fill="#245a90">애플리케이션 프로젝트</text><rect x="421" y="152" width="212" height="26" rx="4" fill="#fff" stroke="#adbdc8"/><text x="430" y="170" text-anchor="start" font-size="13" font-weight="400" fill="#192936">Natural-JS 패키지</text><text x="624" y="170" text-anchor="end" font-size="12" font-weight="700" fill="#245a90">2.0.0</text><rect x="421" y="186" width="212" height="26" rx="4" fill="#fff" stroke="#adbdc8"/><text x="430" y="204" text-anchor="start" font-size="13" font-weight="400" fill="#192936">앱의 클라이언트 자원</text>
-<rect x="774" y="80" width="244" height="150" rx="6" fill="#f0f5f7" stroke="#36576b"/><rect x="789" y="93" width="110" height="20" rx="2" fill="#fff" stroke="#adbdc8"/><text x="797" y="107" text-anchor="start" font-size="10" font-weight="700" fill="#36576b">브라우저</text><text x="789" y="137" text-anchor="start" font-size="17" font-weight="700" fill="#36576b">사용자 브라우저</text><rect x="789" y="152" width="214" height="26" rx="4" fill="#fff" stroke="#adbdc8"/><text x="798" y="170" text-anchor="start" font-size="13" font-weight="400" fill="#192936">앱 HTML · CSS · JS</text><rect x="789" y="186" width="214" height="26" rx="4" fill="#fff" stroke="#adbdc8"/><text x="798" y="204" text-anchor="start" font-size="13" font-weight="400" fill="#192936">Natural-JS 코드</text><text x="994" y="204" text-anchor="end" font-size="12" font-weight="700" fill="#245a90">2.0.0</text>
+<section class="chapter-section" aria-labelledby="physical-2-heading"><h2 id="physical-2-heading">배포와 설치</h2><figure><div class="visual" role="region" tabindex="0" aria-label="배포와 설치" style="--plot:1056px"><svg xmlns="http://www.w3.org/2000/svg" data-diagram-type="deployment" width="1056" height="288" viewBox="0 0 1056 288" role="img" aria-labelledby="physical-2-title physical-2-desc"><title id="physical-2-title">배포와 설치</title><desc id="physical-2-desc">저장소 작업 사본에서 로컬 npm 아카이브를 만든다. 소비 앱은 패키지를 설치하고 클라이언트 자원을 제공한다. 브라우저는 앱 JavaScript와 앱이 가져온 Natural-JS 코드를 실행한다.</desc><defs><marker id="physical-2-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" viewBox="0 0 7 7"><path d="M0 0 L7 3.5 L0 7 Z" fill="var(--muted,#365948)"/></marker></defs>
+<rect x="18" y="22" width="282" height="244" rx="8" fill="var(--diagram-lane,#eef5ef)" stroke="var(--diagram-edge,#648372)" stroke-dasharray="4 4"/><text x="34" y="46" text-anchor="start" font-size="13" font-weight="700" fill="var(--muted,#365948)">프레임워크 빌드</text>
+<rect x="386" y="22" width="282" height="244" rx="8" fill="var(--diagram-lane,#eef5ef)" stroke="var(--diagram-edge,#648372)" stroke-dasharray="4 4"/><text x="402" y="46" text-anchor="start" font-size="13" font-weight="700" fill="var(--muted,#365948)">소비 앱 환경</text>
+<rect x="754" y="22" width="284" height="244" rx="8" fill="var(--diagram-lane,#eef5ef)" stroke="var(--diagram-edge,#648372)" stroke-dasharray="4 4"/><text x="770" y="46" text-anchor="start" font-size="13" font-weight="700" fill="var(--muted,#365948)">사용자 환경</text>
+<path d="M 280 164 H 406" fill="none" stroke="var(--ui,#085842)" stroke-width="1.5" marker-end="url(#physical-2-arrow)"/>
+<path d="M 648 164 H 774" fill="none" stroke="var(--ui,#085842)" stroke-width="1.5" marker-end="url(#physical-2-arrow)"/>
+<text x="343" y="153" text-anchor="middle" font-size="12" font-weight="400" fill="var(--muted,#365948)">npm install</text>
+<text x="711" y="153" text-anchor="middle" font-size="12" font-weight="400" fill="var(--muted,#365948)">클라이언트 자원</text>
+<rect x="38" y="80" width="242" height="150" rx="6" fill="var(--diagram-lane,#eef5ef)" stroke="var(--diagram-app,#385345)"/><rect x="53" y="93" width="110" height="20" rx="2" fill="#fff" stroke="var(--rule,#bed2c3)"/><text x="61" y="107" text-anchor="start" font-size="10" font-weight="700" fill="var(--diagram-app,#385345)">빌드 작업 공간</text><text x="53" y="137" text-anchor="start" font-size="17" font-weight="700" fill="var(--diagram-app,#385345)">저장소 작업 사본</text><rect x="53" y="152" width="212" height="26" rx="4" fill="#fff" stroke="var(--rule,#bed2c3)"/><text x="62" y="170" text-anchor="start" font-size="13" font-weight="400" fill="var(--ink,#142f24)">build/  .js .d.ts maps</text><rect x="53" y="186" width="212" height="26" rx="4" fill="#fff" stroke="var(--rule,#bed2c3)"/><text x="62" y="204" text-anchor="start" font-size="13" font-weight="400" fill="var(--ink,#142f24)">로컬 npm 아카이브</text><text x="256" y="204" text-anchor="end" font-size="12" font-weight="700" fill="var(--ui,#085842)">2.0.0</text>
+<rect x="406" y="80" width="242" height="150" rx="6" fill="var(--diagram-ui-fill,#deeee5)" stroke="var(--ui,#085842)"/><rect x="421" y="93" width="110" height="20" rx="2" fill="#fff" stroke="var(--rule,#bed2c3)"/><text x="429" y="107" text-anchor="start" font-size="10" font-weight="700" fill="var(--ui,#085842)">NPM 프로젝트</text><text x="421" y="137" text-anchor="start" font-size="17" font-weight="700" fill="var(--ui,#085842)">애플리케이션 프로젝트</text><rect x="421" y="152" width="212" height="26" rx="4" fill="#fff" stroke="var(--rule,#bed2c3)"/><text x="430" y="170" text-anchor="start" font-size="13" font-weight="400" fill="var(--ink,#142f24)">Natural-JS 패키지</text><text x="624" y="170" text-anchor="end" font-size="12" font-weight="700" fill="var(--ui,#085842)">2.0.0</text><rect x="421" y="186" width="212" height="26" rx="4" fill="#fff" stroke="var(--rule,#bed2c3)"/><text x="430" y="204" text-anchor="start" font-size="13" font-weight="400" fill="var(--ink,#142f24)">앱의 클라이언트 자원</text>
+<rect x="774" y="80" width="244" height="150" rx="6" fill="var(--diagram-lane,#eef5ef)" stroke="var(--diagram-app,#385345)"/><rect x="789" y="93" width="110" height="20" rx="2" fill="#fff" stroke="var(--rule,#bed2c3)"/><text x="797" y="107" text-anchor="start" font-size="10" font-weight="700" fill="var(--diagram-app,#385345)">브라우저</text><text x="789" y="137" text-anchor="start" font-size="17" font-weight="700" fill="var(--diagram-app,#385345)">사용자 브라우저</text><rect x="789" y="152" width="214" height="26" rx="4" fill="#fff" stroke="var(--rule,#bed2c3)"/><text x="798" y="170" text-anchor="start" font-size="13" font-weight="400" fill="var(--ink,#142f24)">앱 HTML · CSS · JS</text><rect x="789" y="186" width="214" height="26" rx="4" fill="#fff" stroke="var(--rule,#bed2c3)"/><text x="798" y="204" text-anchor="start" font-size="13" font-weight="400" fill="var(--ink,#142f24)">Natural-JS 코드</text><text x="994" y="204" text-anchor="end" font-size="12" font-weight="700" fill="var(--ui,#085842)">2.0.0</text>
 </svg></div><figcaption><strong>배포와 설치.</strong> 저장소 작업 사본에서 로컬 npm 아카이브를 만든다. 소비 앱은 패키지를 설치하고 클라이언트 자원을 제공한다. 브라우저는 앱 JavaScript와 앱이 가져온 Natural-JS 코드를 실행한다.</figcaption><p class="scroll-tip">도면을 좌우로 스크롤하면 전체 내용을 볼 수 있다.</p></figure></section>
 <section class="chapter-section"><h2>패키지에 포함하는 파일</h2><p><code>.tgz</code>에는 <code>package.json</code>, <code>build/</code>, <code>src/</code>, <code>AGENTS.md</code>, <code>docs/writing-guide.md</code>, <code>wiki/</code>, <code>README.md</code>, <code>LICENSE</code>가 들어간다.</p></section>
 

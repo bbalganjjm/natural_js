@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ko-KR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Popup에서 CVC 페이지 열기 · Natural-JS 2.0</title>
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="alternate" hreflang="en-US" href="popup_en_US.html">
+<link rel="canonical" href="popup_en_US.html">
+<!-- Korean translation. English source: popup_en_US.html. -->
+</head>
+<body>
+<a class="skip" href="#main">본문으로 이동</a>
+<header><div class="band"><a class="brand" href="../index_ko_KR.html">Natural-JS 2.0</a><nav class="locale" aria-label="언어"><a lang="en-US" hreflang="en-US" href="popup_en_US.html">English</a><span lang="ko-KR" aria-current="page">한국어</span></nav></div></header>
+<div class="layout">
+<nav class="sidebar" aria-label="사용 가이드"><h2>사용 가이드</h2><ol><li><a href="index_ko_KR.html"><span class="number"></span><span>사용 가이드</span></a></li><li><a href="getting-started_ko_KR.html"><span class="number">01</span><span>시작하기</span></a></li><li><a href="framework-error_ko_KR.html"><span class="number">02</span><span>프레임워크 오류 처리</span></a></li><li><a href="page_ko_KR.html"><span class="number">03</span><span>CVC 페이지 열기와 정리</span></a></li><li><a href="data_ko_KR.html"><span class="number">04</span><span>Rows와 변경 데이터 사용</span></a></li><li><a href="comm_ko_KR.html"><span class="number">05</span><span>HTTP로 데이터 조회와 저장</span></a></li><li><a href="form_ko_KR.html"><span class="number">06</span><span>Form에서 레코드 편집</span></a></li><li><a href="rules_ko_KR.html"><span class="number">07</span><span>필드 규칙과 마스크 적용</span></a></li><li><a href="grid_ko_KR.html"><span class="number">08</span><span>Grid에서 행 편집과 페이지 이동</span></a></li><li><a href="list_ko_KR.html"><span class="number">09</span><span>간결한 List 구성</span></a></li><li><a href="selection_ko_KR.html"><span class="number">10</span><span>Select와 선택 그룹 연결</span></a></li><li><a href="pagination-button_ko_KR.html"><span class="number">11</span><span>결과 페이지 이동과 버튼 제어</span></a></li><li><a href="tree_ko_KR.html"><span class="number">12</span><span>Tree에서 항목 선택</span></a></li><li><a href="datepicker_ko_KR.html"><span class="number">13</span><span>날짜와 월 선택</span></a></li><li><a href="popup_ko_KR.html" aria-current="page"><span class="number">14</span><span>Popup에서 CVC 페이지 열기</span></a></li><li><a href="tabs_ko_KR.html"><span class="number">15</span><span>정해진 Tabs 전환</span></a></li><li><a href="documents_ko_KR.html"><span class="number">16</span><span>동적 Documents 관리</span></a></li><li><a href="feedback_ko_KR.html"><span class="number">17</span><span>화면에서 확인과 알림 표시</span></a></li></ol></nav>
+<main id="main" class="api-main">
+<nav class="api-breadcrumb" aria-label="문서 위치"><a href="index_ko_KR.html">사용 가이드</a></nav>
+<h1>Popup에서 CVC 페이지 열기</h1>
+<p class="lead">이름을 붙인 네이티브 대화상자에 CVC 뷰를 열고 반환값이나 닫힘을 기다린다.</p>
+<nav class="api-local" aria-label="이 장의 목차"><a href="#open-once">한 번 여는 팝업에서 직원 선택하기</a> <a href="#reuse-a-popup">팝업의 선택 화면을 여러 번 열기</a></nav>
+<section class="chapter-section" id="open-once"><h2>한 번 여는 팝업에서 직원 선택하기</h2><ol><li>문서에 연결된 dialog의 직접 자식으로 data-page-host를 하나 둔다. 생성하는 뷰를 사용하므로 호스트는 비운다.</li><li>openPopup을 호출하기 전에 팝업을 여는 컨트롤에 포커스를 준다. 사용자가 선택하면 컨트롤러에서 output을 호출한다.</li><li>팝업 정리가 끝나면 result를 읽는다. 일반적인 닫힘은 undefined를 반환한다. 열기에 실패하면 호출한 곳에서 처리한다.</li></ol>
+<h3>HTML 예제</h3><pre class="api-code"><code class="language-html">&lt;button type=&quot;button&quot; id=&quot;choose-employee&quot;&gt;Choose employee&lt;/button&gt;
+&lt;dialog id=&quot;employee-picker&quot; aria-label=&quot;Choose employee&quot;&gt;
+  &lt;form method=&quot;dialog&quot;&gt;&lt;button type=&quot;submit&quot;&gt;Cancel&lt;/button&gt;&lt;/form&gt;
+  &lt;div data-page-host&gt;&lt;/div&gt;
+&lt;/dialog&gt;
+&lt;p id=&quot;picked-employee&quot; role=&quot;status&quot;&gt;&lt;/p&gt;</code></pre><h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import type { PageDefinition } from &quot;@bbalganjjm/natural_js/page&quot;;
+import { openPopup } from &quot;@bbalganjjm/natural_js/ui&quot;;
+
+const pickerPage: PageDefinition&lt;undefined, number&gt; = {
+  view() {
+    const button = document.createElement(&quot;button&quot;);
+    button.type = &quot;button&quot;;
+    button.textContent = &quot;Select employee 42&quot;;
+    return button;
+  },
+  controller({ root, output, signal }) {
+    return {
+      init() {
+        root.addEventListener(&quot;click&quot;, () =&gt; output(42), { signal });
+      },
+    };
+  },
+};
+
+const dialog = document.querySelector&lt;HTMLDialogElement&gt;(&quot;#employee-picker&quot;)!;
+const launch = document.querySelector&lt;HTMLButtonElement&gt;(&quot;#choose-employee&quot;)!;
+const status = document.querySelector&lt;HTMLElement&gt;(&quot;#picked-employee&quot;)!;
+
+launch.addEventListener(&quot;click&quot;, async () =&gt; {
+  launch.focus();
+  try {
+    const popup = openPopup(dialog, pickerPage);
+    const employeeId = await popup.result;
+    if (employeeId !== undefined) status.textContent = String(employeeId);
+  } catch (error) {
+    status.textContent = &quot;Could not open or close the employee picker.&quot;;
+    console.error(error);
+  }
+});</code></pre><p><strong>예상 결과</strong> Select employee 42를 누르면 팝업이 닫히고 상태 영역에 42가 표시된다. Cancel을 누르면 선택 없이 닫힌다.</p><p class="api-related"><strong>관련 API</strong> <a href="../api/popup_ko_KR.html#openPopup"><code>openPopup</code></a> <a href="../api/popup_ko_KR.html#PopupHandle"><code>PopupHandle</code></a> <a href="../api/page_ko_KR.html#PageDefinition"><code>PageDefinition</code></a></p></section>
+<section class="chapter-section" id="reuse-a-popup"><h2>팝업의 선택 화면을 여러 번 열기</h2><p>위의 HTML과 pickerPage 정의를 사용한다. 처음 작성한 클릭 핸들러 대신 bindEmployeePicker(dialog, pickerPage, launch, status)를 호출한다. 페이지를 떠날 때 반환된 정리 함수를 호출한다.</p><ol><li>dialog를 한 번 바인딩하고 수명을 정한다. retain은 일반적으로 닫힌 뒤에도 초기화한 컨트롤러를 유지한다. 열 때마다 새 컨트롤러가 필요하면 recreate를 쓴다.</li><li>대화상자를 숨긴 상태에서 초기화하려면 preload를 지정한다. 초기화가 성공해야 열 수 있는 UI라면 첫 열기를 허용하기 전에 ready를 기다린다.</li><li>open에 여는 컨트롤을 전달하고 개별 열기의 result를 기다린다. 소유 페이지를 제거할 때 바인딩의 dispose가 끝날 때까지 기다린다.</li></ol>
+<h3>TypeScript</h3><pre class="api-code"><code class="language-typescript">import type { PageDefinition } from &quot;@bbalganjjm/natural_js/page&quot;;
+import { bindPopup } from &quot;@bbalganjjm/natural_js/ui&quot;;
+
+export async function bindEmployeePicker(
+  dialog: HTMLDialogElement,
+  pickerPage: PageDefinition&lt;undefined, number&gt;,
+  launch: HTMLButtonElement,
+  result: HTMLElement,
+) {
+  const picker = bindPopup(dialog, pickerPage, { lifetime: &quot;retain&quot;, preload: true });
+  await picker.ready;
+
+  const listeners = new AbortController();
+  launch.addEventListener(&quot;click&quot;, async () =&gt; {
+    try {
+      const employeeId = await picker.open({ opener: launch }).result;
+      if (employeeId !== undefined) result.textContent = String(employeeId);
+    } catch (error) {
+      if (listeners.signal.aborted) return;
+      result.textContent = &quot;The employee picker did not finish.&quot;;
+      console.error(error);
+    }
+  }, { signal: listeners.signal });
+
+  return async () =&gt; {
+    listeners.abort();
+    await picker.dispose();
+  };
+}</code></pre><p><strong>예상 결과</strong> open을 호출할 때마다 별도의 result를 받는다. 화면을 닫으면 유지 중인 컨트롤러가 비활성화되고 다음 열기에 다시 사용된다.</p><p class="api-related"><strong>관련 API</strong> <a href="../api/popup_ko_KR.html#bindPopup"><code>bindPopup</code></a> <a href="../api/popup_ko_KR.html#PopupBinding"><code>PopupBinding</code></a> <a href="../api/popup_ko_KR.html#PopupOpening"><code>PopupOpening</code></a></p></section>
+</main>
+</div>
+</body>
+</html>
