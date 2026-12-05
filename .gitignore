@@ -12,13 +12,8 @@ Thumbs.db
 .codex/
 .mcp.json
 *.iml
-CLAUDE.md
 
 node_modules/
 build/
-playwright-report/
-test-results/
-.vite/
 
 .thinkrail/
-docs/

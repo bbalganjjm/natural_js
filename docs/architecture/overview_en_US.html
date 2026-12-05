@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture at a glance · Natural-JS 2.0</title>
+<link rel="stylesheet" href="architecture.css">
+<link rel="alternate" hreflang="ko-KR" href="overview_ko_KR.html">
+
+<!-- English source document. -->
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="band"><a class="brand" href="../index_en_US.html">Natural-JS 2.0</a><nav class="locale" aria-label="Language"><span lang="en-US" aria-current="true">English</span><a lang="ko-KR" hreflang="ko-KR" href="overview_ko_KR.html">한국어</a></nav></div></header>
+<div class="layout">
+<nav class="sidebar" aria-label="Chapters"><h2>Chapters</h2><ol><li><a href="overview_en_US.html" aria-current="page"><span class="number">01</span><span>Architecture at a glance</span></a></li><li><a href="physical_en_US.html"><span class="number">02</span><span>Build and runtime</span></a></li><li><a href="cvc_en_US.html"><span class="number">03</span><span>CVC and page lifetime</span></a></li><li><a href="data_en_US.html"><span class="number">04</span><span>Rows and change tracking</span></a></li><li><a href="form_en_US.html"><span class="number">05</span><span>Form and field rules</span></a></li><li><a href="collections_en_US.html"><span class="number">06</span><span>Grid, List and Pagination</span></a></li><li><a href="controls_en_US.html"><span class="number">07</span><span>Selection, buttons, dates and trees</span></a></li><li><a href="containers_en_US.html"><span class="number">08</span><span>Page containers</span></a></li><li><a href="feedback_en_US.html"><span class="number">09</span><span>Dialogs and notifications</span></a></li><li><a href="comm_en_US.html"><span class="number">10</span><span>Requests and employee save</span></a></li><li><a href="components_en_US.html"><span class="number">11</span><span>Shared code and source index</span></a></li></ol></nav>
+<main id="main">
+<div class="position">01 / 11</div>
+<h1>Architecture at a glance</h1>
+<p class="lead">Natural-JS attaches behavior to HTML and CSS authored by the application. CVC connects each view and controller. UI components bind the DOM, Rows keeps committed data, and COMM handles HTTP requests.</p>
+<section class="chapter-section opening" aria-label="System boundaries"><figure><div class="visual" role="region" tabindex="0" aria-label="Natural-JS logical architecture" style="--plot:1120px"><svg xmlns="http://www.w3.org/2000/svg" width="1120" height="518" viewBox="0 0 1120 518" role="img" aria-labelledby="overview-1-title overview-1-desc" data-diagram-type="high-level">
+<title id="overview-1-title">Natural-JS logical architecture</title><desc id="overview-1-desc">The application provides its controller and markup. Natural-JS runs inside the browser. UI containers mount CVC pages and data-bound UI uses Rows. Browser APIs and shared framework code support the runtime.</desc>
+<defs><marker id="overview-1-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" viewBox="0 0 7 7"><path d="M0 0 L7 3.5 L0 7 Z" fill="#4d606e"/></marker></defs>
+<polygon points="24,20 212,20 224,36 212,52 24,52" fill="#41576a"/>
+<text x="124.0" y="41" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">APPLICATION</text>
+<polygon points="224,20 404,20 416,36 404,52 224,52 236,36" fill="#64438f"/>
+<text x="320.0" y="41" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">CVC / PAGE</text>
+<polygon points="416,20 664,20 676,36 664,52 416,52 428,36" fill="#245a90"/>
+<text x="546.0" y="41" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">UI</text>
+<polygon points="676,20 848,20 860,36 848,52 676,52 688,36" fill="#146959"/>
+<text x="768.0" y="41" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">DATA</text>
+<polygon points="860,20 1096,20 1096,52 860,52 872,36" fill="#86511d"/>
+<text x="978.0" y="41" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">COMM</text>
+<rect x="24" y="64" width="184" height="216" rx="6" fill="#fbfcfc" stroke="#b9c7c9" stroke-dasharray="6 4"/>
+<rect x="224" y="64" width="872" height="328" rx="6" fill="#f7faf9" stroke="#b9c7c9"/>
+<rect x="244" y="308" width="832" height="68" rx="6" fill="#eef4fc" stroke="#c1d0e3"/>
+<rect x="24" y="296" width="184" height="96" rx="6" fill="#fbfcfc" stroke="#b9c7c9" stroke-dasharray="6 4"/>
+<line x1="192" y1="130" x2="244" y2="130" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#overview-1-arrow)"/>
+<line x1="314.0" y1="156" x2="314.0" y2="194" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#overview-1-arrow)"/>
+<line x1="532.0" y1="156" x2="532.0" y2="194" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#overview-1-arrow)"/>
+<line x1="752.0" y1="156" x2="752.0" y2="194" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#overview-1-arrow)"/>
+<line x1="970.0" y1="156" x2="970.0" y2="194" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#overview-1-arrow)"/>
+<line x1="192" y1="220" x2="244" y2="220" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#overview-1-arrow)"/>
+<line x1="424" y1="240" x2="384" y2="240" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#overview-1-arrow)"/>
+<line x1="640" y1="240" x2="680" y2="240" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#overview-1-arrow)"/>
+<line x1="532" y1="270" x2="532" y2="308" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#overview-1-arrow)"/>
+<line x1="250" y1="500" x2="286" y2="500" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#overview-1-arrow)"/>
+<text x="38" y="87" font-size="12" font-weight="700" fill="#4d606e" text-anchor="start">APP-OWNED CODE</text>
+<text x="244" y="87" font-size="13" font-weight="700" fill="#4d606e" text-anchor="start">NATURAL-JS · BROWSER RUNTIME</text>
+<rect x="40" y="104" width="152" height="52" rx="6" fill="#edf3f6" stroke="#41576a"/>
+<text x="116.0" y="125.0" font-size="15" font-weight="700" fill="#41576a" text-anchor="middle">Controller</text>
+<text x="116.0" y="145.0" font-size="13" font-weight="400" fill="#192936" text-anchor="middle">Business policy</text>
+<rect x="40" y="194" width="152" height="52" rx="6" fill="#edf3f6" stroke="#41576a"/>
+<text x="116.0" y="215.0" font-size="15" font-weight="700" fill="#41576a" text-anchor="middle">HTML / CSS</text>
+<text x="116.0" y="235.0" font-size="13" font-weight="400" fill="#192936" text-anchor="middle">Markup and layout</text>
+<rect x="244" y="104" width="832" height="52" rx="6" fill="#edf3f6" stroke="#41576a"/>
+<text x="660.0" y="125.0" font-size="15" font-weight="700" fill="#41576a" text-anchor="middle">Public package entry points</text>
+<text x="660.0" y="145.0" font-size="13" font-weight="400" fill="#192936" text-anchor="middle">.   ·   /page   ·   /ui   ·   /data   ·   /comm</text>
+<a href="cvc_en_US.html" aria-label="CVC">
+<rect x="244" y="194" width="140" height="76" rx="6" fill="#f4eff9" stroke="#64438f"/>
+<text x="314.0" y="217.0" font-size="15" font-weight="700" fill="#64438f" text-anchor="middle">CVC</text>
+<text x="314.0" y="237.0" font-size="13" font-weight="400" fill="#192936" text-anchor="middle">View/controller</text>
+<text x="314.0" y="257.0" font-size="13" font-weight="400" fill="#192936" text-anchor="middle">Page lifetime</text>
+</a>
+<a href="form_en_US.html" aria-label="UI">
+<rect x="424" y="194" width="216" height="76" rx="6" fill="#eef4fc" stroke="#245a90"/>
+<text x="532.0" y="217.0" font-size="15" font-weight="700" fill="#245a90" text-anchor="middle">UI</text>
+<text x="532.0" y="237.0" font-size="13" font-weight="400" fill="#192936" text-anchor="middle">Bind authored HTML</text>
+<text x="532.0" y="257.0" font-size="13" font-weight="400" fill="#192936" text-anchor="middle">Field rules and controls</text>
+</a>
+<a href="data_en_US.html" aria-label="Rows">
+<rect x="680" y="194" width="144" height="76" rx="6" fill="#eaf5f1" stroke="#146959"/>
+<text x="752.0" y="217.0" font-size="15" font-weight="700" fill="#146959" text-anchor="middle">Rows</text>
+<text x="752.0" y="237.0" font-size="13" font-weight="400" fill="#192936" text-anchor="middle">Stable RowId</text>
+<text x="752.0" y="257.0" font-size="13" font-weight="400" fill="#192936" text-anchor="middle">Snapshots / edits</text>
+</a>
+<a href="comm_en_US.html" aria-label="Communicator">
+<rect x="864" y="194" width="212" height="76" rx="6" fill="#f9f1e3" stroke="#86511d"/>
+<text x="970.0" y="217.0" font-size="15" font-weight="700" fill="#86511d" text-anchor="middle">Communicator</text>
+<text x="970.0" y="237.0" font-size="13" font-weight="400" fill="#192936" text-anchor="middle">Request / response</text>
+<text x="970.0" y="257.0" font-size="13" font-weight="400" fill="#192936" text-anchor="middle">Cancellation</text>
+</a>
+<text x="556" y="293" font-size="13" font-weight="400" fill="#4d606e" text-anchor="start">UI opens pages and reads Rows where applicable.</text>
+<text x="258" y="346" font-size="13" font-weight="700" fill="#245a90" text-anchor="start">UI AREAS</text>
+<a href="form_en_US.html" aria-label="Fields">
+<rect x="366" y="322" width="120" height="40" rx="6" fill="#eef4fc" stroke="#245a90"/>
+<text x="426.0" y="347.0" font-size="15" font-weight="700" fill="#245a90" text-anchor="middle">Fields</text>
+</a>
+<a href="collections_en_US.html" aria-label="Grid · List">
+<rect x="494" y="322" width="128" height="40" rx="6" fill="#eef4fc" stroke="#245a90"/>
+<text x="558.0" y="347.0" font-size="15" font-weight="700" fill="#245a90" text-anchor="middle">Grid · List</text>
+</a>
+<a href="controls_en_US.html" aria-label="Controls">
+<rect x="630" y="322" width="120" height="40" rx="6" fill="#eef4fc" stroke="#245a90"/>
+<text x="690.0" y="347.0" font-size="15" font-weight="700" fill="#245a90" text-anchor="middle">Controls</text>
+</a>
+<a href="containers_en_US.html" aria-label="Containers">
+<rect x="758" y="322" width="128" height="40" rx="6" fill="#eef4fc" stroke="#245a90"/>
+<text x="822.0" y="347.0" font-size="15" font-weight="700" fill="#245a90" text-anchor="middle">Containers</text>
+</a>
+<a href="feedback_en_US.html" aria-label="Feedback">
+<rect x="894" y="322" width="152" height="40" rx="6" fill="#eef4fc" stroke="#245a90"/>
+<text x="970.0" y="347.0" font-size="15" font-weight="700" fill="#245a90" text-anchor="middle">Feedback</text>
+</a>
+<text x="38" y="317" font-size="12" font-weight="700" fill="#4d606e" text-anchor="start">OPTIONAL HTTP</text>
+<rect x="40" y="328" width="152" height="48" rx="6" fill="#edf3f6" stroke="#41576a"/>
+<text x="116.0" y="347.0" font-size="15" font-weight="700" fill="#41576a" text-anchor="middle">View URL</text>
+<text x="116.0" y="367.0" font-size="13" font-weight="400" fill="#192936" text-anchor="middle">Business API</text>
+<rect x="24" y="408" width="1072" height="36" rx="6" fill="#edf2f3" stroke="#b9c7c9"/>
+<text x="40" y="431" font-size="14" font-weight="700" fill="#192936" text-anchor="start">Browser APIs</text>
+<text x="215" y="431" font-size="14" font-weight="400" fill="#192936" text-anchor="start">DOM · Native HTML · Fetch · AbortSignal</text>
+<a href="components_en_US.html" aria-label="Shared code">
+<rect x="24" y="450" width="1072" height="36" rx="6" fill="#edf2f3" stroke="#b9c7c9"/>
+<text x="40" y="473" font-size="14" font-weight="700" fill="#192936" text-anchor="start">Shared code</text>
+<text x="215" y="473" font-size="14" font-weight="400" fill="#192936" text-anchor="start">FrameworkError · sameJson</text>
+</a>
+<text x="26" y="505" font-size="13" font-weight="400" fill="#4d606e" text-anchor="start">Runtime calls and bindings</text>
+</svg></div><figcaption><strong>Natural-JS logical architecture.</strong> In the browser, the application invokes page, UI, data and communication APIs. UI containers reuse the page runtime. Data-bound UI reads Rows. Shared errors and browser resources sit below those modules.</figcaption><p class="scroll-tip">Scroll sideways to see the full diagram.</p></figure></section>
+<section class="chapter-section"><h2>One employee, one store, several views</h2><p>The controller passes one Rows store to Form, Grid and List. When the user saves, the controller validates input, reads committed changes and builds the request body.</p><figure><div class="visual" role="region" tabindex="0" aria-label="Editing and saving an employee" style="--plot:1100px"><svg xmlns="http://www.w3.org/2000/svg" width="1100" height="450" viewBox="0 0 1100 450" role="img" aria-labelledby="overview-2-title overview-2-desc" data-diagram-type="process">
+<title id="overview-2-title">Editing and saving an employee</title><desc id="overview-2-desc">Grid or List supplies the selection. Form commits a valid edit to Rows. When the user saves, the controller validates, selects fields, then asks COMM to send the request.</desc>
+<defs><marker id="overview-2-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" viewBox="0 0 7 7"><path d="M0 0 L7 3.5 L0 7 Z" fill="#4d606e"/></marker></defs>
+<rect x="20" y="60" width="1060" height="92" rx="0" fill="#eef4fc" stroke="#d9dedc"/>
+<rect x="20" y="152" width="1060" height="92" rx="0" fill="#f6f8f8" stroke="#d9dedc"/>
+<rect x="20" y="244" width="1060" height="92" rx="0" fill="#edf3f6" stroke="#d9dedc"/>
+<rect x="20" y="336" width="1060" height="92" rx="0" fill="#f6f8f8" stroke="#d9dedc"/>
+<rect x="184" y="20" width="24" height="20" rx="10" fill="#245a90" stroke="none"/>
+<rect x="368" y="20" width="24" height="20" rx="10" fill="#245a90" stroke="none"/>
+<rect x="552" y="20" width="24" height="20" rx="10" fill="#146959" stroke="none"/>
+<rect x="736" y="20" width="24" height="20" rx="10" fill="#41576a" stroke="none"/>
+<rect x="920" y="20" width="24" height="20" rx="10" fill="#86511d" stroke="none"/>
+<line x1="328" y1="97" x2="360" y2="97" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#overview-2-arrow)"/>
+<path d="M512 97 H520.0 Q528.0 97 528.0 105 V181 Q528.0 189 536.0 189 H544" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#overview-2-arrow)"/>
+<path d="M696 189 H704.0 Q712.0 189 712.0 197 V273 Q712.0 281 720.0 281 H728" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#overview-2-arrow)"/>
+<path d="M880 281 H888.0 Q896.0 281 896.0 289 V365 Q896.0 373 904.0 373 H912" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#overview-2-arrow)"/>
+<text x="32" y="110" font-size="13" font-weight="700" fill="#245a90" text-anchor="start">FORM / GRID / LIST</text>
+<text x="32" y="202" font-size="13" font-weight="700" fill="#146959" text-anchor="start">ROWS</text>
+<text x="32" y="294" font-size="13" font-weight="700" fill="#41576a" text-anchor="start">APP CONTROLLER</text>
+<text x="32" y="386" font-size="13" font-weight="700" fill="#86511d" text-anchor="start">COMM</text>
+<text x="196" y="34" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+<text x="216" y="35" font-size="14" font-weight="700" fill="#245a90" text-anchor="start">Select</text>
+<rect x="176" y="70" width="152" height="54" rx="6" fill="#eef4fc" stroke="#245a90"/>
+<text x="252.0" y="92.0" font-size="15" font-weight="700" fill="#245a90" text-anchor="middle">Choose employee</text>
+<text x="252.0" y="112.0" font-size="13" font-weight="400" fill="#192936" text-anchor="middle">Grid / List</text>
+<text x="252" y="142" font-size="12" font-weight="700" fill="#245a90" text-anchor="middle">RowId</text>
+<text x="380" y="34" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+<text x="400" y="35" font-size="14" font-weight="700" fill="#245a90" text-anchor="start">Edit</text>
+<rect x="360" y="70" width="152" height="54" rx="6" fill="#eef4fc" stroke="#245a90"/>
+<text x="436.0" y="92.0" font-size="15" font-weight="700" fill="#245a90" text-anchor="middle">Open and edit row</text>
+<text x="436.0" y="112.0" font-size="13" font-weight="400" fill="#192936" text-anchor="middle">Form</text>
+<text x="436" y="142" font-size="12" font-weight="700" fill="#245a90" text-anchor="middle">Draft</text>
+<text x="564" y="34" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+<text x="584" y="35" font-size="14" font-weight="700" fill="#146959" text-anchor="start">Commit</text>
+<rect x="544" y="162" width="152" height="54" rx="6" fill="#eaf5f1" stroke="#146959"/>
+<text x="620.0" y="184.0" font-size="15" font-weight="700" fill="#146959" text-anchor="middle">Store edit</text>
+<text x="620.0" y="204.0" font-size="13" font-weight="400" fill="#192936" text-anchor="middle">Rows</text>
+<text x="620" y="234" font-size="12" font-weight="700" fill="#146959" text-anchor="middle">Changed row</text>
+<text x="748" y="34" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">4</text>
+<text x="768" y="35" font-size="14" font-weight="700" fill="#41576a" text-anchor="start">Prepare save</text>
+<rect x="728" y="254" width="152" height="54" rx="6" fill="#edf3f6" stroke="#41576a"/>
+<text x="804.0" y="276.0" font-size="15" font-weight="700" fill="#41576a" text-anchor="middle">Validate / map</text>
+<text x="804.0" y="296.0" font-size="13" font-weight="400" fill="#192936" text-anchor="middle">changes()</text>
+<text x="804" y="326" font-size="12" font-weight="700" fill="#41576a" text-anchor="middle">Request body</text>
+<text x="932" y="34" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">5</text>
+<text x="952" y="35" font-size="14" font-weight="700" fill="#86511d" text-anchor="start">Send</text>
+<rect x="912" y="346" width="152" height="54" rx="6" fill="#f9f1e3" stroke="#86511d"/>
+<text x="988.0" y="368.0" font-size="15" font-weight="700" fill="#86511d" text-anchor="middle">Send request</text>
+<text x="988.0" y="388.0" font-size="13" font-weight="400" fill="#192936" text-anchor="middle">COMM</text>
+</svg></div><figcaption><strong>Editing and saving an employee.</strong> Selection identifies the employee. Form edits the record in Rows. The controller then selects the fields to send and submits the request.</figcaption><p class="scroll-tip">Scroll sideways to see the full diagram.</p><details class="figure-notes"><summary>Read the diagram as text</summary><ul><li>Select in Grid / List → Controller passes RowId → Edit in Form → Commit to Rows</li><li>Save action → Validate changed rows → Build the request → COMM sends it</li></ul></details></figure></section>
+<section class="chapter-section"><h2>Read the architecture by responsibility</h2><dl><dt>Application</dt><dd>Owns business keys, markup, CSS, service policy and the decision to share data between views.</dd><dt>Framework</dt><dd>Owns controller lifetimes, DOM binding, committed Rows values and request handling. Each role exposes a separate entry point.</dd><dt>Browser</dt><dd>Supplies DOM events, native HTML controls, Fetch and cancellation. The application can compose the same controller with different layouts.</dd></dl></section>
+
+<section class="chapter-section"><h2>Sources</h2><ul class="sources"><li><strong>Implementation</strong> <a href="../../src/index.ts">index.ts</a> <a href="../../src/page/index.ts">page/index.ts</a> <a href="../../src/ui/index.ts">ui/index.ts</a> <a href="../../src/data/index.ts">data/index.ts</a> <a href="../../src/comm/index.ts">comm/index.ts</a></li><li><strong>Design and contracts</strong> <a href="../../wiki/v2/architecture.md">Natural-JS 2.0 module boundaries</a></li><li><strong>Examples</strong> <a href="../../wiki/v2/employee-example.md">Employee screen in two authored layouts</a> <a href="../../wiki/v2/shell-example.md">Application shell in two CVC layouts</a></li></ul><p>The original examples under examples/vite/ are preserved in commit <code>7c1aa18</code>.</p></section>
+<nav class="chapter-turn" aria-label="Previous and next chapters"><a href="physical_en_US.html">Build and runtime →</a></nav>
+</main>
+</div>
+</body>
+</html>

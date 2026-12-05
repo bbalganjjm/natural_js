@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Selection, buttons, dates and trees · Natural-JS 2.0</title>
+<link rel="stylesheet" href="architecture.css">
+<link rel="alternate" hreflang="ko-KR" href="controls_ko_KR.html">
+
+<!-- English source document. -->
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="band"><a class="brand" href="../index_en_US.html">Natural-JS 2.0</a><nav class="locale" aria-label="Language"><span lang="en-US" aria-current="true">English</span><a lang="ko-KR" hreflang="ko-KR" href="controls_ko_KR.html">한국어</a></nav></div></header>
+<div class="layout">
+<nav class="sidebar" aria-label="Chapters"><h2>Chapters</h2><ol><li><a href="overview_en_US.html"><span class="number">01</span><span>Architecture at a glance</span></a></li><li><a href="physical_en_US.html"><span class="number">02</span><span>Build and runtime</span></a></li><li><a href="cvc_en_US.html"><span class="number">03</span><span>CVC and page lifetime</span></a></li><li><a href="data_en_US.html"><span class="number">04</span><span>Rows and change tracking</span></a></li><li><a href="form_en_US.html"><span class="number">05</span><span>Form and field rules</span></a></li><li><a href="collections_en_US.html"><span class="number">06</span><span>Grid, List and Pagination</span></a></li><li><a href="controls_en_US.html" aria-current="page"><span class="number">07</span><span>Selection, buttons, dates and trees</span></a></li><li><a href="containers_en_US.html"><span class="number">08</span><span>Page containers</span></a></li><li><a href="feedback_en_US.html"><span class="number">09</span><span>Dialogs and notifications</span></a></li><li><a href="comm_en_US.html"><span class="number">10</span><span>Requests and employee save</span></a></li><li><a href="components_en_US.html"><span class="number">11</span><span>Shared code and source index</span></a></li></ol></nav>
+<main id="main">
+<div class="position">07 / 11</div>
+<h1>Selection, buttons, dates and trees</h1>
+<p class="lead">Selection controls, buttons, calendars and trees attach behavior to native HTML elements. The application defines choice values and labels, selects day or month mode, and supplies the keys in the tree hierarchy.</p>
+<section class="chapter-section"><h2>Selection and actions</h2><p><code>select-owner</code> and <code>choice-group-owner</code> manage control ownership and choice state. <code>row-options</code> extracts choices specific to a row from its business data.</p><dl><dt>bindSelect</dt><dd>Adds choices to an authored <code>&lt;select&gt;</code> and reads the selection. The control displays text. The binder retains the original type of each choice value.</dd><dt>bindChoiceGroup</dt><dd>Creates radio buttons or checkboxes from an authored <code>&lt;fieldset&gt;</code> and template. The current value follows the single-selection or multiple-selection shape.</dd><dt>bindButton</dt><dd>Manages disabled state for buttons, button inputs and links. On disposal it releases application setup resources and restores the attributes it owns.</dd></dl></section>
+<section class="chapter-section"><h2>Date editing</h2><figure><div class="visual" role="region" tabindex="0" aria-label="Select an employee and edit a date" style="--plot:1260px"><svg xmlns="http://www.w3.org/2000/svg" width="1260" height="468" viewBox="0 0 1260 468" role="img" aria-labelledby="controls-process-title controls-process-desc" data-diagram-type="process">
+<title id="controls-process-title">Select an employee and edit a date</title><desc id="controls-process-desc">Tree reports a RowId. The app binds Form and synchronizes the calendar. A later date choice reaches Form through the native input. A valid changed date becomes a committed Rows value.</desc>
+<defs><marker id="controls-process-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" viewBox="0 0 7 7"><path d="M0 0 L7 3.5 L0 7 Z" fill="#4d606e"/></marker></defs>
+<rect x="16" y="56" width="1228" height="94" rx="0" fill="#eef4fc" stroke="#d9dedc"/>
+<text x="30" y="108" font-size="13" fill="#245a90" text-anchor="start" font-weight="700">UI CONTROLS</text>
+<rect x="16" y="150" width="1228" height="94" rx="0" fill="#f7f9f8" stroke="#d9dedc"/>
+<text x="30" y="202" font-size="13" fill="#41576a" text-anchor="start" font-weight="700">APP CONTROLLER</text>
+<rect x="16" y="244" width="1228" height="94" rx="0" fill="#eef4fc" stroke="#d9dedc"/>
+<text x="30" y="296" font-size="13" fill="#245a90" text-anchor="start" font-weight="700">FORM</text>
+<rect x="16" y="338" width="1228" height="94" rx="0" fill="#f7f9f8" stroke="#d9dedc"/>
+<text x="30" y="390" font-size="13" fill="#146959" text-anchor="start" font-weight="700">ROWS</text>
+<line x1="154" y1="56" x2="154" y2="432" stroke="#d9dedc"/>
+<path d="M330 102 H335 Q343 102 343 110 V188 Q343 196 351 196 H356" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#controls-process-arrow)"/>
+<path d="M510 196 H515 Q523 196 523 188 V110 Q523 102 531 102 H536" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#controls-process-arrow)" stroke-dasharray="5 4"/>
+<path d="M690 102 H695 Q703 102 703 110 V188 Q703 196 711 196 H716" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#controls-process-arrow)"/>
+<path d="M870 196 H875 Q883 196 883 204 V282 Q883 290 891 290 H896" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#controls-process-arrow)"/>
+<path d="M1050 290 H1055 Q1063 290 1063 298 V376 Q1063 384 1071 384 H1076" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#controls-process-arrow)"/>
+<rect x="241" y="12" width="24" height="20" rx="10" fill="#245a90" stroke="none"/>
+<text x="253" y="26" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="700">1</text>
+<text x="253" y="48" font-size="14" fill="#245a90" text-anchor="middle" font-weight="700">Select</text>
+<rect x="176" y="66" width="154" height="72" rx="4" fill="#ffffff" stroke="#245a90"/>
+<rect x="184" y="71" width="30" height="12" rx="2" fill="#eef4fc" stroke="none"/>
+<text x="199" y="80" font-size="9" fill="#245a90" text-anchor="middle" font-weight="700">UI</text>
+<text x="253" y="96" font-size="14" fill="#245a90" text-anchor="middle" font-weight="700">Select an employee</text>
+<text x="253" y="111" font-size="10" fill="#4d606e" text-anchor="middle" font-weight="400">Tree.onSelect</text>
+<rect x="254" y="118" width="68" height="14" rx="2" fill="#eef4fc" stroke="none"/>
+<text x="288" y="128" font-size="9" fill="#245a90" text-anchor="middle" font-weight="700">OUT RowId</text>
+<rect x="421" y="12" width="24" height="20" rx="10" fill="#41576a" stroke="none"/>
+<text x="433" y="26" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="700">2</text>
+<text x="433" y="48" font-size="14" fill="#41576a" text-anchor="middle" font-weight="700">Bind</text>
+<rect x="356" y="160" width="154" height="72" rx="4" fill="#ffffff" stroke="#41576a"/>
+<rect x="364" y="165" width="30" height="12" rx="2" fill="#edf3f6" stroke="none"/>
+<text x="379" y="174" font-size="9" fill="#41576a" text-anchor="middle" font-weight="700">APP</text>
+<text x="433" y="190" font-size="14" fill="#41576a" text-anchor="middle" font-weight="700">Bind and sync</text>
+<text x="433" y="205" font-size="10" fill="#4d606e" text-anchor="middle" font-weight="400">bind / setValue</text>
+<rect x="364" y="212" width="68" height="14" rx="2" fill="#edf3f6" stroke="none"/>
+<text x="398" y="222" font-size="9" fill="#41576a" text-anchor="middle" font-weight="700">IN RowId</text>
+<rect x="601" y="12" width="24" height="20" rx="10" fill="#245a90" stroke="none"/>
+<text x="613" y="26" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="700">3</text>
+<text x="613" y="48" font-size="14" fill="#245a90" text-anchor="middle" font-weight="700">Pick</text>
+<rect x="536" y="66" width="154" height="72" rx="4" fill="#ffffff" stroke="#245a90"/>
+<rect x="544" y="71" width="30" height="12" rx="2" fill="#eef4fc" stroke="none"/>
+<text x="559" y="80" font-size="9" fill="#245a90" text-anchor="middle" font-weight="700">UI</text>
+<text x="613" y="96" font-size="14" fill="#245a90" text-anchor="middle" font-weight="700">Choose a date</text>
+<text x="613" y="111" font-size="10" fill="#4d606e" text-anchor="middle" font-weight="400">DatePicker.onChange</text>
+<rect x="614" y="118" width="68" height="14" rx="2" fill="#eef4fc" stroke="none"/>
+<text x="648" y="128" font-size="9" fill="#245a90" text-anchor="middle" font-weight="700">OUT ISO date</text>
+<rect x="781" y="12" width="24" height="20" rx="10" fill="#41576a" stroke="none"/>
+<text x="793" y="26" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="700">4</text>
+<text x="793" y="48" font-size="14" fill="#41576a" text-anchor="middle" font-weight="700">Forward</text>
+<rect x="716" y="160" width="154" height="72" rx="4" fill="#ffffff" stroke="#41576a"/>
+<rect x="724" y="165" width="30" height="12" rx="2" fill="#edf3f6" stroke="none"/>
+<text x="739" y="174" font-size="9" fill="#41576a" text-anchor="middle" font-weight="700">APP</text>
+<text x="793" y="190" font-size="14" fill="#41576a" text-anchor="middle" font-weight="700">Set field value</text>
+<text x="793" y="205" font-size="10" fill="#4d606e" text-anchor="middle" font-weight="400">HTML input</text>
+<rect x="724" y="212" width="68" height="14" rx="2" fill="#edf3f6" stroke="none"/>
+<text x="758" y="222" font-size="9" fill="#41576a" text-anchor="middle" font-weight="700">IN ISO date</text>
+<rect x="794" y="212" width="68" height="14" rx="2" fill="#edf3f6" stroke="none"/>
+<text x="828" y="222" font-size="9" fill="#41576a" text-anchor="middle" font-weight="700">OUT Input</text>
+<rect x="961" y="12" width="24" height="20" rx="10" fill="#245a90" stroke="none"/>
+<text x="973" y="26" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="700">5</text>
+<text x="973" y="48" font-size="14" fill="#245a90" text-anchor="middle" font-weight="700">Validate</text>
+<rect x="896" y="254" width="154" height="72" rx="4" fill="#ffffff" stroke="#245a90"/>
+<rect x="904" y="259" width="30" height="12" rx="2" fill="#eef4fc" stroke="none"/>
+<text x="919" y="268" font-size="9" fill="#245a90" text-anchor="middle" font-weight="700">FRM</text>
+<text x="973" y="284" font-size="14" fill="#245a90" text-anchor="middle" font-weight="700">Validate input</text>
+<text x="973" y="299" font-size="10" fill="#4d606e" text-anchor="middle" font-weight="400">Form</text>
+<rect x="904" y="306" width="68" height="14" rx="2" fill="#eef4fc" stroke="none"/>
+<text x="938" y="316" font-size="9" fill="#245a90" text-anchor="middle" font-weight="700">IN Input</text>
+<rect x="974" y="306" width="68" height="14" rx="2" fill="#eef4fc" stroke="none"/>
+<text x="1008" y="316" font-size="9" fill="#245a90" text-anchor="middle" font-weight="700">OUT Edit</text>
+<rect x="1141" y="12" width="24" height="20" rx="10" fill="#146959" stroke="none"/>
+<text x="1153" y="26" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="700">6</text>
+<text x="1153" y="48" font-size="14" fill="#146959" text-anchor="middle" font-weight="700">Commit</text>
+<rect x="1076" y="348" width="154" height="72" rx="4" fill="#ffffff" stroke="#146959"/>
+<rect x="1084" y="353" width="30" height="12" rx="2" fill="#eaf5f1" stroke="none"/>
+<text x="1099" y="362" font-size="9" fill="#146959" text-anchor="middle" font-weight="700">ROW</text>
+<text x="1153" y="378" font-size="14" fill="#146959" text-anchor="middle" font-weight="700">Store the edit</text>
+<text x="1153" y="393" font-size="10" fill="#4d606e" text-anchor="middle" font-weight="400">Rows.set</text>
+<rect x="1084" y="400" width="68" height="14" rx="2" fill="#eaf5f1" stroke="none"/>
+<text x="1118" y="410" font-size="9" fill="#146959" text-anchor="middle" font-weight="700">IN Edit</text>
+<line x1="30" y1="449" x2="65" y2="449" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#controls-process-arrow)" stroke-dasharray="5 4"/>
+<text x="78" y="454" font-size="13" fill="#4d606e" text-anchor="start" font-weight="400">A separate user action opens the calendar and picks a date.</text>
+</svg></div><figcaption><strong>Select an employee and edit a date.</strong> In the employee example, the controller uses the selection to bind Form and show the row’s date in the calendar. The user opens the calendar separately. When a different date is chosen, the app forwards it to the native input. Form validates that input and commits the change to Rows if it is valid.</figcaption><p class="scroll-tip">Scroll sideways to see the full diagram.</p><details class="figure-notes"><summary>Read the diagram as text</summary><ul><li>Tree sends the selected RowId to the app controller. The app binds Form and updates the calendar’s displayed value.</li><li>The user opens the calendar and picks a different date. The app forwards it to Form’s HTML input. Form validates the edit and updates Rows if it is valid.</li></ul></details></figure><dl><dt>bindDatePicker</dt><dd>Connects date navigation and selection to an authored calendar. Day mode uses <code>YYYY-MM-DD</code>. Month mode uses <code>YYYY-MM</code>.</dd><dt>Attached date editor</dt><dd>In Form, Grid and editable List, <code>date-editor</code> attaches the calendar to an input. Choosing a date returns through that field&#x27;s regular edit path. <code>date-gestures</code> handles calendar gestures.</dd></dl></section>
+<section class="chapter-section"><h2>Tree keys and check state</h2><figure><div class="visual" role="region" tabindex="0" aria-label="Department and employee hierarchy" style="--plot:664px"><svg xmlns="http://www.w3.org/2000/svg" width="664" height="208" viewBox="0 0 664 208" role="img" aria-labelledby="controls-3-title controls-3-desc"><title id="controls-3-title">Department and employee hierarchy</title><desc id="controls-3-desc">Business keys and parent keys link departments to employees. Checking an eligible department applies to eligible employees underneath it.</desc><defs><marker id="controls-3-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" viewBox="0 0 7 7"><path d="M0 0 L7 3.5 L0 7 Z" fill="#4d606e"/></marker></defs><path d="M168 97.33333333333333 H182 Q188 97.33333333333333 188 91.33333333333333 V80.0 Q188 74.0 194 74.0 H256" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#controls-3-arrow)"/><path d="M396 67.33333333333333 H410 Q416 67.33333333333333 416 61.33333333333333 V50 Q416 44 422 44 H484" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#controls-3-arrow)"/><path d="M396 80.66666666666667 H422 Q428 80.66666666666667 428 86.66666666666667 V98 Q428 104 434 104 H484" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#controls-3-arrow)"/><path d="M168 110.66666666666667 H194 Q200 110.66666666666667 200 116.66666666666667 V158.0 Q200 164.0 206 164.0 H256" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#controls-3-arrow)"/><line x1="396" y1="164.0" x2="484" y2="164" stroke="#4d606e" stroke-width="1.5" fill="none" marker-end="url(#controls-3-arrow)"/><rect x="20" y="84.0" width="148" height="40" rx="6" fill="#eef4fc" stroke="#245a90"/><text x="94.0" y="109.0" text-anchor="middle" font-size="16" font-weight="700" fill="#245a90">Organization</text><rect x="256" y="54.0" width="140" height="40" rx="6" fill="#eef4fc" stroke="#245a90"/><text x="326.0" y="79.0" text-anchor="middle" font-size="16" font-weight="700" fill="#245a90">Engineering</text><rect x="484" y="24" width="160" height="40" rx="6" fill="#eef4fc" stroke="#245a90"/><text x="564.0" y="49.0" text-anchor="middle" font-size="16" font-weight="700" fill="#245a90">Employee Ada</text><rect x="484" y="84" width="160" height="40" rx="6" fill="#eef4fc" stroke="#245a90"/><text x="564.0" y="109.0" text-anchor="middle" font-size="16" font-weight="700" fill="#245a90">Employee Lin</text><rect x="256" y="144.0" width="140" height="40" rx="6" fill="#eef4fc" stroke="#245a90"/><text x="326.0" y="169.0" text-anchor="middle" font-size="16" font-weight="700" fill="#245a90">Operations</text><rect x="484" y="144" width="160" height="40" rx="6" fill="#eef4fc" stroke="#245a90"/><text x="564.0" y="169.0" text-anchor="middle" font-size="16" font-weight="700" fill="#245a90">Employee Mina</text></svg></div><figcaption><strong>Department and employee hierarchy.</strong> Business keys and parent keys link departments to employees. Checking an eligible department applies to eligible employees underneath it.</figcaption><p class="scroll-tip">Scroll sideways to see the full diagram.</p><details class="figure-notes"><summary>Read the diagram as text</summary><ul><li>Organization → Engineering → Employee Ada</li><li>Organization → Engineering → Employee Lin</li><li>Organization → Operations → Employee Mina</li></ul></details></figure><dl><dt>bindTree</dt><dd>Reads business keys and parent keys from Rows to build a hierarchy. Manages expansion, keyboard navigation and selection. Its callbacks identify the record by <code>RowId</code>.</dd><dt>tree-checks</dt><dd>Propagates a parent check to eligible descendant leaves. If only some descendant leaves are checked, it displays a mixed parent state.</dd></dl></section>
+
+<section class="chapter-section"><h2>Sources</h2><ul class="sources"><li><strong>Implementation</strong> <a href="../../src/ui/select.ts">ui/select.ts</a> <a href="../../src/ui/select-owner.ts">ui/select-owner.ts</a> <a href="../../src/ui/choice-group.ts">ui/choice-group.ts</a> <a href="../../src/ui/choice-group-owner.ts">ui/choice-group-owner.ts</a> <a href="../../src/ui/row-options.ts">ui/row-options.ts</a> <a href="../../src/ui/button.ts">ui/button.ts</a> <a href="../../src/ui/datepicker.ts">ui/datepicker.ts</a> <a href="../../src/ui/date-editor.ts">ui/date-editor.ts</a> <a href="../../src/ui/date-gestures.ts">ui/date-gestures.ts</a> <a href="../../src/ui/tree.ts">ui/tree.ts</a> <a href="../../src/ui/tree-checks.ts">ui/tree-checks.ts</a></li><li><strong>Design and contracts</strong> <a href="../../wiki/v2/select.md">bindSelect</a> <a href="../../wiki/v2/choice-group.md">bindChoiceGroup</a> <a href="../../wiki/v2/button.md">bindButton</a> <a href="../../wiki/v2/datepicker.md">bindDatePicker</a> <a href="../../wiki/v2/tree.md">bindTree</a></li><li><strong>Examples</strong> <a href="../../wiki/v2/choice-groups-example.md">Authored choice groups in two CVC layouts</a> <a href="../../wiki/v2/tree-date-example.md">Tree and DatePicker in two CVC layouts</a></li></ul><p>The original examples under examples/vite/ are preserved in commit <code>7c1aa18</code>.</p></section>
+<nav class="chapter-turn" aria-label="Previous and next chapters"><a href="collections_en_US.html">← Grid, List and Pagination</a><a href="containers_en_US.html">Page containers →</a></nav>
+</main>
+</div>
+</body>
+</html>

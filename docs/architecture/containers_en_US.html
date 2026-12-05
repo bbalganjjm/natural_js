@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page containers · Natural-JS 2.0</title>
+<link rel="stylesheet" href="architecture.css">
+<link rel="alternate" hreflang="ko-KR" href="containers_ko_KR.html">
+
+<!-- English source document. -->
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="band"><a class="brand" href="../index_en_US.html">Natural-JS 2.0</a><nav class="locale" aria-label="Language"><span lang="en-US" aria-current="true">English</span><a lang="ko-KR" hreflang="ko-KR" href="containers_ko_KR.html">한국어</a></nav></div></header>
+<div class="layout">
+<nav class="sidebar" aria-label="Chapters"><h2>Chapters</h2><ol><li><a href="overview_en_US.html"><span class="number">01</span><span>Architecture at a glance</span></a></li><li><a href="physical_en_US.html"><span class="number">02</span><span>Build and runtime</span></a></li><li><a href="cvc_en_US.html"><span class="number">03</span><span>CVC and page lifetime</span></a></li><li><a href="data_en_US.html"><span class="number">04</span><span>Rows and change tracking</span></a></li><li><a href="form_en_US.html"><span class="number">05</span><span>Form and field rules</span></a></li><li><a href="collections_en_US.html"><span class="number">06</span><span>Grid, List and Pagination</span></a></li><li><a href="controls_en_US.html"><span class="number">07</span><span>Selection, buttons, dates and trees</span></a></li><li><a href="containers_en_US.html" aria-current="page"><span class="number">08</span><span>Page containers</span></a></li><li><a href="feedback_en_US.html"><span class="number">09</span><span>Dialogs and notifications</span></a></li><li><a href="comm_en_US.html"><span class="number">10</span><span>Requests and employee save</span></a></li><li><a href="components_en_US.html"><span class="number">11</span><span>Shared code and source index</span></a></li></ol></nav>
+<main id="main">
+<div class="position">08 / 11</div>
+<h1>Page containers</h1>
+<p class="lead">Popup, Tabs, and Documents use the same CVC page definitions inside application-authored containers. Each container handles navigation and closing. The page runtime runs and cleans up the controller.</p>
+<section class="chapter-section"><h2>Four ways to open a page</h2><dl><dt>openPopup</dt><dd>Opens a page once in a native HTML dialog. Its first active output closes the popup and resolves result after cleanup. An ordinary close resolves with undefined.</dd><dt>bindPopup</dt><dd>Opens pages repeatedly in the same dialog. The default retain mode keeps the controller after close. The recreate mode disposes it and creates a fresh one the next time. Preload initializes the page while hidden.</dd><dt>bindTabs</dt><dd>Matches authored buttons and panels by fixed keys. Arrow keys move focus and Enter or Space selects the page. Prepared pages may preload or remain available when revisited.</dd><dt>bindDocuments</dt><dd>The application supplies keys and titles on demand. MDI keeps several documents in tabs. SDI replaces the page in a single panel. The application can veto a transition or close. Opening an existing key selects it. Reload creates a fresh controller.</dd></dl></section>
+<section class="chapter-section"><h2>What a workspace shares</h2><p>In the workspace example, the application creates a separate Rows store and notification region for each workspace. Main content, document pages, and the popup edit the same Rows within a workspace. Each mount owns its controller and output subscriptions. The application&#x27;s beforeClose hook decides how to handle unsaved changes.</p><figure><div class="visual" role="region" tabindex="0" aria-label="Opening editors in two workspaces" style="--plot:944px"><svg xmlns="http://www.w3.org/2000/svg" width="944" height="301" viewBox="0 0 944 301" role="img" aria-labelledby="workspace-process-title workspace-process-desc" data-diagram-type="process">
+<title id="workspace-process-title">Opening editors in two workspaces</title><desc id="workspace-process-desc">Each workspace creates its own Rows store and notification region. Its main page, document and popup mount the same editor definition with that workspace&#x27;s Rows.</desc>
+<defs><marker id="workspace-process-arrow" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto" viewBox="0 0 6 6"><path d="M0 0 L6 3 L0 6 Z" fill="#506575"/></marker></defs>
+<rect x="16" y="58" width="912" height="100" rx="0" fill="#f4f8fa" stroke="none"/>
+<path d="M16 58 H928" fill="none" stroke="#d6e0e4"/>
+<text x="26" y="103" fill="#192c3a" font-size="13" font-weight="700" text-anchor="start">Workspace A</text>
+<text x="26" y="122" fill="#506575" font-size="11" font-weight="400" text-anchor="start">App controller</text>
+<rect x="16" y="158" width="912" height="100" rx="0" fill="#fbfcfd" stroke="none"/>
+<path d="M16 158 H928" fill="none" stroke="#d6e0e4"/>
+<text x="26" y="203" fill="#192c3a" font-size="13" font-weight="700" text-anchor="start">Workspace B</text>
+<text x="26" y="222" fill="#506575" font-size="11" font-weight="400" text-anchor="start">App controller</text>
+<path d="M16 258 H928 M144 58 V258" fill="none" stroke="#d6e0e4"/>
+<rect x="254.0" y="10" width="26" height="18" rx="9" fill="#f0f4f6" stroke="none"/>
+<text x="267.0" y="23" fill="#506575" font-size="11" font-weight="700" text-anchor="middle">01</text>
+<text x="267.0" y="46" fill="#506575" font-size="15" font-weight="700" text-anchor="middle">Create scope</text>
+<rect x="514.0" y="10" width="26" height="18" rx="9" fill="#ecf4fa" stroke="none"/>
+<text x="527.0" y="23" fill="#256092" font-size="11" font-weight="700" text-anchor="middle">02</text>
+<text x="527.0" y="46" fill="#256092" font-size="15" font-weight="700" text-anchor="middle">Open editor</text>
+<rect x="774.0" y="10" width="26" height="18" rx="9" fill="#f0f4f6" stroke="none"/>
+<text x="787.0" y="23" fill="#506575" font-size="11" font-weight="700" text-anchor="middle">03</text>
+<text x="787.0" y="46" fill="#506575" font-size="15" font-weight="700" text-anchor="middle">Edit</text>
+<path d="M382 108.0 H412" stroke="#506575" stroke-width="1.4" fill="none" marker-end="url(#workspace-process-arrow)"/>
+<path d="M642 108.0 H672" stroke="#506575" stroke-width="1.4" fill="none" marker-end="url(#workspace-process-arrow)"/>
+<path d="M382 208.0 H412" stroke="#506575" stroke-width="1.4" fill="none" marker-end="url(#workspace-process-arrow)"/>
+<path d="M642 208.0 H672" stroke="#506575" stroke-width="1.4" fill="none" marker-end="url(#workspace-process-arrow)"/>
+<rect x="152" y="70" width="230" height="76" rx="5" fill="#ffffff" stroke="#b6c7d0"/>
+<rect x="160" y="77" width="39" height="14" rx="3" fill="#edf3f6" stroke="none"/>
+<text x="179.5" y="87" fill="#41576a" font-size="9" font-weight="700" text-anchor="middle">APP</text>
+<text x="267.0" y="107" fill="#192c3a" font-size="14" font-weight="700" text-anchor="middle">Create Rows A</text>
+<text x="267.0" y="124" fill="#506575" font-size="12" font-weight="400" text-anchor="middle">Bind Notify A</text>
+<rect x="332" y="129" width="42" height="13" rx="3" fill="#edf3f6" stroke="none"/>
+<text x="353" y="139" fill="#41576a" font-size="9" font-weight="700" text-anchor="middle">ROWS A</text>
+<rect x="412" y="70" width="230" height="76" rx="5" fill="#ffffff" stroke="#694994"/>
+<rect x="420" y="77" width="39" height="14" rx="3" fill="#f1edf8" stroke="none"/>
+<text x="439.5" y="87" fill="#694994" font-size="9" font-weight="700" text-anchor="middle">CVC</text>
+<text x="527.0" y="107" fill="#192c3a" font-size="14" font-weight="700" text-anchor="middle">Mount editor</text>
+<text x="527.0" y="124" fill="#506575" font-size="12" font-weight="400" text-anchor="middle">Main · Documents · Popup</text>
+<rect x="420" y="129" width="42" height="13" rx="3" fill="#f0f4f6" stroke="none"/>
+<text x="441" y="139" fill="#506575" font-size="9" font-weight="700" text-anchor="middle">ROWS A</text>
+<rect x="592" y="129" width="42" height="13" rx="3" fill="#f1edf8" stroke="none"/>
+<text x="613" y="139" fill="#694994" font-size="9" font-weight="700" text-anchor="middle">VIEW</text>
+<rect x="672" y="70" width="230" height="76" rx="5" fill="#ffffff" stroke="#b6c7d0"/>
+<rect x="680" y="77" width="39" height="14" rx="3" fill="#e8f4f0" stroke="none"/>
+<text x="699.5" y="87" fill="#14755f" font-size="9" font-weight="700" text-anchor="middle">ROWS</text>
+<text x="787.0" y="107" fill="#192c3a" font-size="14" font-weight="700" text-anchor="middle">Edit Rows A</text>
+<text x="787.0" y="124" fill="#506575" font-size="12" font-weight="400" text-anchor="middle">Shared within the workspace</text>
+<rect x="680" y="129" width="42" height="13" rx="3" fill="#f0f4f6" stroke="none"/>
+<text x="701" y="139" fill="#506575" font-size="9" font-weight="700" text-anchor="middle">VIEW</text>
+<rect x="152" y="170" width="230" height="76" rx="5" fill="#ffffff" stroke="#b6c7d0"/>
+<rect x="160" y="177" width="39" height="14" rx="3" fill="#edf3f6" stroke="none"/>
+<text x="179.5" y="187" fill="#41576a" font-size="9" font-weight="700" text-anchor="middle">APP</text>
+<text x="267.0" y="207" fill="#192c3a" font-size="14" font-weight="700" text-anchor="middle">Create Rows B</text>
+<text x="267.0" y="224" fill="#506575" font-size="12" font-weight="400" text-anchor="middle">Bind Notify B</text>
+<rect x="332" y="229" width="42" height="13" rx="3" fill="#edf3f6" stroke="none"/>
+<text x="353" y="239" fill="#41576a" font-size="9" font-weight="700" text-anchor="middle">ROWS B</text>
+<rect x="412" y="170" width="230" height="76" rx="5" fill="#ffffff" stroke="#694994"/>
+<rect x="420" y="177" width="39" height="14" rx="3" fill="#f1edf8" stroke="none"/>
+<text x="439.5" y="187" fill="#694994" font-size="9" font-weight="700" text-anchor="middle">CVC</text>
+<text x="527.0" y="207" fill="#192c3a" font-size="14" font-weight="700" text-anchor="middle">Mount editor</text>
+<text x="527.0" y="224" fill="#506575" font-size="12" font-weight="400" text-anchor="middle">Main · Documents · Popup</text>
+<rect x="420" y="229" width="42" height="13" rx="3" fill="#f0f4f6" stroke="none"/>
+<text x="441" y="239" fill="#506575" font-size="9" font-weight="700" text-anchor="middle">ROWS B</text>
+<rect x="592" y="229" width="42" height="13" rx="3" fill="#f1edf8" stroke="none"/>
+<text x="613" y="239" fill="#694994" font-size="9" font-weight="700" text-anchor="middle">VIEW</text>
+<rect x="672" y="170" width="230" height="76" rx="5" fill="#ffffff" stroke="#b6c7d0"/>
+<rect x="680" y="177" width="39" height="14" rx="3" fill="#e8f4f0" stroke="none"/>
+<text x="699.5" y="187" fill="#14755f" font-size="9" font-weight="700" text-anchor="middle">ROWS</text>
+<text x="787.0" y="207" fill="#192c3a" font-size="14" font-weight="700" text-anchor="middle">Edit Rows B</text>
+<text x="787.0" y="224" fill="#506575" font-size="12" font-weight="400" text-anchor="middle">Shared within the workspace</text>
+<rect x="680" y="229" width="42" height="13" rx="3" fill="#f0f4f6" stroke="none"/>
+<text x="701" y="239" fill="#506575" font-size="9" font-weight="700" text-anchor="middle">VIEW</text>
+<text x="23" y="281" fill="#506575" font-size="11" font-weight="400" text-anchor="start">ROWS A / B  Workspace store      ·      VIEW  Editor mounted in that workspace</text>
+</svg></div><figcaption><strong>Opening editors in two workspaces.</strong> The application creates separate Rows and notification regions for A and B. Each editor uses its workspace&#x27;s Rows as it opens.</figcaption><p class="scroll-tip">Scroll sideways to see the full diagram.</p><details class="figure-notes"><summary>Read the diagram as text</summary><ul><li>Create a separate Rows store and bind a notification region in each workspace.</li><li>Mount the same editor definition in main content, Documents or Popup as each editor opens.</li><li>Edits update the Rows store in the workspace that owns the mounted editor.</li></ul></details></figure></section>
+<section class="chapter-section"><h2>Document transitions and request lifetime</h2><p>Tabs and Documents share the private tab-pages coordinator for page transitions and retention. If the target fails, the coordinator can reactivate the previous page. A newer transition can cancel one already in progress.</p><figure><div class="visual" role="region" tabindex="0" aria-label="Switching to a retained document" style="--plot:1164px"><svg xmlns="http://www.w3.org/2000/svg" width="1164" height="501" viewBox="0 0 1164 501" role="img" aria-labelledby="document-switch-process-title document-switch-process-desc" data-diagram-type="process">
+<title id="document-switch-process-title">Switching to a retained document</title><desc id="document-switch-process-desc">The app selects a document key. Documents runs the transition guards before deactivating the previous page and activating the retained target. It commits and reports the selection after activation succeeds.</desc>
+<defs><marker id="document-switch-process-arrow" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto" viewBox="0 0 6 6"><path d="M0 0 L6 3 L0 6 Z" fill="#506575"/></marker></defs>
+<rect x="16" y="58" width="1132" height="100" rx="0" fill="#f4f8fa" stroke="none"/>
+<path d="M16 58 H1148" fill="none" stroke="#d6e0e4"/>
+<text x="26" y="103" fill="#192c3a" font-size="13" font-weight="700" text-anchor="start">Application</text>
+<text x="26" y="122" fill="#506575" font-size="11" font-weight="400" text-anchor="start">Selection request</text>
+<rect x="16" y="158" width="1132" height="100" rx="0" fill="#fbfcfd" stroke="none"/>
+<path d="M16 158 H1148" fill="none" stroke="#d6e0e4"/>
+<text x="26" y="203" fill="#192c3a" font-size="13" font-weight="700" text-anchor="start">Documents</text>
+<text x="26" y="222" fill="#506575" font-size="11" font-weight="400" text-anchor="start">tab-pages</text>
+<rect x="16" y="258" width="1132" height="100" rx="0" fill="#f4f8fa" stroke="none"/>
+<path d="M16 258 H1148" fill="none" stroke="#d6e0e4"/>
+<text x="26" y="303" fill="#192c3a" font-size="13" font-weight="700" text-anchor="start">Previous page</text>
+<text x="26" y="322" fill="#506575" font-size="11" font-weight="400" text-anchor="start">CVC instance</text>
+<rect x="16" y="358" width="1132" height="100" rx="0" fill="#fbfcfd" stroke="none"/>
+<path d="M16 358 H1148" fill="none" stroke="#d6e0e4"/>
+<text x="26" y="403" fill="#192c3a" font-size="13" font-weight="700" text-anchor="start">Target page</text>
+<text x="26" y="422" fill="#506575" font-size="11" font-weight="400" text-anchor="start">Retained instance</text>
+<path d="M16 458 H1148 M144 58 V458" fill="none" stroke="#d6e0e4"/>
+<rect x="224.0" y="10" width="26" height="18" rx="9" fill="#f0f4f6" stroke="none"/>
+<text x="237.0" y="23" fill="#506575" font-size="11" font-weight="700" text-anchor="middle">01</text>
+<text x="237.0" y="46" fill="#506575" font-size="15" font-weight="700" text-anchor="middle">Select</text>
+<rect x="424.0" y="10" width="26" height="18" rx="9" fill="#ecf4fa" stroke="none"/>
+<text x="437.0" y="23" fill="#256092" font-size="11" font-weight="700" text-anchor="middle">02</text>
+<text x="437.0" y="46" fill="#256092" font-size="15" font-weight="700" text-anchor="middle">Authorize</text>
+<rect x="624.0" y="10" width="26" height="18" rx="9" fill="#f0f4f6" stroke="none"/>
+<text x="637.0" y="23" fill="#506575" font-size="11" font-weight="700" text-anchor="middle">03</text>
+<text x="637.0" y="46" fill="#506575" font-size="15" font-weight="700" text-anchor="middle">Deactivate</text>
+<rect x="824.0" y="10" width="26" height="18" rx="9" fill="#f0f4f6" stroke="none"/>
+<text x="837.0" y="23" fill="#506575" font-size="11" font-weight="700" text-anchor="middle">04</text>
+<text x="837.0" y="46" fill="#506575" font-size="15" font-weight="700" text-anchor="middle">Activate</text>
+<rect x="1024.0" y="10" width="26" height="18" rx="9" fill="#f0f4f6" stroke="none"/>
+<text x="1037.0" y="23" fill="#506575" font-size="11" font-weight="700" text-anchor="middle">05</text>
+<text x="1037.0" y="46" fill="#506575" font-size="15" font-weight="700" text-anchor="middle">Commit</text>
+<path d="M322 108.0 H329.0 Q337.0 108.0 337.0 116.0 V200.0 Q337.0 208.0 345.0 208.0 H352" stroke="#506575" stroke-width="1.4" fill="none" marker-end="url(#document-switch-process-arrow)"/>
+<path d="M522 208.0 H529.0 Q537.0 208.0 537.0 216.0 V300.0 Q537.0 308.0 545.0 308.0 H552" stroke="#506575" stroke-width="1.4" fill="none" marker-end="url(#document-switch-process-arrow)"/>
+<path d="M722 308.0 H729.0 Q737.0 308.0 737.0 316.0 V400.0 Q737.0 408.0 745.0 408.0 H752" stroke="#506575" stroke-width="1.4" fill="none" marker-end="url(#document-switch-process-arrow)"/>
+<path d="M922 408.0 H929.0 Q937.0 408.0 937.0 400.0 V216.0 Q937.0 208.0 945.0 208.0 H952" stroke="#506575" stroke-width="1.4" fill="none" marker-end="url(#document-switch-process-arrow)"/>
+<rect x="152" y="70" width="170" height="76" rx="5" fill="#ffffff" stroke="#b6c7d0"/>
+<rect x="160" y="77" width="39" height="14" rx="3" fill="#edf3f6" stroke="none"/>
+<text x="179.5" y="87" fill="#41576a" font-size="9" font-weight="700" text-anchor="middle">APP</text>
+<text x="237.0" y="107" fill="#192c3a" font-size="14" font-weight="700" text-anchor="middle">Select document</text>
+<text x="237.0" y="124" fill="#506575" font-size="12" font-weight="400" text-anchor="middle">select(key)</text>
+<rect x="272" y="129" width="42" height="13" rx="3" fill="#edf3f6" stroke="none"/>
+<text x="293" y="139" fill="#41576a" font-size="9" font-weight="700" text-anchor="middle">KEY</text>
+<rect x="352" y="170" width="170" height="76" rx="5" fill="#ffffff" stroke="#256092"/>
+<rect x="360" y="177" width="39" height="14" rx="3" fill="#ecf4fa" stroke="none"/>
+<text x="379.5" y="187" fill="#256092" font-size="9" font-weight="700" text-anchor="middle">DOC</text>
+<text x="437.0" y="207" fill="#192c3a" font-size="14" font-weight="700" text-anchor="middle">Run guards</text>
+<text x="437.0" y="224" fill="#506575" font-size="12" font-weight="400" text-anchor="middle">Deactivate · Activate</text>
+<rect x="360" y="229" width="42" height="13" rx="3" fill="#f0f4f6" stroke="none"/>
+<text x="381" y="239" fill="#506575" font-size="9" font-weight="700" text-anchor="middle">KEY</text>
+<rect x="472" y="229" width="42" height="13" rx="3" fill="#ecf4fa" stroke="none"/>
+<text x="493" y="239" fill="#256092" font-size="9" font-weight="700" text-anchor="middle">OK</text>
+<rect x="552" y="270" width="170" height="76" rx="5" fill="#ffffff" stroke="#b6c7d0"/>
+<rect x="560" y="277" width="39" height="14" rx="3" fill="#f1edf8" stroke="none"/>
+<text x="579.5" y="287" fill="#694994" font-size="9" font-weight="700" text-anchor="middle">CVC</text>
+<text x="637.0" y="307" fill="#192c3a" font-size="14" font-weight="700" text-anchor="middle">deactivate()</text>
+<text x="637.0" y="324" fill="#506575" font-size="12" font-weight="400" text-anchor="middle">Leave active page</text>
+<rect x="560" y="329" width="42" height="13" rx="3" fill="#f0f4f6" stroke="none"/>
+<text x="581" y="339" fill="#506575" font-size="9" font-weight="700" text-anchor="middle">OK</text>
+<rect x="672" y="329" width="42" height="13" rx="3" fill="#f1edf8" stroke="none"/>
+<text x="693" y="339" fill="#694994" font-size="9" font-weight="700" text-anchor="middle">IDLE</text>
+<rect x="752" y="370" width="170" height="76" rx="5" fill="#ffffff" stroke="#b6c7d0"/>
+<rect x="760" y="377" width="39" height="14" rx="3" fill="#f1edf8" stroke="none"/>
+<text x="779.5" y="387" fill="#694994" font-size="9" font-weight="700" text-anchor="middle">CVC</text>
+<text x="837.0" y="407" fill="#192c3a" font-size="14" font-weight="700" text-anchor="middle">ready · activate()</text>
+<text x="837.0" y="424" fill="#506575" font-size="12" font-weight="400" text-anchor="middle">Resume retained page</text>
+<rect x="760" y="429" width="42" height="13" rx="3" fill="#f0f4f6" stroke="none"/>
+<text x="781" y="439" fill="#506575" font-size="9" font-weight="700" text-anchor="middle">IDLE</text>
+<rect x="872" y="429" width="42" height="13" rx="3" fill="#f1edf8" stroke="none"/>
+<text x="893" y="439" fill="#694994" font-size="9" font-weight="700" text-anchor="middle">ACTIVE</text>
+<rect x="952" y="170" width="170" height="76" rx="5" fill="#ffffff" stroke="#b6c7d0"/>
+<rect x="960" y="177" width="39" height="14" rx="3" fill="#ecf4fa" stroke="none"/>
+<text x="979.5" y="187" fill="#256092" font-size="9" font-weight="700" text-anchor="middle">DOC</text>
+<text x="1037.0" y="207" fill="#192c3a" font-size="14" font-weight="700" text-anchor="middle">Commit selection</text>
+<text x="1037.0" y="224" fill="#506575" font-size="12" font-weight="400" text-anchor="middle">Notify observers</text>
+<rect x="960" y="229" width="42" height="13" rx="3" fill="#f0f4f6" stroke="none"/>
+<text x="981" y="239" fill="#506575" font-size="9" font-weight="700" text-anchor="middle">ACTIVE</text>
+<text x="23" y="481" fill="#506575" font-size="11" font-weight="400" text-anchor="start">KEY  Target document      ·      OK  Guards passed      ·      IDLE  Previous page inactive      ·      ACTIVE  Target activated</text>
+</svg></div><figcaption><strong>Switching to a retained document.</strong> Documents checks transition policy before changing the active page. A successful activation commits the selected key and calls the transition observers.</figcaption><p class="scroll-tip">Scroll sideways to see the full diagram.</p><details class="figure-notes"><summary>Read the diagram as text</summary><ul><li>The app selects an existing document key.</li><li>Documents runs shell and document guards for leaving the previous page and activating the target. A veto stops the switch.</li><li>The previous page runs deactivate(). Its instance can remain cached.</li><li>The retained target finishes ready and runs activate(). A failed activation can restore an eligible previous page.</li><li>Documents commits the selected key and reports the transition to onDeactivate and onActivate observers.</li></ul></details></figure><dl><dt>Document page requests</dt><dd>The document factory&#x27;s request binds the key and current page signal. Closing, reloading, replacing, or evicting the page aborts that signal. A request can keep running while its inactive page is retained.</dd><dt>Workspace requests</dt><dd>Requests started on the Documents handle follow the workspace lifetime. Disposing the binding aborts signals for both workspace and document requests.</dd><dt>Progress</dt><dd>Documents sends requests through the supplied communicator and tracks pending, completed, failed, and aborted requests. The application supplies the progress markup and chooses whether to block input.</dd></dl></section>
+
+<section class="chapter-section"><h2>Sources</h2><ul class="sources"><li><strong>Implementation</strong> <a href="../../src/ui/popup.ts">ui/popup.ts</a> <a href="../../src/ui/popup-lifetime.ts">ui/popup-lifetime.ts</a> <a href="../../src/ui/tabs.ts">ui/tabs.ts</a> <a href="../../src/ui/tab-pages.ts">ui/tab-pages.ts</a> <a href="../../src/ui/tab-scroll.ts">ui/tab-scroll.ts</a> <a href="../../src/ui/documents.ts">ui/documents.ts</a> <a href="../../src/ui/document-requests.ts">ui/document-requests.ts</a></li><li><strong>Design and contracts</strong> <a href="../../wiki/v2/popup.md">openPopup</a> <a href="../../wiki/v2/tabs.md">bindTabs</a> <a href="../../wiki/v2/documents.md">bindDocuments</a></li><li><strong>Examples</strong> <a href="../../wiki/v2/page-containers-example.md">CVC pages in main content, Popup, and Tabs</a> <a href="../../wiki/v2/shell-example.md">Application shell in two CVC layouts</a></li></ul><p>The original examples under examples/vite/ are preserved in commit <code>7c1aa18</code>.</p></section>
+<nav class="chapter-turn" aria-label="Previous and next chapters"><a href="controls_en_US.html">← Selection, buttons, dates and trees</a><a href="feedback_en_US.html">Dialogs and notifications →</a></nav>
+</main>
+</div>
+</body>
+</html>

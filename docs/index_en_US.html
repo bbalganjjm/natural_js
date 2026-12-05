@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Natural-JS 2.0 documentation</title>
+  <link rel="stylesheet" href="architecture/architecture.css">
+  <link rel="canonical" href="index_en_US.html">
+  <link rel="alternate" hreflang="ko-KR" href="index_ko_KR.html">
+  <!-- English source for the documentation index. Keep the Korean translation in sync. -->
+  <style>
+    main { max-width: 52rem; margin: 2rem auto; padding: 0 1.25rem 3rem; }
+    .contents-nav { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; }
+    li { margin-block: .35em; }
+    @media (max-width: 34rem) { main { padding-inline: .9rem; } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header>
+    <div class="band">
+      <a class="brand" href="index_en_US.html">Natural-JS 2.0</a>
+      <nav class="locale" aria-label="Language"><span lang="en-US" aria-current="page">English</span><a href="index_ko_KR.html" lang="ko-KR" hreflang="ko-KR">한국어</a></nav>
+    </div>
+  </header>
+  <main id="main">
+    <h1>Natural-JS 2.0 documentation</h1>
+    <nav class="contents-nav" aria-label="Documentation sections">
+      <a href="#architecture">Architecture</a>
+      <a href="#guides">Guides</a>
+      <a href="#api">API reference</a>
+    </nav>
+    <section class="chapter-section" id="architecture">
+      <h2>Architecture</h2>
+      <ol>
+        <li><a href="architecture/overview_en_US.html">Architecture at a glance</a></li>
+        <li><a href="architecture/physical_en_US.html">Build and runtime</a></li>
+        <li><a href="architecture/cvc_en_US.html">CVC and page lifetime</a></li>
+        <li><a href="architecture/data_en_US.html">Rows and change tracking</a></li>
+        <li><a href="architecture/form_en_US.html">Form and field rules</a></li>
+        <li><a href="architecture/collections_en_US.html">Grid, List and Pagination</a></li>
+        <li><a href="architecture/controls_en_US.html">Selection, buttons, dates and trees</a></li>
+        <li><a href="architecture/containers_en_US.html">Page containers</a></li>
+        <li><a href="architecture/feedback_en_US.html">Dialogs and notifications</a></li>
+        <li><a href="architecture/comm_en_US.html">Requests and employee save</a></li>
+        <li><a href="architecture/components_en_US.html">Shared code and source index</a></li>
+      </ol>
+    </section>
+    <section class="chapter-section" id="guides">
+      <h2>Guides</h2>
+      <p>Planned guides</p>
+      <ul>
+        <li><code>guides/getting-started.html</code> · Install the package and connect your first form.</li>
+        <li><code>guides/shared-rows.html</code> · Connect Form and Grid to the same Rows instance. The example will point to the data and UI API entries it uses.</li>
+      </ul>
+    </section>
+    <section class="chapter-section" id="api">
+      <h2>API reference</h2>
+      <p>The planned <code>api/index.html</code> will cover the package entry points. See the <a href="../package.json">package exports</a> and <a href="../src/index.ts">root module</a>.</p>
+      <ul>
+        <li><code>api/page.html</code> · Page execution and cleanup. <a href="../src/page/index.ts">Page source</a></li>
+        <li><code>api/data.html</code> · Rows and change tracking. <a href="../src/data/index.ts">Data source</a></li>
+        <li><code>api/ui.html</code> · Components that bind to authored HTML. <a href="../src/ui/index.ts">UI source</a></li>
+        <li><code>api/comm.html</code> · Requests, responses and cancellation. <a href="../src/comm/index.ts">COMM source</a></li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>
